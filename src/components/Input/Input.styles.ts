@@ -1,0 +1,137 @@
+import { StyleSheet } from 'react-native';
+import { colors, radius, spacing, typography } from '../../types/theme';
+import type { InputState } from './Input';
+
+const inputHeight = 56;
+const iconSize = 14;
+const horizontalPadding = spacing.md;
+const borderWidth = 1.5;
+const floatingLabelTop = spacing['2x'];
+const floatingLabelFontSize = typography.fontSize.sm;
+const placeholderFontSize = typography.fontSize.md;
+const topPadding = floatingLabelTop + floatingLabelFontSize + spacing.x;
+const bottomPadding = spacing['3x'];
+const rightIconAreaWidth = iconSize + spacing.xs;
+
+export const styles = StyleSheet.create({
+  container: {
+    marginBottom: spacing.sm,
+  },
+  label: {
+    marginBottom: spacing.xs,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: inputHeight,
+    paddingHorizontal: horizontalPadding,
+    paddingTop: topPadding,
+    paddingBottom: bottomPadding,
+    borderWidth,
+    borderRadius: radius.l,
+    backgroundColor: colors.background.input,
+  },
+  floatingLabelWrap: {
+    position: 'absolute',
+    left: horizontalPadding,
+    right: horizontalPadding + rightIconAreaWidth,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    pointerEvents: 'none',
+  },
+  floatingLabelWrapWithLeftIcon: {
+    left: horizontalPadding + iconSize + spacing.sm,
+  },
+  floatingLabelText: {
+    fontFamily: typography.fontFamily.default,
+    color: colors.text.placeholder,
+    fontWeight: typography.fontWeight.regular,
+  },
+  floatingLabelTextFloated: {
+    fontFamily: typography.fontFamily.default,
+    color: colors.text.primary,
+  },
+  input: {
+    flex: 1,
+    paddingVertical: 0,
+    fontFamily: typography.fontFamily.default,
+    fontSize: placeholderFontSize,
+    color: colors.text.primary,
+    minHeight: 0,
+  },
+  inputWithLeftIcon: {
+    marginLeft: iconSize + spacing.sm,
+  },
+  inputWithRightIcon: {
+    marginRight: rightIconAreaWidth,
+  },
+  leftIcon: {
+    width: iconSize,
+    height: iconSize,
+  },
+  rightIcon: {
+    width: iconSize,
+    height: iconSize,
+  },
+  rightIconArea: {
+    position: 'absolute',
+    right: horizontalPadding,
+    top: 0,
+    bottom: 0,
+    width: rightIconAreaWidth,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  rightIconButton: {
+    width: iconSize,
+    height: iconSize,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  rightIconImage: {
+    width: iconSize,
+    height: iconSize,
+  },
+  leftIconArea: {
+    position: 'absolute',
+    left: horizontalPadding,
+    top: 0,
+    bottom: 0,
+    width: iconSize + spacing.sm,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  errorText: {
+    marginTop: spacing.xs,
+    color: colors.text.error,
+  },
+});
+
+export const floatingLabelConstants = {
+  placeholderFontSize,
+  floatingLabelFontSize,
+  floatingLabelTop,
+  topPadding,
+};
+
+export function getStateStyles(
+  state: InputState,
+  isFocused: boolean,
+  hasError: boolean,
+) {
+  const borderColor =
+    hasError || state === 'error'
+      ? colors.border.error
+      : isFocused
+        ? colors.text.primary
+        : colors.border.default;
+
+  const placeholderColor =
+    state === 'error' ? colors.text.error : colors.text.placeholder;
+
+  return {
+    borderColor,
+    placeholderColor,
+  };
+}

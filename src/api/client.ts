@@ -1,0 +1,72 @@
+import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
+import { authStore } from '@stores/authStore';
+import { refreshResponseSchema } from './types/auth';
+
+const BASE_URL = 'https://api-v5.toweco.ru/api/v1/app';
+
+export interface ApiRequestConfig {
+  skipAuth?: boolean;
+  _isRefreshRequest?: boolean;
+}
+
+function isAuthEndpoint(url: string): boolean {
+  const path = url.replace(BASE_URL, '') || url;
+  return path.includes('/token') || path.includes('/login') || path.includes('/refresh');
+}
+
+export const apiClient: AxiosInstance = axios.create({
+  baseURL: BASE_URL,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const custom = config as InternalAxiosRequestConfig & ApiRequestConfig;
+  if (custom._isRefreshRequest || custom.skipAuth || isAuthEndpoint(config.url ?? '')) {
+    return config;
+  }
+  const token = authStore.accessToken;
+  const accountId = authStore.accountId;
+  if (token != null) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  if (accountId != null) {
+    config.headers['X-Account-Id'] = String(accountId);
+  }
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalConfig = error.config as (typeof error.config) & ApiRequestConfig;
+    if (error.response?.status !== 401 || originalConfig._isRefreshRequest) {
+      return Promise.reject(error);
+    }
+    const refreshKey = authStore.refreshKey;
+    if (!refreshKey) {
+      return Promise.reject(error);
+    }
+    try {
+      const { data } = await apiClient.post<unknown>(
+        '/refresh',
+        { refreshKey },
+        { skipAuth: true, _isRefreshRequest: true } as import('axios').AxiosRequestConfig & { skipAuth?: boolean; _isRefreshRequest?: boolean },
+      );
+      const parsed = refreshResponseSchema.safeParse(data);
+      if (!parsed.success) {
+        return Promise.reject(error);
+      }
+      const { token } = parsed.data;
+      authStore.setAccessToken(token.accessKey);
+      authStore.setRefreshKey(token.refreshKey);
+      originalConfig.headers = originalConfig.headers ?? {};
+      originalConfig.headers.Authorization = `Bearer ${token.accessKey}`;
+      if (authStore.accountId != null) {
+        originalConfig.headers['X-Account-Id'] = String(authStore.accountId);
+      }
+      return apiClient(originalConfig);
+    } catch {
+      return Promise.reject(error);
+    }
+  },
+);

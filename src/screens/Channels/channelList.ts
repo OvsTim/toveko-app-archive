@@ -1,0 +1,85 @@
+/** Channels + filter for Channels and Channel Search; single source for list and filter-by-query. */
+
+export interface ChannelItem {
+  id: string;
+  channelName: string;
+  locationName?: string;
+  previewText?: string;
+  time: string;
+  variant: 'simple' | 'multi';
+  unreadCount?: number;
+  isSelected?: boolean;
+}
+
+export const MOCK_CHANNELS: ChannelItem[] = [
+  {
+    id: '1',
+    channelName: 'Сыроварня',
+    locationName: 'Локация',
+    previewText: 'Роскошный ресторан с отличной кухней и внимательными сотру...',
+    time: '14:42',
+    variant: 'simple',
+    isSelected: true,
+  },
+  {
+    id: '2',
+    channelName: 'Pro.Хинкали СПб',
+    locationName: 'Pro.Хинкали Гелерея',
+    previewText: 'Хорошее заведение, всем совет...',
+    time: '14:02',
+    variant: 'multi',
+    unreadCount: 17,
+  },
+  {
+    id: '3',
+    channelName: 'Кафе Веранда',
+    locationName: 'Локация',
+    previewText: 'Вкусно, а главное сытно! Блюда отличные, по хорошим ценам. Н...',
+    time: '13:42',
+    variant: 'simple',
+  },
+  {
+    id: '4',
+    channelName: 'Отчёты',
+    locationName: 'Кафе Веранда',
+    previewText: 'Отчёт_86_03_12_2025.xlsx',
+    time: '13:50',
+    variant: 'simple',
+  },
+  {
+    id: '5',
+    channelName: 'Сыроварня Поле',
+    locationName: 'Локация',
+    previewText: 'Последнее сообщение в канале',
+    time: '12:30',
+    variant: 'simple',
+  },
+  {
+    id: '6',
+    channelName: 'Хинкали Поинт',
+    locationName: 'Локация',
+    previewText: 'Вкусно, а главное сытно! Блюда отличные, по хорошим ценам. Н...',
+    time: 'Пт',
+    variant: 'simple',
+  },
+  {
+    id: '7',
+    channelName: 'Есть хинкали, пить вино',
+    locationName: 'Локация',
+    previewText: 'Классное место',
+    time: 'Вт',
+    variant: 'simple',
+  },
+];
+
+/** Case-insensitive on channelName, locationName, previewText. */
+export function filterChannels(channels: ChannelItem[], query: string): ChannelItem[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return channels;
+  return channels.filter(
+    (c) =>
+      c.channelName.toLowerCase().includes(q) ||
+      (c.locationName?.toLowerCase().includes(q) ?? false) ||
+      (c.previewText?.toLowerCase().includes(q) ?? false),
+  );
+}

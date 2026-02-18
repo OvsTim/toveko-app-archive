@@ -1,0 +1,1 @@
+export { ChannelDetailScreen } from './ChannelDetailScreen';

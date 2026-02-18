@@ -1,0 +1,43 @@
+import { apiClient } from './client';
+import { authStore } from '@stores/authStore';
+import {
+  tokenRequestSchema,
+  tokenResponseSchema,
+  loginRequestSchema,
+  loginResponseSchema,
+  refreshRequestSchema,
+  refreshResponseSchema,
+  type TokenResponse,
+  type LoginResponse,
+  type RefreshResponse,
+} from './types/auth';
+
+export async function postToken(
+  username: string,
+  password: string,
+): Promise<TokenResponse> {
+  const body = tokenRequestSchema.parse({ username, password });
+  const { data } = await apiClient.post<unknown>('/token', body);
+  return tokenResponseSchema.parse(data);
+}
+
+export async function login(loginValue: string, password: string): Promise<LoginResponse> {
+  const body = loginRequestSchema.parse({ login: loginValue, password });
+  const { data } = await apiClient.post<unknown>('/login', body);
+  const parsed = loginResponseSchema.parse(data);
+  authStore.setAccessToken(parsed.token.accessKey);
+  authStore.setRefreshKey(parsed.token.refreshKey);
+  authStore.setAuthenticated(true);
+  return parsed;
+}
+
+export async function refresh(refreshKey: string): Promise<RefreshResponse> {
+  const body = refreshRequestSchema.parse({ refreshKey });
+  const { data } = await apiClient.post<unknown>('/refresh', body, {
+    skipAuth: true,
+  } as import('axios').AxiosRequestConfig & { skipAuth?: boolean });
+  const parsed = refreshResponseSchema.parse(data);
+  authStore.setAccessToken(parsed.token.accessKey);
+  authStore.setRefreshKey(parsed.token.refreshKey);
+  return parsed;
+}

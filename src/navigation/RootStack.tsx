@@ -1,0 +1,69 @@
+import React from 'react';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '@navigation/types';
+import { AuthScreen } from '@screens/Auth';
+import { ChannelsScreen } from '@screens/Channels';
+import { ChannelSearchScreen } from '@screens/ChannelSearch';
+import { ProfileScreen, ProfileHeader } from '@screens/Profile';
+import { ChannelDetailScreen } from '@screens/ChannelDetail';
+import { ChannelInfoScreen } from '@screens/ChannelInfo';
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+export type RootStackProps = {
+  initialRouteName: keyof RootStackParamList;
+  navigatorKey?: string;
+};
+
+export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
+  return (
+    <Stack.Navigator
+      key={navigatorKey}
+      initialRouteName={initialRouteName}
+      screenOptions={{ headerShown: true }}
+    >
+      <Stack.Screen name="Auth" component={AuthScreen} options={{ headerShown: false }} />
+      <Stack.Screen
+        name="Channels"
+        component={ChannelsScreen}
+        options={{
+          headerShown: true,
+          title: '',
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: '#F5F5F5' },
+        }}
+      />
+      <Stack.Screen
+        name="ChannelSearch"
+        component={ChannelSearchScreen}
+        options={{
+          headerShown: true,
+          title: '',
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: '#F5F5F5' },
+        }}
+      />
+      <Stack.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{
+          headerShown: true,
+          title: '',
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: '#F5F5F5' },
+          header: () => <ProfileHeader />,
+        }}
+      />
+      <Stack.Screen
+        name="ChannelDetail"
+        component={ChannelDetailScreen}
+        options={{ title: 'Channel detail' }}
+      />
+      <Stack.Screen
+        name="ChannelInfo"
+        component={ChannelInfoScreen}
+        options={{ title: 'Channel info' }}
+      />
+    </Stack.Navigator>
+  );
+}
