@@ -10,6 +10,7 @@ import type { TabNavigationState } from '@react-navigation/native';
 import type { ParamListBase } from '@react-navigation/native';
 import { ChannelInfoHeader } from './ChannelInfoHeader';
 import { ChannelInfoProvider, useChannelInfoData } from './ChannelInfoContext';
+import { ChannelInfoScrollProvider, useChannelInfoScroll } from './ChannelInfoScrollContext';
 import { useChannelInfoController } from './useChannelInfoController';
 import { ParticipantsTabScreen } from './ParticipantsTabScreen';
 import { PlacesTabScreen } from './PlacesTabScreen';
@@ -115,9 +116,10 @@ const tabBarOptions = {
   tabBarIndicator: renderChannelInfoIndicator,
 };
 
-function ChannelInfoTabs() {
+function ChannelInfoTabsContent() {
   const navigation = useNavigation();
   const { channel, accounts } = useChannelInfoData();
+  const { headerState } = useChannelInfoScroll();
   const onBack = useCallback(() => navigation.goBack(), [navigation]);
 
   return (
@@ -126,8 +128,9 @@ function ChannelInfoTabs() {
         channel={channel}
         participantsCount={accounts.length}
         onBack={onBack}
+        headerState={headerState}
       />
-      <Tab.Navigator
+        <Tab.Navigator
         screenOptions={{
           tabBarScrollEnabled: false,
           ...tabBarOptions,
@@ -146,6 +149,14 @@ function ChannelInfoTabs() {
         />
       </Tab.Navigator>
     </View>
+  );
+}
+
+function ChannelInfoTabs() {
+  return (
+    <ChannelInfoScrollProvider>
+      <ChannelInfoTabsContent />
+    </ChannelInfoScrollProvider>
   );
 }
 

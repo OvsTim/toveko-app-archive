@@ -1,4 +1,4 @@
-/** Figma 9812-3705: row padding 0 40 0 8; back 32×32; column(avatar 100, name+count gap 8); Heading/Page 20, Body 14 #A3A3A3. */
+/** Figma 9812-3705 (default), 9860-130552 (collapsed). */
 import { StyleSheet } from 'react-native';
 import { neutral, spacing, typography } from '../../types/theme';
 
@@ -18,6 +18,12 @@ export const styles = StyleSheet.create({
     alignItems: 'flex-start',
     paddingLeft: spacing['2x'],
     paddingRight: spacing['10x'],
+  },
+  collapsedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: spacing['2x'],
+    paddingRight: spacing['4x'],
   },
   backButtonWrap: {
     width: 32,
@@ -54,5 +60,29 @@ export const styles = StyleSheet.create({
     lineHeight: typography.lineHeight.md,
     color: neutral[400],
     textAlign: 'center',
+  },
+  collapsedTitleBlock: {
+    flex: 1,
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing['3x'],
+  },
+  collapsedName: {
+    fontSize: 16,
+    fontWeight: typography.fontWeight.medium,
+    lineHeight: 24,
+    color: '#1C1B20',
+    textAlign: 'center',
+  },
+  collapsedSubtitle: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#8E8E93',
+    textAlign: 'center',
+  },
+  collapsedAvatarSpacer: {
+    width: 36,
+    height: 36,
   },
 });
