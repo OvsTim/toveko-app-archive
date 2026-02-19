@@ -4,5 +4,5 @@ export type RootStackParamList = {
   ChannelSearch: undefined;
   Profile: undefined;
   ChannelDetail: { channelId: string };
-  ChannelInfo: undefined;
+  ChannelInfo: { channelId?: string };
 };

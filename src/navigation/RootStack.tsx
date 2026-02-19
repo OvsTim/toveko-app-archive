@@ -63,6 +63,7 @@ export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
         name="ChannelInfo"
         component={ChannelInfoScreen}
         options={{ title: 'Channel info' }}
+        initialParams={{}}
       />
     </Stack.Navigator>
   );

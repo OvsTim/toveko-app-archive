@@ -3,23 +3,26 @@ import { View, StyleSheet } from 'react-native';
 import { Text } from '@components/Text';
 import { neutral } from '../../types/theme';
 
-const SIZE = 60;
-const RADIUS = SIZE / 2;
+const DEFAULT_SIZE = 60;
 
 export type AvatarVariant = 'simple' | 'multi';
 
 export interface AvatarProps {
   letters: string;
   variant?: AvatarVariant;
+  /** Size in px; default 60. Figma: 100 (header), 40 (list row). */
+  size?: number;
 }
 
-export function Avatar({ letters, variant = 'simple' }: AvatarProps) {
+export function Avatar({ letters, variant = 'simple', size = DEFAULT_SIZE }: AvatarProps) {
   const bg = variant === 'multi' ? neutral[800] : neutral[200];
   const color = variant === 'multi' ? '#FFFFFF' : neutral[950];
+  const fontSize = size >= 100 ? 35 : size >= 60 ? 21 : 14;
+  const lineHeight = fontSize;
 
   return (
-    <View style={[styles.root, { backgroundColor: bg }]}>
-      <Text style={[styles.text, { color }]} numberOfLines={1}>
+    <View style={[styles.root, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg }]}>
+      <Text style={[styles.text, { color, fontSize, lineHeight }]} numberOfLines={1}>
         {letters.slice(0, 2)}
       </Text>
     </View>
@@ -28,14 +31,10 @@ export function Avatar({ letters, variant = 'simple' }: AvatarProps) {
 
 const styles = StyleSheet.create({
   root: {
-    width: SIZE,
-    height: SIZE,
-    borderRadius: RADIUS,
     justifyContent: 'center',
     alignItems: 'center',
   },
   text: {
-    fontSize: 21,
     fontWeight: '600',
     letterSpacing: 0.5,
   },

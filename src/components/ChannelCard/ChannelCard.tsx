@@ -14,6 +14,8 @@ export interface ChannelCardProps {
   unreadCount?: number;
   isSelected?: boolean;
   onPress?: () => void;
+  /** When set, pressing the avatar opens channel info (and does not trigger onPress). */
+  onAvatarPress?: () => void;
 }
 
 export function ChannelCard({
@@ -25,14 +27,21 @@ export function ChannelCard({
   unreadCount,
   isSelected = false,
   onPress,
+  onAvatarPress,
 }: ChannelCardProps) {
   const letters = getAvatarLetters(channelName);
 
   return (
     <Pressable style={styles.card} onPress={onPress}>
-      <View style={styles.avatarWrap}>
-        <Avatar letters={letters} variant={variant} />
-      </View>
+      {onAvatarPress ? (
+        <Pressable style={styles.avatarWrap} onPress={onAvatarPress}>
+          <Avatar letters={letters} variant={variant} />
+        </Pressable>
+      ) : (
+        <View style={styles.avatarWrap}>
+          <Avatar letters={letters} variant={variant} />
+        </View>
+      )}
       <View style={styles.messageBlock}>
         <View style={styles.titleRow}>
           <View style={styles.titleText}>

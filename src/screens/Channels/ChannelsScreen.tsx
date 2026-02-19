@@ -35,6 +35,13 @@ export function ChannelsScreen() {
     navigation.navigate('ChannelSearch');
   }, [navigation]);
 
+  const handleChannelInfoPress = useCallback(
+    (channelId: string) => {
+      navigation.navigate('ChannelInfo', { channelId });
+    },
+    [navigation],
+  );
+
   const handleScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = e.nativeEvent.contentOffset.y;
     setShowSearchInHeader(prev => {
@@ -76,6 +83,7 @@ export function ChannelsScreen() {
             unreadCount={item.unreadCount}
             isSelected={item.isSelected}
             onPress={() => handleOpenChannel(item.id)}
+            onAvatarPress={() => handleChannelInfoPress(item.id)}
           />
         )}
       />
