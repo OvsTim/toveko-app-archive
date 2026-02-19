@@ -119,8 +119,24 @@ const tabBarOptions = {
 function ChannelInfoTabsContent() {
   const navigation = useNavigation();
   const { channel, accounts } = useChannelInfoData();
-  const { headerState } = useChannelInfoScroll();
+  const { headerState, scrollDirection, scrollOffsetY, scrolledUpWhileCollapsed } =
+    useChannelInfoScroll();
   const onBack = useCallback(() => navigation.goBack(), [navigation]);
+
+  const showTabBar =
+    headerState === 'default' ||
+    (headerState === 'collapsed' &&
+      (scrollDirection === 'down' || scrolledUpWhileCollapsed || scrollOffsetY < 60));
+
+  const tabBarStyle = useMemo(
+    () => ({
+      ...tabBarOptions.tabBarStyle,
+      ...(showTabBar
+        ? {}
+        : { height: 0, minHeight: 0, overflow: 'hidden' as const }),
+    }),
+    [showTabBar]
+  );
 
   return (
     <View style={styles.container}>
@@ -134,6 +150,7 @@ function ChannelInfoTabsContent() {
         screenOptions={{
           tabBarScrollEnabled: false,
           ...tabBarOptions,
+          tabBarStyle,
           sceneContainerStyle: { backgroundColor: '#FFFFFF' },
         }}
       >

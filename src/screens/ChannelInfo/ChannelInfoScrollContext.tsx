@@ -49,6 +49,8 @@ type ScrollContextValue = {
   scrollDirection: ScrollDirection;
   headerState: HeaderState;
   isCollapsed: boolean;
+  /** True when user scrolled up and hasn't scrolled down since; keeps tab bar visible when collapsed after scroll ends. */
+  scrolledUpWhileCollapsed: boolean;
   reportScroll: (tabIndex: number, offsetY: number, direction: ScrollDirection) => void;
   setFocusedTabIndex: (index: number) => void;
 };
@@ -59,6 +61,7 @@ export function ChannelInfoScrollProvider({ children }: { children: React.ReactN
   const [focusedTabIndex, setFocusedTabIndexState] = useState(0);
   const [lastScrollByTab, setLastScrollByTab] = useState<LastScrollByTab>({});
   const [headerState, setHeaderState] = useState<HeaderState>('default');
+  const [scrolledUpWhileCollapsed, setScrolledUpWhileCollapsed] = useState(false);
   const pendingStateRef = useRef<HeaderState | null>(null);
   const pendingCountRef = useRef(0);
 
@@ -68,6 +71,8 @@ export function ChannelInfoScrollProvider({ children }: { children: React.ReactN
 
   const reportScroll = useCallback(
     (tabIndex: number, offsetY: number, direction: ScrollDirection) => {
+      if (direction === 'down') setScrolledUpWhileCollapsed(true);
+      if (direction === 'up') setScrolledUpWhileCollapsed(false);
       setLastScrollByTab((prev) => ({
         ...prev,
         [tabIndex]: { offsetY, direction },
@@ -112,6 +117,10 @@ export function ChannelInfoScrollProvider({ children }: { children: React.ReactN
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusedTabIndex]);
 
+  useEffect(() => {
+    if (headerState === 'default') setScrolledUpWhileCollapsed(false);
+  }, [headerState]);
+
   const isCollapsed = headerState === 'collapsed';
 
   const value = useMemo<ScrollContextValue>(
@@ -120,6 +129,7 @@ export function ChannelInfoScrollProvider({ children }: { children: React.ReactN
       scrollDirection: effectiveScroll.direction,
       headerState,
       isCollapsed,
+      scrolledUpWhileCollapsed,
       reportScroll,
       setFocusedTabIndex,
     }),
@@ -128,6 +138,7 @@ export function ChannelInfoScrollProvider({ children }: { children: React.ReactN
       effectiveScroll.direction,
       headerState,
       isCollapsed,
+      scrolledUpWhileCollapsed,
       reportScroll,
       setFocusedTabIndex,
     ]
