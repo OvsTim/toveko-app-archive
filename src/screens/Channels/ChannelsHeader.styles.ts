@@ -6,7 +6,6 @@ export const styles = StyleSheet.create({
     backgroundColor: neutral[100],
     paddingVertical: spacing['3x'],
     paddingHorizontal: spacing['4x'],
-    gap: spacing['3x'],
     shadowColor: '#171717',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
@@ -45,6 +44,9 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  searchAnimatedWrap: {
+    overflow: 'hidden',
   },
   searchInputWrap: {
     flex: 1,

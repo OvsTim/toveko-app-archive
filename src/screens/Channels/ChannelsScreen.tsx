@@ -1,5 +1,5 @@
-import React, { useEffect, useCallback } from 'react';
-import { View, FlatList } from 'react-native';
+import React, { useEffect, useCallback, useState } from 'react';
+import { View, FlatList, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@navigation/types';
@@ -8,11 +8,15 @@ import { ChannelsHeader } from './ChannelsHeader';
 import { useChannelsController } from './useChannelsController';
 import { styles } from './ChannelsScreen.styles';
 
+const SHOW_SEARCH_THRESHOLD_PX = 40;
+const HIDE_SEARCH_THRESHOLD_PX = 16;
+
 type ChannelsNavProp = NativeStackNavigationProp<RootStackParamList, 'Channels'>;
 
 export function ChannelsScreen() {
   const navigation = useNavigation<ChannelsNavProp>();
   const c = useChannelsController();
+  const [showSearchInHeader, setShowSearchInHeader] = useState(false);
 
   const handleOpenChannel = useCallback(
     (id: string) => {
@@ -31,16 +35,28 @@ export function ChannelsScreen() {
     navigation.navigate('ChannelSearch');
   }, [navigation]);
 
+  const handleScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y;
+    setShowSearchInHeader(prev => {
+      if (prev) {
+        return y > HIDE_SEARCH_THRESHOLD_PX;
+      }
+
+      return y > SHOW_SEARCH_THRESHOLD_PX;
+    });
+  }, []);
+
   useEffect(() => {
     navigation.setOptions({
       header: () => (
         <ChannelsHeader
           onSearchPress={handleSearchPress}
           onProfilePress={handleProfilePress}
+          showSearchRow={showSearchInHeader}
         />
       ),
     });
-  }, [navigation, handleSearchPress, handleProfilePress]);
+  }, [navigation, handleSearchPress, handleProfilePress, showSearchInHeader]);
 
   return (
     <View style={styles.container}>
@@ -48,6 +64,8 @@ export function ChannelsScreen() {
         data={c.channels}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
+        scrollEventThrottle={16}
+        onScroll={handleScroll}
         renderItem={({ item }) => (
           <ChannelCard
             channelName={item.channelName}

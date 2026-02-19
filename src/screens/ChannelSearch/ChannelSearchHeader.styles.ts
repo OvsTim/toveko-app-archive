@@ -36,9 +36,9 @@ export const styles = StyleSheet.create({
     marginRight: spacing['2x'],
   },
   closeIcon: {
-    width: 8,
-    height: 8,
-    marginRight: spacing['2x'],
+    width: 24,
+    height: 24,
+    marginRight: spacing['0.5x'],
   },
   searchInput: {
     flex: 1,
@@ -49,7 +49,7 @@ export const styles = StyleSheet.create({
     color: '#0A0A0A',
   },
   clearButton: {
-    padding: 4,
+    padding: 0,
     marginLeft: spacing.x,
   },
   cancelButton: {

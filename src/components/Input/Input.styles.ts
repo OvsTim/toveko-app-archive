@@ -4,6 +4,7 @@ import type { InputState } from './Input';
 
 const inputHeight = 56;
 const iconSize = 14;
+const iconSizeRight = 20;
 const horizontalPadding = spacing.md;
 const borderWidth = 1.5;
 const floatingLabelTop = spacing['2x'];
@@ -90,8 +91,8 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   rightIconImage: {
-    width: iconSize,
-    height: iconSize,
+    width: iconSizeRight,
+    height: iconSizeRight,
   },
   leftIconArea: {
     position: 'absolute',
