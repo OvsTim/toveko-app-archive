@@ -13,6 +13,7 @@ module.exports = {
           '@contexts': './src/contexts',
           '@stores': './src/stores/index',
           '@api': './src/api',
+          '@hooks': './src/hooks',
         },
         extensions: [
           '.ios.tsx',

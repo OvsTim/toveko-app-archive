@@ -1,4 +1,4 @@
 {"extends":"@react-native/typescript-config","compilerOptions":{"types":["jest"],"baseUrl":".","paths":{"@components/*":["src/components/*"],"@screens/*":["src/screens/*"],"@assets/*":["src/assets/*"],"@navigation/*":["src/navigation/*"],"@contexts/*": ["src/contexts/*"],
     "@stores/*": ["src/stores/*"],
     "@stores": ["src/stores/index.ts"],
-    "@navigation": ["src/navigation/index.ts"],"@components":["src/components/index.ts"],"@api":["src/api/index.ts"],"@api/*":["src/api/*"]}},"include":["**/*.ts","**/*.tsx"],"exclude":["**/node_modules","**/Pods"]}
+    "@navigation": ["src/navigation/index.ts"],"@components":["src/components/index.ts"],"@api":["src/api/index.ts"],"@api/*":["src/api/*"],"@hooks/*":["src/hooks/*"]}},"include":["**/*.ts","**/*.tsx"],"exclude":["**/node_modules","**/Pods"]}
