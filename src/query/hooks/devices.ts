@@ -1,12 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { deviceGet, deviceSave, deviceUpdate, deviceDelete } from '@api';
+import { authStore } from '@stores';
 import { queryKeys } from '../keys';
 
 export function useDevice(deviceId: number) {
   return useQuery({
     queryKey: queryKeys.devices.one(deviceId),
     queryFn: () => deviceGet(deviceId),
-    enabled: deviceId > 0,
+    enabled: authStore.isAuthenticated && deviceId > 0,
   });
 }
 

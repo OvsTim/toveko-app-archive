@@ -10,7 +10,7 @@
     "android:clean": "cd android && ./gradlew clean && cd .. && react-native run-android --active-arch-only --terminal terminal",
     "ios": "react-native run-ios --terminal terminal",
     "lint": "eslint .",
-    "start": "react-native start --client-logs",
+    "start": "react-native start",
     "test": "jest"
   },
   "dependencies": {

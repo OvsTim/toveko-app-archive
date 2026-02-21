@@ -141,18 +141,11 @@ export function useFcm(): UseFcmReturn {
 
     const run = async () => {
       if (Platform.OS === 'ios') {
-        let status = await resolvePermissionStatus();
+        const status = await resolvePermissionStatus();
         setPermissionStatus(status);
-        if (status === 'not-determined') {
-          const newStatus = await requestMessagingPermission(messaging);
-          status = mapAuthorizationStatus(newStatus as number);
-          setPermissionStatus(status);
-        }
         await registerDeviceForRemoteMessages(messaging);
-      } else {
-        await requestAndroidNotificationPermission();
-        setPermissionStatus('authorized');
       }
+      // Android: do not auto-request permission; Channels screen will request.
 
       const t = await resolveToken();
       setToken(t);

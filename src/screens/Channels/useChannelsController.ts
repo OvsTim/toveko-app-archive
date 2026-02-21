@@ -1,5 +1,6 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useChannelsList } from '@query';
+import { useFcmContext } from '@contexts/FcmContext';
 import type { ChannelItem } from '@api/types/channel';
 
 export type DisplayChannelItem = {
@@ -37,6 +38,13 @@ export interface ChannelsController {
 
 export function useChannelsController(): ChannelsController {
   const { data, isLoading, error, refetch } = useChannelsList();
+  const { requestPermission, permissionStatus } = useFcmContext();
+
+  useEffect(() => {
+    if (permissionStatus === 'not-determined') {
+      requestPermission();
+    }
+  }, [permissionStatus, requestPermission]);
 
   const channels = useMemo(
     () => (data ? data.map(mapApiChannelToDisplay) : []),

@@ -1,7 +1,7 @@
 /** @format */
 
 import React, { useState, useEffect, Component } from 'react';
-import { View, ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
+import { View, ActivityIndicator, ScrollView, StyleSheet, Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SystemBars } from 'react-native-edge-to-edge';
@@ -9,12 +9,13 @@ import { observer } from 'mobx-react-lite';
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import { getCrashlytics, recordError } from '@react-native-firebase/crashlytics';
 import { authStore } from '@stores';
-import { RootStack } from '@navigation';
+import { RootStack, navigationRef } from '@navigation';
 import { QueryProvider } from '@query';
 import { hideSplash } from 'react-native-splash-view';
 import { Text } from '@components/Text';
 import { Button } from '@components/Button';
-import { useFcm } from '@hooks/useFcm';
+import { FcmProvider, useFcmContext } from '@contexts/FcmContext';
+import { deviceSave } from '@api';
 
 /** Dark status bar app-wide; overrides via SystemBars.pushStackEntry. */
 const APP_SYSTEM_BARS = <SystemBars style="dark" />;
@@ -104,9 +105,26 @@ const AppNavigator = observer(function AppNavigator() {
   );
 });
 
+const FcmEffects = observer(function FcmEffects() {
+  const { token, setForegroundHandler, setNotificationOpenedHandler } = useFcmContext();
+
+  useEffect(() => {
+    setNotificationOpenedHandler(() => {});
+    setForegroundHandler(() => {});
+  }, [setNotificationOpenedHandler, setForegroundHandler]);
+
+  useEffect(() => {
+    if (authStore.isAuthenticated && token) {
+      const platform = Platform.OS === 'ios' ? 'ios' : 'android';
+      deviceSave(platform, token).catch(() => {});
+    }
+  }, [authStore.isAuthenticated, token]);
+
+  return null;
+});
+
 function App() {
   const [rehydrated, setRehydrated] = useState(false);
-  const fcm = useFcm();
 
   useEffect(() => {
     authStore.hydrationPromise.then(() => {
@@ -119,17 +137,6 @@ function App() {
     logEvent(getAnalytics(), 'app_open');
   }, []);
 
-  useEffect(() => {
-    fcm.setNotificationOpenedHandler(() => {});
-    fcm.setForegroundHandler(() => {});
-  }, [fcm.setNotificationOpenedHandler, fcm.setForegroundHandler]);
-
-  useEffect(() => {
-    if (fcm.token) {
-      console.log('[FCM] token:', fcm.token);
-    }
-  }, [fcm.token]);
-
   return (
     <>
       {APP_SYSTEM_BARS}
@@ -139,13 +146,16 @@ function App() {
             <ActivityIndicator size="large" />
           </View>
         ) : (
-          <SafeAreaProvider>
-            <QueryProvider>
-              <NavigationContainer>
-                <AppNavigator />
-              </NavigationContainer>
-            </QueryProvider>
-          </SafeAreaProvider>
+          <FcmProvider>
+            <FcmEffects />
+            <SafeAreaProvider>
+              <QueryProvider>
+                <NavigationContainer ref={navigationRef}>
+                  <AppNavigator />
+                </NavigationContainer>
+              </QueryProvider>
+            </SafeAreaProvider>
+          </FcmProvider>
         )}
       </CrashlyticsErrorBoundary>
     </>

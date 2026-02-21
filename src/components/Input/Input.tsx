@@ -147,6 +147,7 @@ export function Input({
         <TextInput
           style={[
             styles.input,
+            styles.inputAlignTop,
             leftIcon ? styles.inputWithLeftIcon : undefined,
             showRightAction ? styles.inputWithRightIcon : undefined,
             inputStyle,

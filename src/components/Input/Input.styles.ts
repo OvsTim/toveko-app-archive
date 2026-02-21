@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { colors, radius, spacing, typography } from '../../types/theme';
 import type { InputState } from './Input';
 
@@ -10,9 +10,11 @@ const borderWidth = 1.5;
 const floatingLabelTop = spacing['2x'];
 const floatingLabelFontSize = typography.fontSize.sm;
 const placeholderFontSize = typography.fontSize.md;
-const topPadding = floatingLabelTop + floatingLabelFontSize + spacing.x;
+const topPadding = floatingLabelTop + floatingLabelFontSize;
 const bottomPadding = spacing['3x'];
 const rightIconAreaWidth = iconSize + spacing.xs;
+const inputLineHeight = typography.lineHeight.md;
+const inputContentHeight = inputHeight - topPadding - bottomPadding;
 
 export const styles = StyleSheet.create({
   container: {
@@ -23,7 +25,7 @@ export const styles = StyleSheet.create({
   },
   inputWrapper: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     height: inputHeight,
     paddingHorizontal: horizontalPadding,
     paddingTop: topPadding,
@@ -55,12 +57,19 @@ export const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    paddingVertical: 0,
+    height: inputContentHeight,
+    paddingTop: 0,
+    paddingBottom: 0,
     fontFamily: typography.fontFamily.default,
     fontSize: placeholderFontSize,
+    lineHeight: inputLineHeight,
     color: colors.text.primary,
     minHeight: 0,
-  },
+  } as const,
+  inputAlignTop: {
+    textAlignVertical: 'top',
+    ...(Platform.OS === 'android' && { includeFontPadding: false }),
+  } as const,
   inputWithLeftIcon: {
     marginLeft: iconSize + spacing.sm,
   },

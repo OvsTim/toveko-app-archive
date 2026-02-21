@@ -59,7 +59,6 @@ export class AuthStore {
   logout(): void {
     this.isAuthenticated = false;
     this.accessToken = null;
-    this.firebaseToken = null;
     this.refreshKey = null;
     this.accountId = null;
   }

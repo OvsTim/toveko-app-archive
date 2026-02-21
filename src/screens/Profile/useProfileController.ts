@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useUserInfo } from '@query';
 import { authStore } from '@stores';
+import { resetRootToAuth } from '@navigation';
 
 export interface ProfileData {
   login: string;
@@ -53,8 +54,9 @@ export function useProfileController(): ProfileController {
 
   const confirmLogout = useCallback(() => {
     setLogoutModalVisible(false);
-    queryClient.clear();
     authStore.logout();
+    queryClient.clear();
+    setTimeout(() => resetRootToAuth(), 0);
   }, [queryClient]);
 
   const onLogoutPress = useCallback(() => {
