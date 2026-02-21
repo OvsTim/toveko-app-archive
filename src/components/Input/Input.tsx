@@ -154,6 +154,8 @@ export function Input({
           ]}
           placeholder={floatingLabelText ? undefined : placeholder}
           placeholderTextColor={stateStyles.placeholderColor}
+          selectionColor="#000000"
+          cursorColor="#000000"
           value={value}
           onChangeText={onChangeText}
           onFocus={handleFocus}

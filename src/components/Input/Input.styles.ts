@@ -2,15 +2,16 @@ import { Platform, StyleSheet } from 'react-native';
 import { colors, radius, spacing, typography } from '../../types/theme';
 import type { InputState } from './Input';
 
-const inputHeight = 56;
+const inputHeight = 68;
 const iconSize = 14;
 const iconSizeRight = 20;
 const horizontalPadding = spacing.md;
 const borderWidth = 1.5;
 const floatingLabelTop = spacing['2x'];
 const floatingLabelFontSize = typography.fontSize.sm;
+const floatingLabelBottom = spacing['2x'];
 const placeholderFontSize = typography.fontSize.md;
-const topPadding = floatingLabelTop + floatingLabelFontSize;
+const topPadding = floatingLabelTop + floatingLabelFontSize + floatingLabelBottom;
 const bottomPadding = spacing['3x'];
 const rightIconAreaWidth = iconSize + spacing.xs;
 const inputLineHeight = typography.lineHeight.md;
@@ -58,8 +59,8 @@ export const styles = StyleSheet.create({
   input: {
     flex: 1,
     height: inputContentHeight,
-    paddingTop: 0,
-    paddingBottom: 0,
+    paddingTop: spacing.x,
+    paddingBottom: spacing.x,
     fontFamily: typography.fontFamily.default,
     fontSize: placeholderFontSize,
     lineHeight: inputLineHeight,
