@@ -1,8 +1,8 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
-import { authStore } from '@stores/authStore';
+import { authStore } from '@stores';
 import { refreshResponseSchema } from './types/auth';
 
-const BASE_URL = 'https://api-v5.toweco.ru/api/v1/app';
+const BASE_URL = 'https://dev.app.toweco.ru/api/v1/app';
 
 export interface ApiRequestConfig {
   skipAuth?: boolean;
@@ -59,6 +59,7 @@ apiClient.interceptors.response.use(
       const { token } = parsed.data;
       authStore.setAccessToken(token.accessKey);
       authStore.setRefreshKey(token.refreshKey);
+      authStore.setAccountId(token.id);
       originalConfig.headers = originalConfig.headers ?? {};
       originalConfig.headers.Authorization = `Bearer ${token.accessKey}`;
       if (authStore.accountId != null) {

@@ -1,4 +1,6 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useUserInfo } from '@query';
 import { authStore } from '@stores';
 
 export interface ProfileData {
@@ -9,6 +11,9 @@ export interface ProfileData {
 
 export interface ProfileController {
   profile: ProfileData;
+  profileLoading: boolean;
+  profileError: Error | null;
+  refetchProfile: () => void;
   isLogoutModalVisible: boolean;
   showLogoutModal: () => void;
   hideLogoutModal: () => void;
@@ -16,32 +21,41 @@ export interface ProfileController {
   onLogoutPress: () => void;
 }
 
-function getProfile(): ProfileData {
+function mapUserInfoToProfile(user: { login?: string; id: string; clientId?: string }): ProfileData {
   const accountId = authStore.accountId;
+  const login = user.login?.trim();
+  const clientId = user.clientId != null ? String(user.clientId).trim() : '';
   return {
-    login: 'user@example.com',
+    login: login !== undefined && login !== '' ? login : '—',
     accountId: accountId != null ? String(accountId) : '—',
-    clientId: '20',
+    clientId: clientId !== '' ? clientId : '—',
   };
 }
 
 export function useProfileController(): ProfileController {
+  const queryClient = useQueryClient();
+  const { data: user, isLoading, error, refetch } = useUserInfo();
   const [isLogoutModalVisible, setLogoutModalVisible] = useState(false);
 
-  const profile = getProfile();
+  const profile = useMemo(() => {
+    if (user) return mapUserInfoToProfile(user);
+    return {
+      login: '—',
+      accountId: authStore.accountId != null ? String(authStore.accountId) : '—',
+      clientId: '—',
+    };
+  }, [user]);
 
-  const showLogoutModal = useCallback(() => {
-    setLogoutModalVisible(true);
-  }, []);
+  const refetchProfile = useCallback(() => refetch(), [refetch]);
 
-  const hideLogoutModal = useCallback(() => {
-    setLogoutModalVisible(false);
-  }, []);
+  const showLogoutModal = useCallback(() => setLogoutModalVisible(true), []);
+  const hideLogoutModal = useCallback(() => setLogoutModalVisible(false), []);
 
   const confirmLogout = useCallback(() => {
     setLogoutModalVisible(false);
+    queryClient.clear();
     authStore.logout();
-  }, []);
+  }, [queryClient]);
 
   const onLogoutPress = useCallback(() => {
     showLogoutModal();
@@ -49,6 +63,9 @@ export function useProfileController(): ProfileController {
 
   return {
     profile,
+    profileLoading: isLoading,
+    profileError: error ?? null,
+    refetchProfile,
     isLogoutModalVisible,
     showLogoutModal,
     hideLogoutModal,

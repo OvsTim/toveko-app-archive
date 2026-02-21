@@ -1,5 +1,13 @@
 import React, { useEffect, useCallback, useState } from 'react';
-import { View, FlatList, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
+import {
+  View,
+  FlatList,
+  NativeSyntheticEvent,
+  NativeScrollEvent,
+  ActivityIndicator,
+  RefreshControl,
+  Text,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@navigation/types';
@@ -65,10 +73,32 @@ export function ChannelsScreen() {
     });
   }, [navigation, handleSearchPress, handleProfilePress, showSearchInHeader]);
 
+  if (c.channelsLoading && c.channels.length === 0) {
+    return (
+      <View style={[styles.container, styles.loadingCenter]}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
+  if (c.channelsError && c.channels.length === 0) {
+    return (
+      <View style={[styles.container, styles.errorCenter]}>
+        <Text style={styles.errorMessage}>{c.channelsError.message}</Text>
+        <Text onPress={c.refetchChannels} style={styles.retryLink}>
+          Повторить
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <FlatList
         data={c.channels}
+        refreshControl={
+          <RefreshControl refreshing={c.channelsLoading} onRefresh={c.refetchChannels} />
+        }
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         scrollEventThrottle={16}

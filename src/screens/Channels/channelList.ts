@@ -132,7 +132,10 @@ export const MOCK_CHANNELS: ChannelItem[] = [
 ];
 
 /** Case-insensitive on channelName, locationName, previewText. */
-export function filterChannels(channels: ChannelItem[], query: string): ChannelItem[] {
+export function filterChannels<T extends { channelName: string; locationName?: string; previewText?: string }>(
+  channels: T[],
+  query: string,
+): T[] {
   const q = query.trim().toLowerCase();
   if (!q) return channels;
   return channels.filter(

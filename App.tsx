@@ -10,6 +10,7 @@ import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import { getCrashlytics, recordError } from '@react-native-firebase/crashlytics';
 import { authStore } from '@stores';
 import { RootStack } from '@navigation';
+import { QueryProvider } from '@query';
 import { hideSplash } from 'react-native-splash-view';
 import { Text } from '@components/Text';
 import { Button } from '@components/Button';
@@ -139,9 +140,11 @@ function App() {
           </View>
         ) : (
           <SafeAreaProvider>
-            <NavigationContainer>
-              <AppNavigator />
-            </NavigationContainer>
+            <QueryProvider>
+              <NavigationContainer>
+                <AppNavigator />
+              </NavigationContainer>
+            </QueryProvider>
           </SafeAreaProvider>
         )}
       </CrashlyticsErrorBoundary>

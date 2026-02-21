@@ -1,5 +1,5 @@
 import { apiClient } from './client';
-import { authStore } from '@stores/authStore';
+import { authStore } from '@stores';
 import {
   tokenRequestSchema,
   tokenResponseSchema,
@@ -27,6 +27,7 @@ export async function login(loginValue: string, password: string): Promise<Login
   const parsed = loginResponseSchema.parse(data);
   authStore.setAccessToken(parsed.token.accessKey);
   authStore.setRefreshKey(parsed.token.refreshKey);
+  authStore.setAccountId(parsed.token.id);
   authStore.setAuthenticated(true);
   return parsed;
 }
@@ -39,5 +40,6 @@ export async function refresh(refreshKey: string): Promise<RefreshResponse> {
   const parsed = refreshResponseSchema.parse(data);
   authStore.setAccessToken(parsed.token.accessKey);
   authStore.setRefreshKey(parsed.token.refreshKey);
+  authStore.setAccountId(parsed.token.id);
   return parsed;
 }

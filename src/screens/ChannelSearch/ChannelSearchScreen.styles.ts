@@ -17,6 +17,13 @@ export const styles = StyleSheet.create({
   },
   emptyText: {
     textAlign: 'center',
-    color: colors.text.teritary
+    color: colors.text.teritary,
+  },
+  errorPadding: {
+    padding: spacing['4x'],
+  },
+  retryLink: {
+    color: '#007AFF',
+    marginTop: spacing['2x'],
   },
 });

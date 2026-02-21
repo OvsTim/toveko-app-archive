@@ -1,26 +1,60 @@
-import { useCallback } from 'react';
-import { MOCK_CHANNELS } from './channelList';
-import type { ChannelItem } from './channelList';
+import { useCallback, useMemo } from 'react';
+import { useChannelsList } from '@query';
+import type { ChannelItem } from '@api/types/channel';
 
-export type { ChannelItem } from './channelList';
+export type DisplayChannelItem = {
+  id: string;
+  channelName: string;
+  locationName?: string;
+  previewText?: string;
+  time: string;
+  variant: 'simple' | 'multi';
+  unreadCount?: number;
+  isSelected?: boolean;
+};
+
+function mapApiChannelToDisplay(c: ChannelItem): DisplayChannelItem {
+  return {
+    id: String(c.id),
+    channelName: c.name,
+    locationName: undefined,
+    previewText: c.description?.slice(0, 60) ?? '',
+    time: c.updatedAt ?? '',
+    variant: 'simple',
+    unreadCount: undefined,
+    isSelected: false,
+  };
+}
 
 export interface ChannelsController {
-  channels: ChannelItem[];
+  channels: DisplayChannelItem[];
+  channelsLoading: boolean;
+  channelsError: Error | null;
+  refetchChannels: () => void;
   openProfile: () => void;
   openChannel: (id: string) => void;
 }
 
 export function useChannelsController(): ChannelsController {
-  const openProfile = useCallback(() => {
-    // Nav handled in screen.
-  }, []);
+  const { data, isLoading, error, refetch } = useChannelsList();
 
-  const openChannel = useCallback((id: string) => {
-    // Nav handled in screen.
-  }, []);
+  const channels = useMemo(
+    () => (data ? data.map(mapApiChannelToDisplay) : []),
+    [data],
+  );
+
+  const refetchChannels = useCallback(() => {
+    refetch();
+  }, [refetch]);
+
+  const openProfile = useCallback(() => {}, []);
+  const openChannel = useCallback((_id: string) => {}, []);
 
   return {
-    channels: MOCK_CHANNELS,
+    channels,
+    channelsLoading: isLoading,
+    channelsError: error ?? null,
+    refetchChannels,
     openProfile,
     openChannel,
   };

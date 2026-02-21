@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import type { InputState } from '@components';
-import { authStore } from '@stores';
+import { useLogin } from '@query';
 
 export interface AuthController {
   email: string;
@@ -22,7 +22,8 @@ export function useAuthController(): AuthController {
   const [passwordState, setPasswordInputState] = useState<InputState>('empty');
   const [emailError, setEmailError] = useState<string | undefined>();
   const [passwordError, setPasswordError] = useState<string | undefined>();
-  const [loading, setLoading] = useState(false);
+
+  const { mutate: login, isPending } = useLogin();
 
   const setEmail = useCallback((text: string) => {
     setEmailState(text);
@@ -56,13 +57,16 @@ export function useAuthController(): AuthController {
     }
     if (!valid) return;
 
-    setLoading(true);
-    // TODO: replace with real auth API
-    setTimeout(() => {
-      setLoading(false);
-      authStore.setAuthenticated(true);
-    }, 1500);
-  }, [email, password]);
+    login(
+      { login: email.trim(), password },
+      {
+        onError: () => {
+          setPasswordError('Неверный логин или пароль');
+          setPasswordInputState('error');
+        },
+      },
+    );
+  }, [email, password, login]);
 
   return {
     email,
@@ -71,7 +75,7 @@ export function useAuthController(): AuthController {
     passwordState,
     emailError,
     passwordError,
-    loading,
+    loading: isPending,
     setEmail,
     setPassword,
     submit,

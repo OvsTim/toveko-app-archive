@@ -2,36 +2,59 @@ import { useState, useCallback, useMemo } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@navigation/types';
-import { MOCK_CHANNELS, filterChannels } from '@screens/Channels/channelList';
-import type { ChannelItem } from '@screens/Channels/channelList';
+import { useChannelsList } from '@query';
+import { filterChannels } from '@screens/Channels/channelList';
+import type { DisplayChannelItem } from '@screens/Channels/useChannelsController';
+import type { ChannelItem } from '@api/types/channel';
 
 type ChannelSearchNavProp = NativeStackNavigationProp<RootStackParamList, 'ChannelSearch'>;
+
+function mapApiChannelToDisplay(c: ChannelItem): DisplayChannelItem {
+  return {
+    id: String(c.id),
+    channelName: c.name,
+    locationName: undefined,
+    previewText: c.description?.slice(0, 60) ?? '',
+    time: c.updatedAt ?? '',
+    variant: 'simple',
+    unreadCount: undefined,
+    isSelected: false,
+  };
+}
 
 export interface ChannelSearchController {
   searchQuery: string;
   setSearchQuery: (value: string) => void;
-  filteredChannels: ChannelItem[];
+  filteredChannels: DisplayChannelItem[];
+  channelsLoading: boolean;
+  channelsError: Error | null;
+  refetchChannels: () => void;
   goBack: () => void;
   openChannel: (id: string) => void;
 }
 
 export function useChannelSearchController(): ChannelSearchController {
   const navigation = useNavigation<ChannelSearchNavProp>();
-
+  const { data, isLoading, error, refetch } = useChannelsList();
   const [searchQuery, setSearchQueryState] = useState('');
+
+  const channels = useMemo(
+    () => (data ? data.map(mapApiChannelToDisplay) : []),
+    [data],
+  );
+
+  const filteredChannels = useMemo(
+    () => filterChannels(channels, searchQuery),
+    [channels, searchQuery],
+  );
 
   const setSearchQuery = useCallback((value: string) => {
     setSearchQueryState(value);
   }, []);
 
-  const filteredChannels = useMemo(
-    () => filterChannels(MOCK_CHANNELS, searchQuery),
-    [searchQuery],
-  );
+  const refetchChannels = useCallback(() => refetch(), [refetch]);
 
-  const goBack = useCallback(() => {
-    navigation.goBack();
-  }, [navigation]);
+  const goBack = useCallback(() => navigation.goBack(), [navigation]);
 
   const openChannel = useCallback(
     (id: string) => {
@@ -44,6 +67,9 @@ export function useChannelSearchController(): ChannelSearchController {
     searchQuery,
     setSearchQuery,
     filteredChannels,
+    channelsLoading: isLoading,
+    channelsError: error ?? null,
+    refetchChannels,
     goBack,
     openChannel,
   };

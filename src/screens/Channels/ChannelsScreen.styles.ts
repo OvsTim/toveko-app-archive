@@ -18,4 +18,21 @@ export const styles = StyleSheet.create({
   emptyText: {
     textAlign: 'center',
   },
+  loadingCenter: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  errorCenter: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing['4x'],
+  },
+  errorMessage: {
+    marginBottom: spacing['3x'],
+  },
+  retryLink: {
+    color: '#007AFF',
+  },
 });

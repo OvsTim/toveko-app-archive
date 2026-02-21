@@ -16,7 +16,7 @@ const DEFAULT_MAX_HEIGHT = 200;
 const COLLAPSED_ROW_HEIGHT = 44;
 
 type Props = {
-  channel: ChannelItem;
+  channel: ChannelItem | null;
   participantsCount: number;
   onBack: () => void;
   headerState: HeaderState;
@@ -29,7 +29,7 @@ export function ChannelInfoHeader({
   headerState,
 }: Props) {
   const insets = useSafeAreaInsets();
-  const letters = getAvatarLetters(channel.name);
+  const letters = getAvatarLetters(channel?.name ?? '');
   const subtitle =
     participantsCount === 1
       ? '1 участник'
@@ -91,7 +91,7 @@ export function ChannelInfoHeader({
           <Avatar letters={letters} variant="multi" size={100} />
           <View style={styles.nameBlock}>
             <Text style={styles.name} numberOfLines={1}>
-              {channel.name}
+              {channel?.name ?? 'Загрузка...'}
             </Text>
             <Text style={styles.subtitle}>{subtitle}</Text>
           </View>
@@ -117,7 +117,7 @@ export function ChannelInfoHeader({
         </View>
         <View style={styles.collapsedTitleBlock}>
           <Text style={styles.collapsedName} numberOfLines={1}>
-            {channel.name}
+            {channel?.name ?? 'Загрузка...'}
           </Text>
           <Text style={styles.collapsedSubtitle} numberOfLines={1}>
             {subtitle}

@@ -14,6 +14,7 @@ module.exports = {
           '@stores': './src/stores/index',
           '@api': './src/api',
           '@hooks': './src/hooks',
+          '@query': './src/query',
         },
         extensions: [
           '.ios.tsx',
