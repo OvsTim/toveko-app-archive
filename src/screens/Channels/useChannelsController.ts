@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useChannelsList } from '@query';
 import { useFcmContext } from '@contexts/FcmContext';
 import type { ChannelItem } from '@api/types/channel';
+import { formatChannelTime } from '../../utils/formatChannelTime';
 
 export type DisplayChannelItem = {
   id: string;
@@ -9,10 +10,16 @@ export type DisplayChannelItem = {
   locationName?: string;
   previewText?: string;
   time: string;
-  variant: 'simple' | 'multi';
+  variant: 'simple' | 'multi' | 'reporting';
   unreadCount?: number;
   isSelected?: boolean;
 };
+
+function channelTypeToVariant(channelType: number): 'simple' | 'multi' | 'reporting' {
+  if (channelType === 2) return 'multi';
+  if (channelType === 3) return 'reporting';
+  return 'simple';
+}
 
 function mapApiChannelToDisplay(c: ChannelItem): DisplayChannelItem {
   return {
@@ -20,8 +27,8 @@ function mapApiChannelToDisplay(c: ChannelItem): DisplayChannelItem {
     channelName: c.name,
     locationName: undefined,
     previewText: c.description?.slice(0, 60) ?? '',
-    time: c.updatedAt ?? '',
-    variant: 'simple',
+    time: formatChannelTime(c.updatedAt ?? ''),
+    variant: channelTypeToVariant(c.channelType),
     unreadCount: undefined,
     isSelected: false,
   };

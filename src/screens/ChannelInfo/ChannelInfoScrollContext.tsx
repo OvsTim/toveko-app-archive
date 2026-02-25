@@ -23,13 +23,6 @@ export type ScrollDirection = 'up' | 'down' | null;
 
 export type HeaderState = 'default' | 'collapsed';
 
-type ScrollState = {
-  offsetY: number;
-  direction: ScrollDirection;
-};
-
-type LastScrollByTab = Record<number, ScrollState>;
-
 /** Extra px past collapse threshold before switching (avoids flip at boundary). */
 const COLLAPSE_BUFFER_PX = 18;
 /** Extra px before exit threshold before expanding (avoids flip at boundary). */
@@ -45,12 +38,8 @@ function deriveHeaderState(offsetY: number, prev: HeaderState): HeaderState {
 }
 
 type ScrollContextValue = {
-  scrollOffsetY: number;
-  scrollDirection: ScrollDirection;
   headerState: HeaderState;
   isCollapsed: boolean;
-  /** True when user scrolled up and hasn't scrolled down since; keeps tab bar visible when collapsed after scroll ends. */
-  scrolledUpWhileCollapsed: boolean;
   reportScroll: (tabIndex: number, offsetY: number, direction: ScrollDirection) => void;
   setFocusedTabIndex: (index: number) => void;
 };
@@ -59,9 +48,7 @@ const ChannelInfoScrollContext = createContext<ScrollContextValue | null>(null);
 
 export function ChannelInfoScrollProvider({ children }: { children: React.ReactNode }) {
   const [focusedTabIndex, setFocusedTabIndexState] = useState(0);
-  const [lastScrollByTab, setLastScrollByTab] = useState<LastScrollByTab>({});
   const [headerState, setHeaderState] = useState<HeaderState>('default');
-  const [scrolledUpWhileCollapsed, setScrolledUpWhileCollapsed] = useState(false);
   const pendingStateRef = useRef<HeaderState | null>(null);
   const pendingCountRef = useRef(0);
 
@@ -71,12 +58,6 @@ export function ChannelInfoScrollProvider({ children }: { children: React.ReactN
 
   const reportScroll = useCallback(
     (tabIndex: number, offsetY: number, direction: ScrollDirection) => {
-      if (direction === 'down') setScrolledUpWhileCollapsed(true);
-      if (direction === 'up') setScrolledUpWhileCollapsed(false);
-      setLastScrollByTab((prev) => ({
-        ...prev,
-        [tabIndex]: { offsetY, direction },
-      }));
       setFocusedTabIndexState((currentFocus) => {
         if (tabIndex !== currentFocus) return currentFocus;
         setHeaderState((prev) => {
@@ -105,11 +86,6 @@ export function ChannelInfoScrollProvider({ children }: { children: React.ReactN
     []
   );
 
-  const effectiveScroll = lastScrollByTab[focusedTabIndex] ?? {
-    offsetY: 0,
-    direction: null as ScrollDirection,
-  };
-
   useEffect(() => {
     pendingStateRef.current = null;
     pendingCountRef.current = 0;
@@ -117,31 +93,16 @@ export function ChannelInfoScrollProvider({ children }: { children: React.ReactN
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusedTabIndex]);
 
-  useEffect(() => {
-    if (headerState === 'default') setScrolledUpWhileCollapsed(false);
-  }, [headerState]);
-
   const isCollapsed = headerState === 'collapsed';
 
   const value = useMemo<ScrollContextValue>(
     () => ({
-      scrollOffsetY: effectiveScroll.offsetY,
-      scrollDirection: effectiveScroll.direction,
       headerState,
       isCollapsed,
-      scrolledUpWhileCollapsed,
       reportScroll,
       setFocusedTabIndex,
     }),
-    [
-      effectiveScroll.offsetY,
-      effectiveScroll.direction,
-      headerState,
-      isCollapsed,
-      scrolledUpWhileCollapsed,
-      reportScroll,
-      setFocusedTabIndex,
-    ]
+    [headerState, isCollapsed, reportScroll, setFocusedTabIndex]
   );
 
   return (

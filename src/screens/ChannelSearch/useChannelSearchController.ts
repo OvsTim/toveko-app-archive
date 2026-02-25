@@ -6,8 +6,15 @@ import { useChannelsList } from '@query';
 import { filterChannels } from '@screens/Channels/channelList';
 import type { DisplayChannelItem } from '@screens/Channels/useChannelsController';
 import type { ChannelItem } from '@api/types/channel';
+import { formatChannelTime } from '../../utils/formatChannelTime';
 
 type ChannelSearchNavProp = NativeStackNavigationProp<RootStackParamList, 'ChannelSearch'>;
+
+function channelTypeToVariant(channelType: number): 'simple' | 'multi' | 'reporting' {
+  if (channelType === 2) return 'multi';
+  if (channelType === 3) return 'reporting';
+  return 'simple';
+}
 
 function mapApiChannelToDisplay(c: ChannelItem): DisplayChannelItem {
   return {
@@ -15,8 +22,8 @@ function mapApiChannelToDisplay(c: ChannelItem): DisplayChannelItem {
     channelName: c.name,
     locationName: undefined,
     previewText: c.description?.slice(0, 60) ?? '',
-    time: c.updatedAt ?? '',
-    variant: 'simple',
+    time: formatChannelTime(c.updatedAt ?? ''),
+    variant: channelTypeToVariant(c.channelType),
     unreadCount: undefined,
     isSelected: false,
   };

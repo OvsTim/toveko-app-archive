@@ -7,6 +7,10 @@ export const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
+  singleTabContainer: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
   tabScreen: {
     backgroundColor: '#FFFFFF',
   },

@@ -8,8 +8,6 @@ export const channelItemSchema = z.object({
   description: z.string(),
   logo: z.string(),
   active: z.boolean(),
-  includedIn: z.string().nullable(),
-  turnedOffIn: z.string().nullable(),
   channelType: z.number(),
 });
 export type ChannelItem = z.infer<typeof channelItemSchema>;

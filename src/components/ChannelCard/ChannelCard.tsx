@@ -10,7 +10,7 @@ export interface ChannelCardProps {
   locationName?: string;
   previewText?: string;
   time: string;
-  variant?: 'simple' | 'multi';
+  variant?: 'simple' | 'multi' | 'reporting';
   unreadCount?: number;
   isSelected?: boolean;
   onPress?: () => void;

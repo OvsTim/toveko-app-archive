@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, Pressable, Image, Animated, Easing } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@components/Text';
-import { Avatar } from '@components/Avatar';
+import { Avatar, type AvatarVariant } from '@components/Avatar';
 import type { ChannelItem } from '@api/types/channel';
 import type { HeaderState } from './ChannelInfoScrollContext';
 import { getAvatarLetters } from '../../utils/avatarLetters';
@@ -20,6 +20,8 @@ type Props = {
   participantsCount: number;
   onBack: () => void;
   headerState: HeaderState;
+  /** 'simple' = light (type 1), 'multi' = dark (type 2), 'reporting' = icon (type 3, same as list). */
+  avatarVariant?: AvatarVariant;
 };
 
 export function ChannelInfoHeader({
@@ -27,6 +29,7 @@ export function ChannelInfoHeader({
   participantsCount,
   onBack,
   headerState,
+  avatarVariant = 'multi',
 }: Props) {
   const insets = useSafeAreaInsets();
   const letters = getAvatarLetters(channel?.name ?? '');
@@ -88,7 +91,7 @@ export function ChannelInfoHeader({
           </Pressable>
         </View>
         <View style={styles.infoColumn}>
-          <Avatar letters={letters} variant="multi" size={100} />
+          <Avatar letters={letters} variant={avatarVariant ?? 'multi'} size={100} />
           <View style={styles.nameBlock}>
             <Text style={styles.name} numberOfLines={1}>
               {channel?.name ?? 'Загрузка...'}

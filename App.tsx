@@ -1,5 +1,10 @@
 /** @format */
 
+import 'dayjs/locale/ru';
+import dayjs from 'dayjs';
+
+dayjs.locale('ru');
+
 import React, { useState, useEffect, Component } from 'react';
 import { View, ActivityIndicator, ScrollView, StyleSheet, Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
@@ -129,7 +134,9 @@ function App() {
   useEffect(() => {
     authStore.hydrationPromise.then(() => {
       setRehydrated(true);
-      hideSplash();
+      setTimeout(() => {
+        hideSplash();        
+      }, 2000);
     });
   }, []);
 

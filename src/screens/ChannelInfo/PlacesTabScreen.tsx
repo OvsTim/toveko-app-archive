@@ -1,13 +1,16 @@
 import React from 'react';
 import { FlatList } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useChannelInfoData } from './ChannelInfoContext';
 import { PlaceItem } from './PlaceItem';
 import { useChannelInfoListScroll } from './useChannelInfoListScroll';
 import { styles } from './ChannelInfoScreen.styles';
+import { spacing } from '../../types/theme';
 
 const PLACES_TAB_INDEX = 1;
 
 export function PlacesTabScreen() {
+  const insets = useSafeAreaInsets();
   const { places } = useChannelInfoData();
   const {
     onScroll,
@@ -21,7 +24,7 @@ export function PlacesTabScreen() {
       data={places}
       keyExtractor={(item) => String(item.id)}
       style={styles.tabScreen}
-      contentContainerStyle={styles.listContent}
+      contentContainerStyle={[styles.listContent, { paddingBottom: spacing.x + insets.bottom }]}
       scrollEventThrottle={scrollEventThrottle}
       onScroll={onScroll}
       onScrollEndDrag={onScrollEndDrag}

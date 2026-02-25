@@ -1,4 +1,4 @@
-/** Figma 9812-3681 (Участники), 9831-2178 (Локации). */
+/** Figma 9812-3681 (Участники), 9831-2178 (Локации). Tab bar stays visible during scroll. */
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 import type { RouteProp } from '@react-navigation/native';
@@ -19,6 +19,17 @@ import { neutral } from '../../types/theme';
 
 const TAB_BAR_PADDING_H = 16;
 const TAB_BAR_GAP = 20;
+
+/** Matches channel list: type 1 = light, type 2 = dark, type 3 = reporting (same icon as list). */
+function avatarVariantForChannelType(
+  channelType: number | string | undefined
+): 'simple' | 'multi' | 'reporting' {
+  if (channelType == null) return 'multi';
+  const t = Number(channelType);
+  if (t === 1) return 'simple';
+  if (t === 3) return 'reporting';
+  return 'multi';
+}
 
 /** Wraps getTabWidth with fallback and adds centering offset so indicator aligns under centered tabs. */
 function renderChannelInfoIndicator(
@@ -119,24 +130,11 @@ const tabBarOptions = {
 function ChannelInfoTabsContent() {
   const navigation = useNavigation();
   const { channel, accounts } = useChannelInfoData();
-  const { headerState, scrollDirection, scrollOffsetY, scrolledUpWhileCollapsed } =
-    useChannelInfoScroll();
+  const { headerState } = useChannelInfoScroll();
   const onBack = useCallback(() => navigation.goBack(), [navigation]);
-
-  const showTabBar =
-    headerState === 'default' ||
-    (headerState === 'collapsed' &&
-      (scrollDirection === 'down' || scrolledUpWhileCollapsed || scrollOffsetY < 60));
-
-  const tabBarStyle = useMemo(
-    () => ({
-      ...tabBarOptions.tabBarStyle,
-      ...(showTabBar
-        ? {}
-        : { height: 0, minHeight: 0, overflow: 'hidden' as const }),
-    }),
-    [showTabBar]
-  );
+  const channelType = channel?.channelType;
+  const avatarVariant = avatarVariantForChannelType(channelType);
+  const showTwoTabs = Number(channelType) === 2;
 
   return (
     <View style={styles.container}>
@@ -145,26 +143,32 @@ function ChannelInfoTabsContent() {
         participantsCount={accounts.length}
         onBack={onBack}
         headerState={headerState}
+        avatarVariant={avatarVariant}
       />
+      {showTwoTabs ? (
         <Tab.Navigator
-        screenOptions={{
-          tabBarScrollEnabled: false,
-          ...tabBarOptions,
-          tabBarStyle,
-          sceneContainerStyle: { backgroundColor: '#FFFFFF' },
-        }}
-      >
-        <Tab.Screen
-          name="Participants"
-          component={ParticipantsTabScreen}
-          options={{ tabBarLabel: 'Участники' }}
-        />
-        <Tab.Screen
-          name="Places"
-          component={PlacesTabScreen}
-          options={{ tabBarLabel: 'Локации' }}
-        />
-      </Tab.Navigator>
+          screenOptions={{
+            tabBarScrollEnabled: false,
+            ...tabBarOptions,
+            sceneContainerStyle: { backgroundColor: '#FFFFFF' },
+          }}
+        >
+          <Tab.Screen
+            name="Participants"
+            component={ParticipantsTabScreen}
+            options={{ tabBarLabel: 'Участники' }}
+          />
+          <Tab.Screen
+            name="Places"
+            component={PlacesTabScreen}
+            options={{ tabBarLabel: 'Локации' }}
+          />
+        </Tab.Navigator>
+      ) : (
+        <View style={styles.singleTabContainer}>
+          <ParticipantsTabScreen />
+        </View>
+      )}
     </View>
   );
 }

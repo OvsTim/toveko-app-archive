@@ -1,11 +1,12 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Image } from 'react-native';
 import { Text } from '@components/Text';
 import { neutral } from '../../types/theme';
+import { iconAvatarReporting } from '@assets/icons';
 
 const DEFAULT_SIZE = 60;
 
-export type AvatarVariant = 'simple' | 'multi';
+export type AvatarVariant = 'simple' | 'multi' | 'reporting';
 
 export interface AvatarProps {
   letters: string;
@@ -15,10 +16,24 @@ export interface AvatarProps {
 }
 
 export function Avatar({ letters, variant = 'simple', size = DEFAULT_SIZE }: AvatarProps) {
-  const bg = variant === 'multi' ? neutral[800] : neutral[200];
-  const color = variant === 'multi' ? '#FFFFFF' : neutral[950];
+  const darkBg = neutral[800];
+  const bg = variant === 'simple' ? neutral[200] : darkBg;
+  const color = variant === 'simple' ? neutral[950] : '#FFFFFF';
   const fontSize = size >= 100 ? 35 : size >= 60 ? 21 : 14;
   const lineHeight = fontSize;
+
+  if (variant === 'reporting') {
+    const iconSize = Math.round(size * (32 / 60));
+    return (
+      <View style={[styles.root, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg }]}>
+        <Image
+          source={iconAvatarReporting}
+          style={{ width: iconSize, height: iconSize }}
+          resizeMode="contain"
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.root, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg }]}>
