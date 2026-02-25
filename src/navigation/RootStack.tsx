@@ -57,7 +57,12 @@ export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
       <Stack.Screen
         name="ChannelDetail"
         component={ChannelDetailScreen}
-        options={{ title: 'Channel detail' }}
+        options={{
+          headerShown: true,
+          title: '',
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: '#F5F5F5' },
+        }}
       />
       <Stack.Screen
         name="ChannelInfo"

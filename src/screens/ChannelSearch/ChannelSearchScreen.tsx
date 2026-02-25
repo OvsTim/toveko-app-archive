@@ -4,6 +4,7 @@ import { View, FlatList, ActivityIndicator, RefreshControl } from 'react-native'
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@navigation/types';
+import type { DisplayChannelItem } from '@screens/Channels/useChannelsController';
 import { Text } from '@components';
 import { ChannelCard } from '@components/ChannelCard';
 import { ChannelSearchHeader } from './ChannelSearchHeader';
@@ -19,8 +20,8 @@ export function ChannelSearchScreen() {
   const c = useChannelSearchController();
 
   const handleOpenChannel = useCallback(
-    (id: string) => {
-      c.openChannel(id);
+    (item: DisplayChannelItem) => {
+      c.openChannel(item);
     },
     [c],
   );
@@ -75,7 +76,7 @@ export function ChannelSearchScreen() {
               variant={item.variant}
               unreadCount={item.unreadCount}
               isSelected={item.isSelected}
-              onPress={() => handleOpenChannel(item.id)}
+              onPress={() => handleOpenChannel(item)}
               onAvatarPress={() => handleChannelInfoPress(item.id)}
             />
           )}

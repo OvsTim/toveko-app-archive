@@ -13,7 +13,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@navigation/types';
 import { ChannelCard } from '@components/ChannelCard';
 import { ChannelsHeader } from './ChannelsHeader';
-import { useChannelsController } from './useChannelsController';
+import { useChannelsController, type DisplayChannelItem } from './useChannelsController';
 import { styles } from './ChannelsScreen.styles';
 
 const SHOW_SEARCH_THRESHOLD_PX = 40;
@@ -27,9 +27,13 @@ export function ChannelsScreen() {
   const [showSearchInHeader, setShowSearchInHeader] = useState(false);
 
   const handleOpenChannel = useCallback(
-    (id: string) => {
-      c.openChannel(id);
-      navigation.navigate('ChannelDetail', { channelId: id });
+    (item: DisplayChannelItem) => {
+      c.openChannel(item.id);
+      if (item.variant === 'reporting') {
+        navigation.navigate('ChannelInfo', { channelId: item.id });
+      } else {
+        navigation.navigate('ChannelDetail', { channelId: item.id });
+      }
     },
     [navigation, c],
   );
@@ -112,7 +116,7 @@ export function ChannelsScreen() {
             variant={item.variant}
             unreadCount={item.unreadCount}
             isSelected={item.isSelected}
-            onPress={() => handleOpenChannel(item.id)}
+            onPress={() => handleOpenChannel(item)}
             onAvatarPress={() => handleChannelInfoPress(item.id)}
           />
         )}

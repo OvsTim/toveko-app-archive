@@ -37,7 +37,7 @@ export interface ChannelSearchController {
   channelsError: Error | null;
   refetchChannels: () => void;
   goBack: () => void;
-  openChannel: (id: string) => void;
+  openChannel: (item: DisplayChannelItem) => void;
 }
 
 export function useChannelSearchController(): ChannelSearchController {
@@ -64,8 +64,12 @@ export function useChannelSearchController(): ChannelSearchController {
   const goBack = useCallback(() => navigation.goBack(), [navigation]);
 
   const openChannel = useCallback(
-    (id: string) => {
-      navigation.navigate('ChannelDetail', { channelId: id });
+    (item: DisplayChannelItem) => {
+      if (item.variant === 'reporting') {
+        navigation.navigate('ChannelInfo', { channelId: item.id });
+      } else {
+        navigation.navigate('ChannelDetail', { channelId: item.id });
+      }
     },
     [navigation],
   );
