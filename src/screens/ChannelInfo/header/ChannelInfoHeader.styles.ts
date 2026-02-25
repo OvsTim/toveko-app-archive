@@ -1,6 +1,6 @@
 /** Figma 9812-3705 (default), 9860-130552 (collapsed). */
 import { StyleSheet } from 'react-native';
-import { neutral, spacing, typography } from '../../types/theme';
+import { neutral, spacing, typography } from '../../../types/theme';
 
 export const styles = StyleSheet.create({
   container: {

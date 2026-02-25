@@ -8,12 +8,12 @@ import type { RootStackParamList } from '@navigation/types';
 import { TabBarIndicator } from 'react-native-tab-view';
 import type { TabNavigationState } from '@react-navigation/native';
 import type { ParamListBase } from '@react-navigation/native';
-import { ChannelInfoHeader } from './ChannelInfoHeader';
+import { ChannelInfoHeader } from './header/ChannelInfoHeader';
 import { ChannelInfoProvider, useChannelInfoData } from './ChannelInfoContext';
-import { ChannelInfoScrollProvider, useChannelInfoScroll } from './ChannelInfoScrollContext';
+import { ChannelInfoScrollProvider, useChannelInfoScroll } from './scroll/ChannelInfoScrollContext';
 import { useChannelInfoController } from './useChannelInfoController';
-import { ParticipantsTabScreen } from './ParticipantsTabScreen';
-import { PlacesTabScreen } from './PlacesTabScreen';
+import { ParticipantsTabScreen } from './tabs/ParticipantsTabScreen';
+import { PlacesTabScreen } from './tabs/PlacesTabScreen';
 import { styles } from './ChannelInfoScreen.styles';
 import { neutral } from '../../types/theme';
 

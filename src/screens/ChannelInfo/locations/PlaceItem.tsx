@@ -1,7 +1,7 @@
 import React from 'react';
 import type { ChannelPlaceItem } from '@api/types/channel';
 import { iconMapPin } from '@assets/icons';
-import { ChannelInfoRow } from './ChannelInfoRow';
+import { ChannelInfoRow } from '../ChannelInfoRow';
 
 export interface PlaceItemProps {
   item: ChannelPlaceItem;

@@ -1,11 +1,11 @@
 import React from 'react';
 import { FlatList } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useChannelInfoData } from './ChannelInfoContext';
-import { AccountItem } from './AccountItem';
-import { useChannelInfoListScroll } from './useChannelInfoListScroll';
-import { styles } from './ChannelInfoScreen.styles';
-import { spacing } from '../../types/theme';
+import { useChannelInfoData } from '../ChannelInfoContext';
+import { AccountItem } from '../participants/AccountItem';
+import { useChannelInfoListScroll } from '../scroll/useChannelInfoListScroll';
+import { styles } from '../ChannelInfoScreen.styles';
+import { spacing } from '../../../types/theme';
 
 const PARTICIPANTS_TAB_INDEX = 0;
 

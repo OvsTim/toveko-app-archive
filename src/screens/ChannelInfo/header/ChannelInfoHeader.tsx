@@ -5,10 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@components/Text';
 import { Avatar, type AvatarVariant } from '@components/Avatar';
 import type { ChannelItem } from '@api/types/channel';
-import type { HeaderState } from './ChannelInfoScrollContext';
-import { getAvatarLetters } from '../../utils/avatarLetters';
+import type { HeaderState } from '../scroll/ChannelInfoScrollContext';
+import { getAvatarLetters } from '../../../utils/avatarLetters';
 import { iconBack } from '@assets/icons';
-import { spacing } from '../../types/theme';
+import { spacing } from '../../../types/theme';
 import { styles } from './ChannelInfoHeader.styles';
 
 const ANIM_DURATION_MS = 220;

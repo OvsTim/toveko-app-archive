@@ -2,6 +2,8 @@
 import React, { useEffect, useCallback } from 'react';
 import { View, FlatList, ActivityIndicator, RefreshControl } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '@navigation/types';
 import { Text } from '@components';
 import { ChannelCard } from '@components/ChannelCard';
 import { ChannelSearchHeader } from './ChannelSearchHeader';
@@ -10,8 +12,10 @@ import { styles } from './ChannelSearchScreen.styles';
 
 const EMPTY_MESSAGE = 'Результатов нет';
 
+type ChannelSearchNavProp = NativeStackNavigationProp<RootStackParamList, 'ChannelSearch'>;
+
 export function ChannelSearchScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<ChannelSearchNavProp>();
   const c = useChannelSearchController();
 
   const handleOpenChannel = useCallback(
@@ -19,6 +23,13 @@ export function ChannelSearchScreen() {
       c.openChannel(id);
     },
     [c],
+  );
+
+  const handleChannelInfoPress = useCallback(
+    (channelId: string) => {
+      navigation.navigate('ChannelInfo', { channelId });
+    },
+    [navigation],
   );
 
   useEffect(() => {
@@ -65,6 +76,7 @@ export function ChannelSearchScreen() {
               unreadCount={item.unreadCount}
               isSelected={item.isSelected}
               onPress={() => handleOpenChannel(item.id)}
+              onAvatarPress={() => handleChannelInfoPress(item.id)}
             />
           )}
         />
