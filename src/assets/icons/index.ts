@@ -8,3 +8,4 @@ export const iconUser = require('./user.png');
 export const iconMapPin = require('./map-pin.png');
 export const iconAvatarReporting = require('./icon-avatar-reporting.png');
 export const iconArrowUpRight = require('./arrow-up-right.png');
+export const iconShare = require('./share.png');
