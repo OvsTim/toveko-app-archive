@@ -101,6 +101,12 @@ export function ChannelInfoHeader({
         </View>
       </Animated.View>
 
+      {showDefaultBack && channel?.id != null && (
+        <View style={[styles.idPosition, { top: insets.top + 16 }]}>
+          <Text style={styles.channelId}>ID: {channel.id}</Text>
+        </View>
+      )}
+
       {/* Collapsed (9860): compact row */}
       <Animated.View
         style={[

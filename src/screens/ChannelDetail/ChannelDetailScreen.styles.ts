@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import { neutral } from '../../types/theme';
 
 export const styles = StyleSheet.create({
   container: {
@@ -28,5 +29,29 @@ export const styles = StyleSheet.create({
   },
   retryLink: {
     textDecorationLine: 'underline',
+  },
+  stickyPillWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 1,
+  },
+  datePill: {
+    alignSelf: 'center',
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+    backgroundColor: '#e0e0e0',
+  },
+  datePillText: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: neutral[500],
+  },
+  sectionHeaderSpacer: {
+    height: 32,
+    width: '100%',
   },
 });

@@ -61,6 +61,18 @@ export const styles = StyleSheet.create({
     color: neutral[400],
     textAlign: 'center',
   },
+  /** Top 16+insets, right 16 – channel ID in header corner */
+  idPosition: {
+    position: 'absolute',
+    right: spacing['4x'],
+  },
+  channelId: {
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.regular,
+    lineHeight: 22,
+    color: neutral[400],
+    textAlign: 'right',
+  },
   collapsedTitleBlock: {
     flex: 1,
     flexDirection: 'column',

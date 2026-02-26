@@ -1,15 +1,38 @@
-import React, { useEffect, useCallback } from 'react';
-import { View, FlatList, ActivityIndicator } from 'react-native';
+import React, { useEffect, useCallback, useMemo, useState, useRef } from 'react';
+import { View, SectionList, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import { Text } from '@components/Text';
 import type { RootStackParamList } from '@navigation/types';
+import type { ReviewItem } from '@api/types/review';
 import { useChannelDetailController } from './useChannelDetailController';
 import { ChannelDetailHeader } from './ChannelDetailHeader';
 import { ChannelDetailEmptyState } from './ChannelDetailEmptyState';
 import { ReviewRow } from '@components/ReviewRow';
 import { styles } from './ChannelDetailScreen.styles';
+
+function getReviewDateKey(review: ReviewItem): string {
+  const ms = review.time_created_raw != null ? review.time_created_raw * 1000 : new Date(review.createdAt).getTime();
+  const d = new Date(ms);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatDateLabel(dateKey: string): string {
+  const [y, m, day] = dateKey.split('-').map(Number);
+  const now = new Date();
+  const todayY = now.getUTCFullYear();
+  const todayM = now.getUTCMonth();
+  const todayD = now.getUTCDate();
+  if (y === todayY && m - 1 === todayM && day === todayD) return 'Сегодня';
+  const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  return `${day} ${months[m - 1]}`;
+}
+
+type ReviewSection = { title: string; data: ReviewItem[] };
 
 type ChannelDetailRouteProp = RouteProp<RootStackParamList, 'ChannelDetail'>;
 
@@ -43,6 +66,48 @@ export function ChannelDetailScreen({ route }: Props) {
     });
   }, [navigation, onBack, c.channel, c.participantsCount, c.avatarVariant, c.onOpenChannelInfo]);
 
+  const sections = useMemo((): ReviewSection[] => {
+    const byDate = new Map<string, ReviewItem[]>();
+    for (const r of c.reviews) {
+      const key = getReviewDateKey(r);
+      if (!byDate.has(key)) byDate.set(key, []);
+      byDate.get(key)!.push(r);
+    }
+    const sortedKeys = [...byDate.keys()].sort();
+    return sortedKeys.map((key) => ({
+      title: formatDateLabel(key),
+      data: byDate.get(key)!,
+    }));
+  }, [c.reviews]);
+
+  const sectionsNewestFirst = useMemo(() => [...sections].reverse(), [sections]);
+
+  const [stickyDateTitle, setStickyDateTitle] = useState<string>('');
+
+  const onViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: Array<{ item: ReviewItem; section?: ReviewSection }> }) => {
+      if (viewableItems.length === 0) return;
+      const indices = viewableItems
+        .map((v) => v.section && sectionsNewestFirst.indexOf(v.section))
+        .filter((i): i is number => i !== undefined && i >= 0);
+      if (indices.length === 0) return;
+      const topSectionIndex = Math.max(...indices);
+      const title = sectionsNewestFirst[topSectionIndex]?.title;
+      if (title != null) setStickyDateTitle(title);
+    },
+    [sectionsNewestFirst],
+  );
+
+  const viewabilityConfig = useRef({
+    itemVisiblePercentThreshold: 1,
+  }).current;
+
+  useEffect(() => {
+    if (sectionsNewestFirst.length > 0 && stickyDateTitle === '') {
+      setStickyDateTitle(sectionsNewestFirst[0].title);
+    }
+  }, [sectionsNewestFirst, stickyDateTitle]);
+
   if (c.reviewsLoading && c.reviews.length === 0) {
     return (
       <View style={[styles.container, styles.loadingCenter]}>
@@ -73,14 +138,22 @@ export function ChannelDetailScreen({ route }: Props) {
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={c.reviews}
-        keyExtractor={(item) => String(item.reviewID)}
+      <View style={[styles.stickyPillWrap, { paddingTop: 8 }]} pointerEvents="none">
+        <View style={styles.datePill}>
+          <Text style={styles.datePillText}>{stickyDateTitle}</Text>
+        </View>
+      </View>
+      <SectionList
+        sections={sectionsNewestFirst}
+        keyExtractor={(item, index) => `${item.reviewID}-${index}`}
         contentContainerStyle={[
           styles.listContent,
-          { paddingTop: 16 + insets.bottom },
+          { paddingTop: 16 + insets.bottom, paddingBottom: 48 },
         ]}
         inverted
+        onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={viewabilityConfig}
+        renderSectionHeader={() => <View style={styles.sectionHeaderSpacer} />}
         renderItem={({ item }) => (
           <View style={styles.listItemWrap}>
             <ReviewRow review={item} />

@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     color: colors.text.primary,
   },
   nameAndPreview: {
-    marginTop: 2,
+    marginTop: 8,
   },
   secondary: {
     color: colors.text.primary,
