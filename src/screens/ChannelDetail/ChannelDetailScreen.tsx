@@ -83,12 +83,7 @@ export function ChannelDetailScreen({ route }: Props) {
         inverted
         renderItem={({ item }) => (
           <View style={styles.listItemWrap}>
-            <ReviewRow
-              review={item}
-              onAnswer={() => c.onReviewAnswer(item)}
-              onCopy={() => c.onReviewCopy(item)}
-              onOpen={() => c.onReviewOpen(item)}
-            />
+            <ReviewRow review={item} />
           </View>
         )}
       />

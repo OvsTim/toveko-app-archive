@@ -8,19 +8,18 @@ import { styles } from './ReviewRow.styles';
 
 export interface ReviewRowProps {
   review: ReviewItem;
-  onAnswer?: () => void;
-  onCopy?: () => void;
-  onOpen?: () => void;
 }
 
-export function ReviewRow({ review, onAnswer, onCopy, onOpen }: ReviewRowProps) {
+export function ReviewRow({ review }: ReviewRowProps) {
   return (
     <View style={styles.wrapper}>
       <ReviewCard review={review} />
       <ReviewCardButtons
-        onToAuthor={onOpen}
-        onToReview={onCopy}
-        onAnswer={onAnswer}
+        report={{
+          userUrl: review.userUrl,
+          reviewUrl: review.reviewUrl,
+          answerUrl: review.answerUrl,
+        }}
       />
     </View>
   );

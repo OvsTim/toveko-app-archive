@@ -11,6 +11,6 @@ export type { ChannelCardProps } from '@components/ChannelCard';
 export { ReviewCard } from '@components/ReviewCard';
 export type { ReviewCardProps } from '@components/ReviewCard';
 export { ReviewCardButtons } from '@components/ReviewCardButtons';
-export type { ReviewCardButtonsProps, ReviewConfirmModalKind } from '@components/ReviewCardButtons';
+export type { ReviewCardButtonsProps, ReportUrls, ReviewConfirmModalKind } from '@components/ReviewCardButtons';
 export { ReviewRow } from '@components/ReviewRow';
 export type { ReviewRowProps } from '@components/ReviewRow';

@@ -16,9 +16,6 @@ export interface ChannelDetailController {
   refetch: () => void;
   participantsCount: number;
   avatarVariant: ChannelDetailAvatarVariant;
-  onReviewAnswer: (review: ReviewItem) => void;
-  onReviewCopy: (review: ReviewItem) => void;
-  onReviewOpen: (review: ReviewItem) => void;
   onOpenChannelInfo: () => void;
 }
 
@@ -46,9 +43,6 @@ export function useChannelDetailController(channelId: string): ChannelDetailCont
   const participantsCount = accountsData?.length ?? 0;
   const avatarVariant = channel ? channelTypeToAvatarVariant(channel.channelType) : 'multi';
 
-  const onReviewAnswer = useCallback((_review: ReviewItem) => {}, []);
-  const onReviewCopy = useCallback((_review: ReviewItem) => {}, []);
-  const onReviewOpen = useCallback((_review: ReviewItem) => {}, []);
   const onOpenChannelInfo = useCallback(() => {
     navigation.navigate('ChannelInfo', { channelId });
   }, [navigation, channelId]);
@@ -61,9 +55,6 @@ export function useChannelDetailController(channelId: string): ChannelDetailCont
     refetch,
     participantsCount,
     avatarVariant,
-    onReviewAnswer,
-    onReviewCopy,
-    onReviewOpen,
     onOpenChannelInfo,
   };
 }

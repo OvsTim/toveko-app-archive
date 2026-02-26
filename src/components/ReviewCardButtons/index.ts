@@ -1,2 +1,2 @@
 export { ReviewCardButtons } from './ReviewCardButtons';
-export type { ReviewCardButtonsProps, ReviewConfirmModalKind } from './ReviewCardButtons';
+export type { ReviewCardButtonsProps, ReportUrls, ReviewConfirmModalKind } from './ReviewCardButtons';

@@ -1,16 +1,24 @@
 /** Figma 9855-46975: Button Set – К автору, К отзыву, Ответить. First row: two buttons; second row: one full-width. */
 /** On К автору / К отзыву: confirm modals per Figma 9855-47497, 9905-40582. */
 import React, { useState, useCallback } from 'react';
-import { View, Pressable, Text, Modal, Image } from 'react-native';
+import { View, Pressable, Text, Modal, Image, Linking } from 'react-native';
 import { iconArrowUpRight } from '@assets/icons';
 import { styles } from './ReviewCardButtons.styles';
 
 export type ReviewConfirmModalKind = 'toAuthor' | 'toReview' | null;
 
+export interface ReportUrls {
+  userUrl?: string | null;
+  reviewUrl?: string | null;
+  answerUrl?: string | null;
+}
+
 export interface ReviewCardButtonsProps {
-  onToAuthor?: () => void;
-  onToReview?: () => void;
-  onAnswer?: () => void;
+  report: ReportUrls;
+}
+
+function hasUrl(url: string | null | undefined): boolean {
+  return url != null && String(url).trim() !== '';
 }
 
 const CONFIRM_TITLES: Record<NonNullable<ReviewConfirmModalKind>, string> = {
@@ -18,25 +26,29 @@ const CONFIRM_TITLES: Record<NonNullable<ReviewConfirmModalKind>, string> = {
   toReview: 'Перейти к отзыву?',
 };
 
-export function ReviewCardButtons({
-  onToAuthor,
-  onToReview,
-  onAnswer,
-}: ReviewCardButtonsProps) {
+export function ReviewCardButtons({ report }: ReviewCardButtonsProps) {
   const [confirmModal, setConfirmModal] = useState<ReviewConfirmModalKind>(null);
+
+  const showToAuthor = hasUrl(report.userUrl);
+  const showToReview = hasUrl(report.reviewUrl);
+  const showAnswer = hasUrl(report.answerUrl);
 
   const openToAuthorModal = useCallback(() => setConfirmModal('toAuthor'), []);
   const openToReviewModal = useCallback(() => setConfirmModal('toReview'), []);
   const closeModal = useCallback(() => setConfirmModal(null), []);
 
   const handleConfirm = useCallback(() => {
-    if (confirmModal === 'toAuthor') {
-      onToAuthor?.();
-    } else if (confirmModal === 'toReview') {
-      onToReview?.();
+    if (confirmModal === 'toAuthor' && report.userUrl) {
+      Linking.openURL(report.userUrl);
+    } else if (confirmModal === 'toReview' && report.reviewUrl) {
+      Linking.openURL(report.reviewUrl);
     }
     setConfirmModal(null);
-  }, [confirmModal, onToAuthor, onToReview]);
+  }, [confirmModal, report.userUrl, report.reviewUrl]);
+
+  const handleAnswer = useCallback(() => {
+    if (report.answerUrl) Linking.openURL(report.answerUrl!);
+  }, [report.answerUrl]);
 
   const modalVisible = confirmModal != null;
   const modalTitle = confirmModal != null ? CONFIRM_TITLES[confirmModal] : '';
@@ -45,21 +57,21 @@ export function ReviewCardButtons({
     <>
       <View style={styles.container}>
         <View style={styles.row}>
-          {onToAuthor != null && (
+          {showToAuthor && (
             <Pressable style={styles.button} onPress={openToAuthorModal} accessibilityRole="button">
               <Text style={styles.buttonText}>К автору</Text>
               <Image source={iconArrowUpRight} style={styles.buttonArrow} resizeMode="contain" />
             </Pressable>
           )}
-          {onToReview != null && (
+          {showToReview && (
             <Pressable style={styles.button} onPress={openToReviewModal} accessibilityRole="button">
               <Text style={styles.buttonText}>К отзыву</Text>
               <Image source={iconArrowUpRight} style={styles.buttonArrow} resizeMode="contain" />
             </Pressable>
           )}
         </View>
-        {onAnswer != null && (
-          <Pressable style={styles.buttonFull} onPress={onAnswer} accessibilityRole="button">
+        {showAnswer && (
+          <Pressable style={styles.buttonFull} onPress={handleAnswer} accessibilityRole="button">
             <Text style={styles.buttonText}>Ответить</Text>
             <Image source={iconArrowUpRight} style={styles.buttonArrow} resizeMode="contain" />
           </Pressable>
