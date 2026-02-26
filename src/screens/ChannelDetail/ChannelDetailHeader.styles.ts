@@ -27,8 +27,8 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   backImage: {
-    width: 24,
-    height: 24,
+    width: 32,
+    height: 32,
   },
   titleBlock: {
     flex: 1,
@@ -49,7 +49,7 @@ export const styles = StyleSheet.create({
     lineHeight: 20,
     color: '#8E8E93',
     textAlign: 'center',
-    marginTop: -3,
+    marginTop: spacing.sm,
   },
   avatarWrap: {
     width: 36,

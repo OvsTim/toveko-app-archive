@@ -31,6 +31,12 @@ function avatarVariantForChannelType(
   return 'multi';
 }
 
+/** Type 1 & 3 = circle; type 2 = borderRadius 18. */
+function avatarBorderRadiusForChannelType(channelType: number | string | undefined): number | undefined {
+  if (channelType == null) return undefined;
+  return Number(channelType) === 2 ? 18 : undefined;
+}
+
 /** Wraps getTabWidth with fallback and adds centering offset so indicator aligns under centered tabs. */
 function renderChannelInfoIndicator(
   props: React.ComponentProps<typeof TabBarIndicator> & { state: TabNavigationState<ParamListBase> }
@@ -134,6 +140,7 @@ function ChannelInfoTabsContent() {
   const onBack = useCallback(() => navigation.goBack(), [navigation]);
   const channelType = channel?.channelType;
   const avatarVariant = avatarVariantForChannelType(channelType);
+  const avatarBorderRadius = avatarBorderRadiusForChannelType(channelType);
   const showTwoTabs = Number(channelType) === 2;
 
   return (
@@ -144,6 +151,7 @@ function ChannelInfoTabsContent() {
         onBack={onBack}
         headerState={headerState}
         avatarVariant={avatarVariant}
+        avatarBorderRadius={avatarBorderRadius}
       />
       {showTwoTabs ? (
         <Tab.Navigator

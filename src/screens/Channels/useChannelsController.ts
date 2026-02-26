@@ -4,6 +4,11 @@ import { useFcmContext } from '@contexts/FcmContext';
 import type { ChannelItem } from '@api/types/channel';
 import { formatChannelTime } from '../../utils/formatChannelTime';
 
+/** Type 1 & 3 = circle; type 2 = borderRadius 18. */
+function avatarBorderRadiusForChannelType(channelType: number): number | undefined {
+  return channelType === 2 ? 18 : undefined;
+}
+
 export type DisplayChannelItem = {
   id: string;
   channelName: string;
@@ -11,6 +16,8 @@ export type DisplayChannelItem = {
   previewText?: string;
   time: string;
   variant: 'simple' | 'multi' | 'reporting';
+  /** Avatar shape: undefined = circle, 18 = rounded rect (channel type 2). */
+  avatarBorderRadius?: number;
   unreadCount?: number;
   isSelected?: boolean;
 };
@@ -29,6 +36,7 @@ function mapApiChannelToDisplay(c: ChannelItem): DisplayChannelItem {
     previewText: c.description?.slice(0, 60) ?? '',
     time: formatChannelTime(c.updatedAt ?? ''),
     variant: channelTypeToVariant(c.channelType),
+    avatarBorderRadius: avatarBorderRadiusForChannelType(c.channelType),
     unreadCount: undefined,
     isSelected: false,
   };

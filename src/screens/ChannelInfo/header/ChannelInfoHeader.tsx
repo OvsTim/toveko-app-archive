@@ -22,6 +22,8 @@ type Props = {
   headerState: HeaderState;
   /** 'simple' = light (type 1), 'multi' = dark (type 2), 'reporting' = icon (type 3, same as list). */
   avatarVariant?: AvatarVariant;
+  /** Type 2 = 18, type 1 & 3 = circle (omit). */
+  avatarBorderRadius?: number;
 };
 
 export function ChannelInfoHeader({
@@ -30,6 +32,7 @@ export function ChannelInfoHeader({
   onBack,
   headerState,
   avatarVariant = 'multi',
+  avatarBorderRadius,
 }: Props) {
   const insets = useSafeAreaInsets();
   const letters = getAvatarLetters(channel?.name ?? '');
@@ -91,7 +94,7 @@ export function ChannelInfoHeader({
           </Pressable>
         </View>
         <View style={styles.infoColumn}>
-          <Avatar letters={letters} variant={avatarVariant ?? 'multi'} size={100} />
+          <Avatar letters={letters} variant={avatarVariant ?? 'multi'} size={100} borderRadius={avatarBorderRadius} />
           <View style={styles.nameBlock}>
             <Text style={styles.name} numberOfLines={1}>
               {channel?.name ?? 'Загрузка...'}

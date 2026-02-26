@@ -35,8 +35,8 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   backImage: {
-    width: 24,
-    height: 24,
+    width: 36,
+    height: 36,
   },
   infoColumn: {
     flex: 1,
@@ -46,7 +46,7 @@ export const styles = StyleSheet.create({
   },
   nameBlock: {
     alignItems: 'center',
-    gap: 2,
+    gap: spacing['2x'],
   },
   name: {
     fontSize: typography.fontSize.xl,

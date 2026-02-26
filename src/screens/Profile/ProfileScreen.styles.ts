@@ -59,8 +59,7 @@ export const styles = StyleSheet.create({
     padding: spacing['4x'],
   },
   modalCard: {
-    width: '100%',
-    maxWidth: 380,
+    width: '85%',
     backgroundColor: '#FFFFFF',
     borderRadius: radius.xl,
     padding: spacing['5x'],
@@ -84,6 +83,8 @@ export const styles = StyleSheet.create({
   modalButtonCancel: {
     flex: 1,
     minWidth: 120,
+    backgroundColor: colors.border.default,
+    borderColor: colors.border.default,
   },
   modalButtonConfirm: {
     flex: 1,

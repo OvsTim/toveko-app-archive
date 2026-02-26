@@ -41,10 +41,12 @@ type Props = {
 };
 
 export function ChannelDetailScreen({ route }: Props) {
-  const { channelId } = route.params;
+  const { channelId, avatarBorderRadius: initialAvatarBorderRadius } = route.params;
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const c = useChannelDetailController(channelId);
+  const c = useChannelDetailController(channelId, {
+    avatarBorderRadius: initialAvatarBorderRadius,
+  });
 
   const onBack = useCallback(() => navigation.goBack(), [navigation]);
 
@@ -61,10 +63,11 @@ export function ChannelDetailScreen({ route }: Props) {
           onBack={onBack}
           onAvatarPress={c.onOpenChannelInfo}
           avatarVariant={c.avatarVariant}
+          avatarBorderRadius={c.avatarBorderRadius}
         />
       ),
     });
-  }, [navigation, onBack, c.channel, c.participantsCount, c.avatarVariant, c.onOpenChannelInfo]);
+  }, [navigation, onBack, c.channel, c.participantsCount, c.avatarVariant, c.avatarBorderRadius, c.onOpenChannelInfo]);
 
   const sections = useMemo((): ReviewSection[] => {
     const byDate = new Map<string, ReviewItem[]>();

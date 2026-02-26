@@ -16,6 +16,10 @@ function channelTypeToVariant(channelType: number): 'simple' | 'multi' | 'report
   return 'simple';
 }
 
+function avatarBorderRadiusForChannelType(channelType: number): number | undefined {
+  return channelType === 2 ? 18 : undefined;
+}
+
 function mapApiChannelToDisplay(c: ChannelItem): DisplayChannelItem {
   return {
     id: String(c.id),
@@ -24,6 +28,7 @@ function mapApiChannelToDisplay(c: ChannelItem): DisplayChannelItem {
     previewText: c.description?.slice(0, 60) ?? '',
     time: formatChannelTime(c.updatedAt ?? ''),
     variant: channelTypeToVariant(c.channelType),
+    avatarBorderRadius: avatarBorderRadiusForChannelType(c.channelType),
     unreadCount: undefined,
     isSelected: false,
   };
@@ -68,7 +73,10 @@ export function useChannelSearchController(): ChannelSearchController {
       if (item.variant === 'reporting') {
         navigation.navigate('ChannelInfo', { channelId: item.id });
       } else {
-        navigation.navigate('ChannelDetail', { channelId: item.id });
+        navigation.navigate('ChannelDetail', {
+          channelId: item.id,
+          avatarBorderRadius: item.avatarBorderRadius,
+        });
       }
     },
     [navigation],

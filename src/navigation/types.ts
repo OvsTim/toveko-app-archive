@@ -3,6 +3,6 @@ export type RootStackParamList = {
   Channels: undefined;
   ChannelSearch: undefined;
   Profile: undefined;
-  ChannelDetail: { channelId: string };
+  ChannelDetail: { channelId: string; avatarBorderRadius?: number };
   ChannelInfo: { channelId?: string };
 };

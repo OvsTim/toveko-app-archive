@@ -2,17 +2,18 @@ import { Platform, StyleSheet } from 'react-native';
 import { colors, radius, spacing, typography } from '../../types/theme';
 import type { InputState } from './Input';
 
-const inputHeight = 68;
+const inputHeightFigma = 56;
+const inputHeight = Platform.OS === 'ios' ? inputHeightFigma + spacing.x : inputHeightFigma;
 const iconSize = 14;
 const iconSizeRight = 20;
 const horizontalPadding = spacing.md;
 const borderWidth = 1.5;
-const floatingLabelTop = spacing['2x'];
 const floatingLabelFontSize = typography.fontSize.sm;
-const floatingLabelBottom = spacing['2x'];
+const floatingLabelTop = spacing.x;
+const floatingLabelBottom = spacing.x;
 const placeholderFontSize = typography.fontSize.md;
 const topPadding = floatingLabelTop + floatingLabelFontSize + floatingLabelBottom;
-const bottomPadding = spacing['3x'];
+const bottomPadding = spacing['2x'];
 const rightIconAreaWidth = iconSize + spacing.xs;
 const inputLineHeight = typography.lineHeight.md;
 const inputContentHeight = inputHeight - topPadding - bottomPadding;
@@ -126,17 +127,11 @@ export const floatingLabelConstants = {
   topPadding,
 };
 
-export function getStateStyles(
-  state: InputState,
-  isFocused: boolean,
-  hasError: boolean,
-) {
+export function getStateStyles(state: InputState, hasError: boolean) {
   const borderColor =
     hasError || state === 'error'
       ? colors.border.error
-      : isFocused
-        ? colors.text.primary
-        : colors.border.default;
+      : colors.border.default;
 
   const placeholderColor =
     state === 'error' ? colors.text.error : colors.text.placeholder;

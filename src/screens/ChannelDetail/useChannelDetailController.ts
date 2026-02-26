@@ -16,14 +16,23 @@ export interface ChannelDetailController {
   refetch: () => void;
   participantsCount: number;
   avatarVariant: ChannelDetailAvatarVariant;
+  /** Type 2 = 18, type 1 & 3 = circle. */
+  avatarBorderRadius: number | undefined;
   onOpenChannelInfo: () => void;
 }
 
 function channelTypeToAvatarVariant(channelType: number): ChannelDetailAvatarVariant {
-  return channelType === 1 ? 'simple' : 'multi';
+  return Number(channelType) === 1 ? 'simple' : 'multi';
 }
 
-export function useChannelDetailController(channelId: string): ChannelDetailController {
+export type ChannelDetailInitialParams = {
+  avatarBorderRadius?: number;
+};
+
+export function useChannelDetailController(
+  channelId: string,
+  initialParams?: ChannelDetailInitialParams | null
+): ChannelDetailController {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'ChannelDetail'>>();
   const channelIdNum = Number(channelId);
   const { data: channels } = useChannelsList();
@@ -41,7 +50,13 @@ export function useChannelDetailController(channelId: string): ChannelDetailCont
   }, [reviewsData]);
 
   const participantsCount = accountsData?.length ?? 0;
-  const avatarVariant = channel ? channelTypeToAvatarVariant(channel.channelType) : 'multi';
+  const avatarVariant = channel ? channelTypeToAvatarVariant(Number(channel.channelType)) : 'multi';
+  const avatarBorderRadius =
+    channel != null
+      ? Number(channel.channelType) === 2
+        ? 18
+        : undefined
+      : (initialParams?.avatarBorderRadius ?? undefined);
 
   const onOpenChannelInfo = useCallback(() => {
     navigation.navigate('ChannelInfo', { channelId });
@@ -55,6 +70,7 @@ export function useChannelDetailController(channelId: string): ChannelDetailCont
     refetch,
     participantsCount,
     avatarVariant,
+    avatarBorderRadius,
     onOpenChannelInfo,
   };
 }

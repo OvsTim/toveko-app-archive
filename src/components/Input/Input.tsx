@@ -47,7 +47,7 @@ export function Input({
   const [isFocused, setIsFocused] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const floatedOpacity = useRef(new Animated.Value(0)).current;
-  const stateStyles = getStateStyles(state, isFocused, !!errorMessage);
+  const stateStyles = getStateStyles(state, !!errorMessage);
   const showError = state === 'error' && errorMessage;
   const hasValue = (value?.length ?? 0) > 0;
   const isFloated = isFocused || hasValue;
@@ -88,9 +88,9 @@ export function Input({
 
   const isPasswordField = secureTextEntry === true;
   const showClearButton = hasValue && !rightIcon && !isPasswordField;
-  const showPasswordToggle = isPasswordField;
+  const showPasswordToggle = isPasswordField && hasValue;
   const effectiveRightIcon = showPasswordToggle
-    ? (passwordVisible ? iconEyeOff : iconEye)
+    ? (passwordVisible ? iconEye : iconEyeOff)
     : rightIcon;
   const showRightAction = showClearButton || showPasswordToggle || !!effectiveRightIcon;
   const floatingLabelText = label ?? placeholder;
@@ -185,7 +185,7 @@ export function Input({
                 accessibilityRole="button"
               >
                 <Image
-                  source={passwordVisible ? iconEyeOff : iconEye}
+                  source={passwordVisible ? iconEye : iconEyeOff}
                   style={styles.rightIconImage}
                   resizeMode="contain"
                 />

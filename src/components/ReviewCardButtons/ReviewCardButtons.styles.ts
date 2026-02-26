@@ -56,7 +56,7 @@ export const styles = StyleSheet.create({
     padding: spacing['4x'],
   },
   modalCard: {
-    width: 280,
+    width: '85%',
     backgroundColor: '#FFFFFF',
     borderRadius: radius.xl,
     paddingTop: spacing['4x'],

@@ -74,6 +74,7 @@ export function ChannelSearchScreen() {
               previewText={item.previewText}
               time={item.time}
               variant={item.variant}
+              avatarBorderRadius={item.avatarBorderRadius}
               unreadCount={item.unreadCount}
               isSelected={item.isSelected}
               onPress={() => handleOpenChannel(item)}

@@ -37,8 +37,8 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   profileIcon: {
-    width: 24,
-    height: 24,
+    width: 20,
+    height: 20,
   },
   searchRow: {
     flexDirection: 'row',
@@ -61,8 +61,8 @@ export const styles = StyleSheet.create({
     borderRadius: radius.l,
   },
   searchIcon: {
-    width: 20,
-    height: 20,
+    width: 15,
+    height: 15,
     marginRight: spacing['1.5x'],
   },
   searchInput: {

@@ -1,9 +1,8 @@
-import React, { useEffect, useCallback, useState } from 'react';
+import React, { useEffect, useCallback, useState, useRef } from 'react';
 import {
   View,
   FlatList,
-  NativeSyntheticEvent,
-  NativeScrollEvent,
+  Animated,
   ActivityIndicator,
   RefreshControl,
   Text,
@@ -16,15 +15,17 @@ import { ChannelsHeader } from './ChannelsHeader';
 import { useChannelsController, type DisplayChannelItem } from './useChannelsController';
 import { styles } from './ChannelsScreen.styles';
 
-const SHOW_SEARCH_THRESHOLD_PX = 40;
-const HIDE_SEARCH_THRESHOLD_PX = 16;
+const AT_TOP_THRESHOLD_PX = 24;
+/** Scroll distance (px) over which the header collapses from fully expanded to fully collapsed. */
+const HEADER_COLLAPSE_RANGE_PX = 36;
 
 type ChannelsNavProp = NativeStackNavigationProp<RootStackParamList, 'Channels'>;
 
 export function ChannelsScreen() {
   const navigation = useNavigation<ChannelsNavProp>();
   const c = useChannelsController();
-  const [showSearchInHeader, setShowSearchInHeader] = useState(false);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [searchRowExpanded, setSearchRowExpanded] = useState(true);
 
   const handleOpenChannel = useCallback(
     (item: DisplayChannelItem) => {
@@ -32,7 +33,10 @@ export function ChannelsScreen() {
       if (item.variant === 'reporting') {
         navigation.navigate('ChannelInfo', { channelId: item.id });
       } else {
-        navigation.navigate('ChannelDetail', { channelId: item.id });
+        navigation.navigate('ChannelDetail', {
+          channelId: item.id,
+          avatarBorderRadius: item.avatarBorderRadius,
+        });
       }
     },
     [navigation, c],
@@ -54,16 +58,23 @@ export function ChannelsScreen() {
     [navigation],
   );
 
-  const handleScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = e.nativeEvent.contentOffset.y;
-    setShowSearchInHeader(prev => {
-      if (prev) {
-        return y > HIDE_SEARCH_THRESHOLD_PX;
-      }
-
-      return y > SHOW_SEARCH_THRESHOLD_PX;
-    });
-  }, []);
+  const handleScroll = useCallback(
+    Animated.event(
+      [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+      {
+        useNativeDriver: false,
+        listener: (e: { nativeEvent: { contentOffset: { y: number } } }) => {
+          const y = e.nativeEvent.contentOffset.y;
+          setSearchRowExpanded(prev => {
+            if (y <= AT_TOP_THRESHOLD_PX) return true;
+            if (y >= HEADER_COLLAPSE_RANGE_PX) return false;
+            return prev;
+          });
+        },
+      },
+    ),
+    [scrollY],
+  );
 
   useEffect(() => {
     navigation.setOptions({
@@ -71,11 +82,19 @@ export function ChannelsScreen() {
         <ChannelsHeader
           onSearchPress={handleSearchPress}
           onProfilePress={handleProfilePress}
-          showSearchRow={showSearchInHeader}
+          scrollY={scrollY}
+          collapseRangePx={HEADER_COLLAPSE_RANGE_PX}
+          searchRowExpanded={searchRowExpanded}
         />
       ),
     });
-  }, [navigation, handleSearchPress, handleProfilePress, showSearchInHeader]);
+  }, [
+    navigation,
+    handleSearchPress,
+    handleProfilePress,
+    scrollY,
+    searchRowExpanded,
+  ]);
 
   if (c.channelsLoading && c.channels.length === 0) {
     return (
@@ -105,7 +124,7 @@ export function ChannelsScreen() {
         }
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
-        scrollEventThrottle={16}
+        scrollEventThrottle={8}
         onScroll={handleScroll}
         renderItem={({ item }) => (
           <ChannelCard
@@ -114,6 +133,7 @@ export function ChannelsScreen() {
             previewText={item.previewText}
             time={item.time}
             variant={item.variant}
+            avatarBorderRadius={item.avatarBorderRadius}
             unreadCount={item.unreadCount}
             isSelected={item.isSelected}
             onPress={() => handleOpenChannel(item)}

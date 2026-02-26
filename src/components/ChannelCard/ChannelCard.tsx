@@ -11,6 +11,8 @@ export interface ChannelCardProps {
   previewText?: string;
   time: string;
   variant?: 'simple' | 'multi' | 'reporting';
+  /** Avatar shape: undefined = circle, 18 = rounded (channel type 2). */
+  avatarBorderRadius?: number;
   unreadCount?: number;
   isSelected?: boolean;
   onPress?: () => void;
@@ -24,6 +26,7 @@ export function ChannelCard({
   previewText,
   time,
   variant = 'simple',
+  avatarBorderRadius,
   unreadCount,
   isSelected = false,
   onPress,
@@ -35,11 +38,11 @@ export function ChannelCard({
     <Pressable style={styles.card} onPress={onPress}>
       {onAvatarPress ? (
         <Pressable style={styles.avatarWrap} onPress={onAvatarPress}>
-          <Avatar letters={letters} variant={variant} />
+          <Avatar letters={letters} variant={variant} borderRadius={avatarBorderRadius} />
         </Pressable>
       ) : (
         <View style={styles.avatarWrap}>
-          <Avatar letters={letters} variant={variant} />
+          <Avatar letters={letters} variant={variant} borderRadius={avatarBorderRadius} />
         </View>
       )}
       <View style={styles.messageBlock}>
@@ -84,13 +87,14 @@ export function ChannelCard({
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     paddingLeft: 16,
     minHeight: 76,
   },
   avatarWrap: {
     paddingVertical: 8,
     marginRight: 6,
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
   },
   messageBlock: {
     flex: 1,
@@ -99,7 +103,7 @@ const styles = StyleSheet.create({
     paddingLeft: 4,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: neutral[200],
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
   },
   titleRow: {
     flexDirection: 'row',

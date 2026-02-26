@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, Input, Button } from '@components';
 import { useAuthController } from './useAuthController';
 import { styles } from './AuthScreen.styles';
-import { colors } from '../../types/theme';
+import { colors, spacing } from '../../types/theme';
 
 export function AuthScreen() {
   const c = useAuthController();
@@ -13,14 +13,15 @@ export function AuthScreen() {
   return (
     <KeyboardAvoidingView
       style={stylesKeyboardAvoid.fill}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
+      behavior={Platform.OS === 'ios' ? 'height' : 'padding'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
     >
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + spacing.xl * 4 }]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
       >
         <View style={styles.container}>
           <View style={styles.header}>

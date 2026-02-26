@@ -17,6 +17,8 @@ type Props = {
   onAvatarPress?: () => void;
   /** channelType 1 = simple, channelType 2 = multi (Figma). */
   avatarVariant: AvatarVariant;
+  /** Type 2 = 18, type 1 & 3 = circle. */
+  avatarBorderRadius?: number;
 };
 
 function formatParticipants(count: number): string {
@@ -31,6 +33,7 @@ export function ChannelDetailHeader({
   onBack,
   onAvatarPress,
   avatarVariant,
+  avatarBorderRadius,
 }: Props) {
   const insets = useSafeAreaInsets();
   const letters = getAvatarLetters(channel?.name ?? '');
@@ -57,7 +60,7 @@ export function ChannelDetailHeader({
             accessibilityRole="button"
             accessibilityLabel="Открыть информацию о канале"
           >
-            <Avatar letters={letters} variant={avatarVariant} size={36} />
+            <Avatar letters={letters} variant={avatarVariant} size={36} borderRadius={avatarBorderRadius} />
           </Pressable>
         </View>
       </View>

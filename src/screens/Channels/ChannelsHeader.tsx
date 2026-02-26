@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Pressable, Image, Animated, Easing } from 'react-native';
+import React from 'react';
+import { View, Pressable, Image, Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@components/Text';
 import { iconSearch, iconCircleUser } from '@assets/icons';
@@ -9,26 +9,27 @@ import { styles } from './ChannelsHeader.styles';
 export interface ChannelsHeaderProps {
   onSearchPress: () => void;
   onProfilePress: () => void;
-  /** When false, only title + profile are shown (collapsed). When true, search row is visible (expanded). */
-  showSearchRow?: boolean;
+  /** Scroll position (y) from the list; header collapse is driven by this for smooth sync with scroll. */
+  scrollY: Animated.Value;
+  /** Scroll distance (px) over which the header goes from expanded (1) to collapsed (0). */
+  collapseRangePx: number;
+  /** Whether the search row is considered expanded (e.g. for tap target). */
+  searchRowExpanded: boolean;
 }
 
 export function ChannelsHeader({
   onSearchPress,
   onProfilePress,
-  showSearchRow = true,
+  scrollY,
+  collapseRangePx,
+  searchRowExpanded,
 }: ChannelsHeaderProps) {
   const insets = useSafeAreaInsets();
-  const searchProgress = useRef(new Animated.Value(showSearchRow ? 1 : 0)).current;
-
-  useEffect(() => {
-    Animated.timing(searchProgress, {
-      toValue: showSearchRow ? 1 : 0,
-      duration: 220,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [showSearchRow, searchProgress]);
+  const searchProgress = scrollY.interpolate({
+    inputRange: [0, collapseRangePx],
+    outputRange: [1, 0],
+    extrapolate: 'clamp',
+  });
 
   const animatedSearchStyle = {
     height: searchProgress.interpolate({
@@ -72,7 +73,7 @@ export function ChannelsHeader({
           style={styles.searchRow}
           onPress={onSearchPress}
           accessibilityRole="button"
-          disabled={!showSearchRow}
+          disabled={!searchRowExpanded}
         >
           <View style={styles.searchInputWrap}>
             <Image

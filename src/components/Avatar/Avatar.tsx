@@ -5,6 +5,8 @@ import { neutral } from '../../types/theme';
 import { iconAvatarReporting } from '@assets/icons';
 
 const DEFAULT_SIZE = 60;
+/** Type 2 channel avatar radius at 60px; scaled by size so it stays a rounded rect, not a circle. */
+const TYPE2_RADIUS_AT_60 = 18;
 
 export type AvatarVariant = 'simple' | 'multi' | 'reporting';
 
@@ -13,19 +15,32 @@ export interface AvatarProps {
   variant?: AvatarVariant;
   /** Size in px; default 60. Figma: 100 (header), 40 (list row). */
   size?: number;
+  /** Border radius in px. Omit for circle (size/2). Pass 18 for type 2 (scaled by size). */
+  borderRadius?: number;
 }
 
-export function Avatar({ letters, variant = 'simple', size = DEFAULT_SIZE }: AvatarProps) {
+export function Avatar({
+  letters,
+  variant = 'simple',
+  size = DEFAULT_SIZE,
+  borderRadius: borderRadiusProp,
+}: AvatarProps) {
   const darkBg = neutral[800];
   const bg = variant === 'simple' ? neutral[200] : darkBg;
   const color = variant === 'simple' ? neutral[950] : '#FFFFFF';
   const fontSize = size >= 100 ? 35 : size >= 60 ? 21 : 14;
   const lineHeight = fontSize;
+  const borderRadius =
+    borderRadiusProp != null
+      ? borderRadiusProp === TYPE2_RADIUS_AT_60
+        ? Math.round((TYPE2_RADIUS_AT_60 * size) / DEFAULT_SIZE)
+        : borderRadiusProp
+      : size / 2;
 
   if (variant === 'reporting') {
     const iconSize = Math.round(size * (32 / 60));
     return (
-      <View style={[styles.root, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg }]}>
+      <View style={[styles.root, { width: size, height: size, borderRadius, backgroundColor: bg }]}>
         <Image
           source={iconAvatarReporting}
           style={{ width: iconSize, height: iconSize }}
@@ -36,7 +51,7 @@ export function Avatar({ letters, variant = 'simple', size = DEFAULT_SIZE }: Ava
   }
 
   return (
-    <View style={[styles.root, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg }]}>
+    <View style={[styles.root, { width: size, height: size, borderRadius, backgroundColor: bg }]}>
       <Text style={[styles.text, { color, fontSize, lineHeight }]} numberOfLines={1}>
         {letters.slice(0, 2)}
       </Text>

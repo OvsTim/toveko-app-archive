@@ -1,11 +1,13 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { spacing } from '../../types/theme';
+
+const inputHeight = 56;
+const buttonHeight = Platform.OS === 'ios' ? inputHeight + spacing.x : inputHeight;
 
 export const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center',
-    paddingVertical: spacing.xl,
+    paddingBottom: spacing.xl,
   },
   container: {
     paddingHorizontal: spacing.lg,
@@ -25,5 +27,6 @@ export const styles = StyleSheet.create({
   },
   button: {
     marginTop: spacing["3x"],
+    height: buttonHeight,
   },
 });

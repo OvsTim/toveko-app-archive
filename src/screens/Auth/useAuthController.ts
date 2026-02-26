@@ -29,13 +29,17 @@ export function useAuthController(): AuthController {
     setEmailState(text);
     setEmailError(undefined);
     setEmailInputState(text ? 'completed' : 'empty');
-  }, []);
+    setPasswordError(undefined);
+    setPasswordInputState(password ? 'completed' : 'empty');
+  }, [password]);
 
   const setPassword = useCallback((text: string) => {
     setPasswordState(text);
     setPasswordError(undefined);
     setPasswordInputState(text ? 'completed' : 'empty');
-  }, []);
+    setEmailError(undefined);
+    setEmailInputState(email ? 'completed' : 'empty');
+  }, [email]);
 
   const submit = useCallback(() => {
     let valid = true;
@@ -61,7 +65,10 @@ export function useAuthController(): AuthController {
       { login: email.trim(), password },
       {
         onError: () => {
-          setPasswordError('Неверный логин или пароль');
+          const msg = 'Неверный логин или пароль';
+          setEmailError(msg);
+          setEmailInputState('error');
+          setPasswordError(msg);
           setPasswordInputState('error');
         },
       },

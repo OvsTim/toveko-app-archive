@@ -33,7 +33,25 @@ export class AuthStore {
       name: PERSIST_NAME,
       properties: PERSIST_PROPERTIES,
       storage: AsyncStorage,
-    }).then(() => undefined);
+    }).then(() => {
+      this.reconcileAfterHydration();
+      return undefined;
+    });
+  }
+
+  /**
+   * Ensures auth state is consistent after restore from storage.
+   * Persisted data can be stale or partial (e.g. isAuthenticated true but no tokens);
+   * treat that as logged out so the user sees Auth screen instead of broken Channels.
+   */
+  private reconcileAfterHydration(): void {
+    if (
+      this.isAuthenticated &&
+      this.accessToken == null &&
+      this.refreshKey == null
+    ) {
+      this.logout();
+    }
   }
 
   setAuthenticated(value: boolean): void {
