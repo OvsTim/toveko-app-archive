@@ -48,7 +48,7 @@ export const styles = StyleSheet.create({
   },
   logoutButtonText: {
     fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
     color: '#DC2626',
   },
   modalBackdrop: {
@@ -59,14 +59,14 @@ export const styles = StyleSheet.create({
     padding: spacing['4x'],
   },
   modalCard: {
-    width: '85%',
+    width: '90%',
     backgroundColor: '#FFFFFF',
     borderRadius: radius.xl,
     padding: spacing['5x'],
   },
   modalTitle: {
     fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
     color: neutral[950],
     marginBottom: spacing['2x'],
   },

@@ -51,7 +51,7 @@ export const styles = StyleSheet.create({
   },
   rowTitle: {
     fontSize: 14,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
     lineHeight: 18,
     color: neutral[950],
   },

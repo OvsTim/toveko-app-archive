@@ -1,5 +1,5 @@
 /** Figma 9812-3681 (Участники), 9831-2178 (Локации). Tab bar stays visible during scroll. */
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 import type { RouteProp } from '@react-navigation/native';
 import { useNavigation } from '@react-navigation/native';
@@ -11,11 +11,12 @@ import type { ParamListBase } from '@react-navigation/native';
 import { ChannelInfoHeader } from './header/ChannelInfoHeader';
 import { ChannelInfoProvider, useChannelInfoData } from './ChannelInfoContext';
 import { ChannelInfoScrollProvider, useChannelInfoScroll } from './scroll/ChannelInfoScrollContext';
+import { COLLAPSE_RANGE_PX } from './scroll/channelInfoScrollConstants';
 import { useChannelInfoController } from './useChannelInfoController';
 import { ParticipantsTabScreen } from './tabs/ParticipantsTabScreen';
 import { PlacesTabScreen } from './tabs/PlacesTabScreen';
 import { styles } from './ChannelInfoScreen.styles';
-import { neutral } from '../../types/theme';
+import { neutral, typography } from '../../types/theme';
 
 const TAB_BAR_PADDING_H = 16;
 const TAB_BAR_GAP = 20;
@@ -109,7 +110,7 @@ const tabBarOptions = {
   tabBarIndicatorStyle: { backgroundColor: neutral[950], height: 2 },
   tabBarLabelStyle: {
     fontSize: 14,
-    fontWeight: '500' as const,
+    fontFamily: typography.fontFamily.medium,
     lineHeight: 18,
     margin: 0,
     textAlign: 'center' as const,
@@ -136,7 +137,7 @@ const tabBarOptions = {
 function ChannelInfoTabsContent() {
   const navigation = useNavigation();
   const { channel, accounts } = useChannelInfoData();
-  const { headerState } = useChannelInfoScroll();
+  const { scrollY } = useChannelInfoScroll();
   const onBack = useCallback(() => navigation.goBack(), [navigation]);
   const channelType = channel?.channelType;
   const avatarVariant = avatarVariantForChannelType(channelType);
@@ -149,7 +150,8 @@ function ChannelInfoTabsContent() {
         channel={channel}
         participantsCount={accounts.length}
         onBack={onBack}
-        headerState={headerState}
+        scrollY={scrollY}
+        collapseRangePx={COLLAPSE_RANGE_PX}
         avatarVariant={avatarVariant}
         avatarBorderRadius={avatarBorderRadius}
       />
@@ -192,11 +194,6 @@ function ChannelInfoTabs() {
 export function ChannelInfoScreen({ route }: Props) {
   const channelId = route.params?.channelId;
   const controller = useChannelInfoController(channelId);
-  const navigation = useNavigation();
-
-  useEffect(() => {
-    navigation.setOptions({ headerShown: false });
-  }, [navigation]);
 
   return (
     <ChannelInfoProvider value={controller}>

@@ -29,7 +29,7 @@ export function Avatar({
   const bg = variant === 'simple' ? neutral[200] : darkBg;
   const color = variant === 'simple' ? neutral[950] : '#FFFFFF';
   const fontSize = size >= 100 ? 35 : size >= 60 ? 21 : 14;
-  const lineHeight = fontSize;
+  const lineHeight = size;
   const borderRadius =
     borderRadiusProp != null
       ? borderRadiusProp === TYPE2_RADIUS_AT_60
@@ -67,5 +67,6 @@ const styles = StyleSheet.create({
   text: {
     fontWeight: '600',
     letterSpacing: 0.5,
+    textAlign: 'center',
   },
 });

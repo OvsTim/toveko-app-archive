@@ -66,7 +66,6 @@ export function useAuthController(): AuthController {
       {
         onError: () => {
           const msg = 'Неверный логин или пароль';
-          setEmailError(msg);
           setEmailInputState('error');
           setPasswordError(msg);
           setPasswordInputState('error');

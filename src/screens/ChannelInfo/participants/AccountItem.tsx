@@ -11,7 +11,7 @@ export function AccountItem({ item }: AccountItemProps) {
   return (
     <ChannelInfoRow
       icon={iconUser}
-      title={item.email}
+      title={item.login?.trim() || item.email}
       subtitle={`ID: ${item.id}`}
     />
   );

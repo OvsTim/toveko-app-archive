@@ -1,108 +1,28 @@
 /**
- * Scroll state for Channel Info header (OpenSpec channel-info-header-scroll-animation).
- * Two states: default (at top), collapsed (compact bar). State changes during scroll when
- * offset crosses thresholds (collapse when offset >= value, expand when offset < value).
- * Only the focused tab's list scroll drives header state.
+ * Scroll-driven Channel Info header. Provides scrollY (Animated.Value) so the header
+ * can interpolate expanded/collapsed state over a scroll range. Only the focused tab's
+ * list drives scrollY.
  */
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import {
-  COLLAPSE_THRESHOLD_PX,
-  COLLAPSE_EXIT_PX,
-  EXPAND_THRESHOLD_PX,
-} from './channelInfoScrollConstants';
-
-export type ScrollDirection = 'up' | 'down' | null;
-
-export type HeaderState = 'default' | 'collapsed';
-
-/** Extra px past collapse threshold before switching (avoids flip at boundary). */
-const COLLAPSE_BUFFER_PX = 18;
-/** Extra px before exit threshold before expanding (avoids flip at boundary). */
-const EXPAND_BUFFER_PX = 18;
-/** Require this many consecutive reports in the new zone before transitioning (avoids very-slow scroll jitter). */
-const SUSTAINED_REPORTS_REQUIRED = 2;
-
-function deriveHeaderState(offsetY: number, prev: HeaderState): HeaderState {
-  if (offsetY <= EXPAND_THRESHOLD_PX) return 'default';
-  if (offsetY >= COLLAPSE_THRESHOLD_PX + COLLAPSE_BUFFER_PX) return 'collapsed';
-  if (prev === 'collapsed' && offsetY < COLLAPSE_EXIT_PX - EXPAND_BUFFER_PX) return 'default';
-  return prev;
-}
+import React, { createContext, useCallback, useContext, useMemo } from 'react';
+import { Animated } from 'react-native';
 
 type ScrollContextValue = {
-  headerState: HeaderState;
-  isCollapsed: boolean;
-  reportScroll: (tabIndex: number, offsetY: number, direction: ScrollDirection) => void;
+  scrollY: Animated.Value;
   setFocusedTabIndex: (index: number) => void;
 };
 
 const ChannelInfoScrollContext = createContext<ScrollContextValue | null>(null);
 
 export function ChannelInfoScrollProvider({ children }: { children: React.ReactNode }) {
-  const [focusedTabIndex, setFocusedTabIndexState] = useState(0);
-  const [headerState, setHeaderState] = useState<HeaderState>('default');
-  const pendingStateRef = useRef<HeaderState | null>(null);
-  const pendingCountRef = useRef(0);
+  const scrollY = useMemo(() => new Animated.Value(0), []);
 
   const setFocusedTabIndex = useCallback((index: number) => {
-    setFocusedTabIndexState(index);
-  }, []);
-
-  const reportScroll = useCallback(
-    (tabIndex: number, offsetY: number, direction: ScrollDirection) => {
-      setFocusedTabIndexState((currentFocus) => {
-        if (tabIndex !== currentFocus) return currentFocus;
-        setHeaderState((prev) => {
-          const next = deriveHeaderState(offsetY, prev);
-          if (next === prev) {
-            pendingStateRef.current = null;
-            pendingCountRef.current = 0;
-            return prev;
-          }
-          if (next === pendingStateRef.current) {
-            pendingCountRef.current += 1;
-            if (pendingCountRef.current >= SUSTAINED_REPORTS_REQUIRED) {
-              pendingStateRef.current = null;
-              pendingCountRef.current = 0;
-              return next;
-            }
-            return prev;
-          }
-          pendingStateRef.current = next;
-          pendingCountRef.current = 1;
-          return prev;
-        });
-        return currentFocus;
-      });
-    },
-    []
-  );
-
-  useEffect(() => {
-    pendingStateRef.current = null;
-    pendingCountRef.current = 0;
-    // Keep current header state when switching tabs; only scroll on the focused tab updates it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusedTabIndex]);
-
-  const isCollapsed = headerState === 'collapsed';
+    scrollY.setValue(0);
+  }, [scrollY]);
 
   const value = useMemo<ScrollContextValue>(
-    () => ({
-      headerState,
-      isCollapsed,
-      reportScroll,
-      setFocusedTabIndex,
-    }),
-    [headerState, isCollapsed, reportScroll, setFocusedTabIndex]
+    () => ({ scrollY, setFocusedTabIndex }),
+    [scrollY, setFocusedTabIndex]
   );
 
   return (

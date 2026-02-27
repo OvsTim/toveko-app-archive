@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { neutral } from '../../types/theme';
+import { neutral, typography } from '../../types/theme';
 
 export const styles = StyleSheet.create({
   container: {
@@ -42,12 +42,12 @@ export const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingVertical: 2,
     paddingHorizontal: 8,
-    borderRadius: 6,
-    backgroundColor: '#e0e0e0',
+    borderRadius: 9999,
+    overflow: 'hidden',
   },
   datePillText: {
     fontSize: 11,
-    fontWeight: '500',
+    fontFamily: typography.fontFamily.medium,
     color: neutral[500],
   },
   sectionHeaderSpacer: {

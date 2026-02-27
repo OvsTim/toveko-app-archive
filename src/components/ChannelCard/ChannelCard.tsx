@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   time: {
-    color: colors.text.secondary,
+    color: colors.text.placeholder,
   },
   badge: {
     backgroundColor: neutral[800],

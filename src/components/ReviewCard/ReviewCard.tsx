@@ -27,28 +27,51 @@ function formatReviewDate(backendDate: string): { full: string; timeOnly: string
 export function ReviewCard({ review }: ReviewCardProps) {
   const authorName = review.userName?.trim();
   const placeText = [review.locationName, review.locationAddress].filter(Boolean).join(', ');
+  const placeFirstSpace = placeText.indexOf(' ');
+  const placeTitlePart = placeFirstSpace < 0 ? placeText : placeText.slice(0, placeFirstSpace);
+  const placeRestPart = placeFirstSpace < 0 ? '' : placeText.slice(placeFirstSpace + 1);
   const { full: dateFull, timeOnly: dateTimeOnly } = formatReviewDate(review.createdAt);
+  const locationName = review.locationName?.trim();
+  const ratingText =
+    review.ratingView?.trim() ?? (review.rating != null ? String(review.rating) : null);
+  const providerName = review.providerName?.trim();
+  const sourceDateText = [providerName, dateFull].filter(Boolean).join(', ');
+  const reviewBody = review.reviewBody?.trim();
 
   return (
     <View style={styles.card}>
       <View style={styles.content}>
         <View style={styles.top}>
           <View style={styles.titleRow}>
-            <Text style={styles.title} numberOfLines={1}>
-              {review.locationName || '—'}
-            </Text>
-            <Text style={styles.rating}>{review.ratingView || String(review.rating)}</Text>
+            {locationName ? (
+              <Text style={styles.title} numberOfLines={1}>
+                {locationName}
+              </Text>
+            ) : null}
+            {ratingText ? (
+              <Text style={styles.rating}>{ratingText}</Text>
+            ) : null}
           </View>
-          <View style={styles.sourceDateRow}>
-            <Text style={styles.sourceDateText} numberOfLines={1}>
-              {review.providerName}, {dateFull}
-            </Text>
-          </View>
+          {sourceDateText ? (
+            <View style={styles.sourceDateRow}>
+              <Text style={styles.sourceDateText} numberOfLines={1}>
+                {providerName ? (
+                  <>
+                    <Text style={styles.sourceDateProvider}>{providerName}</Text>
+                    {dateFull ? <Text style={styles.sourceDateText}>{`, ${dateFull}`}</Text> : null}
+                  </>
+                ) : (
+                  dateFull
+                )}
+              </Text>
+            </View>
+          ) : null}
         </View>
         <View style={styles.info}>
           {placeText ? (
             <Text style={styles.place} numberOfLines={2}>
-              {placeText}
+              <Text style={styles.placeTitle}>{placeTitlePart}</Text>
+              {placeRestPart ? <Text style={styles.place}>{` ${placeRestPart}`}</Text> : null}
             </Text>
           ) : null}
           {authorName ? (
@@ -60,12 +83,16 @@ export function ReviewCard({ review }: ReviewCardProps) {
             </View>
           ) : null}
         </View>
-        <Text style={styles.reviewBody} numberOfLines={4}>
-          {review.reviewBody}
-        </Text>
-        <View style={styles.timeRow}>
-          <Text style={styles.time}>{dateTimeOnly}</Text>
-        </View>
+        {reviewBody ? (
+          <Text style={styles.reviewBody} numberOfLines={4}>
+            {reviewBody}
+          </Text>
+        ) : null}
+        {dateTimeOnly ? (
+          <View style={styles.timeRow}>
+            <Text style={styles.time}>{dateTimeOnly}</Text>
+          </View>
+        ) : null}
       </View>
     </View>
   );

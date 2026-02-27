@@ -23,18 +23,18 @@ export const variantStyles = StyleSheet.create({
   },
   label: {
     fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
     lineHeight: typography.lineHeight.md,
     color: colors.text.primary,
   },
   title: {
     fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
     lineHeight: typography.lineHeight.lg,
   },
   heading: {
     fontSize: typography.fontSize["2xl"],
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
     lineHeight: typography.lineHeight["2xl"],
   },
 });

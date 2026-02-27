@@ -24,7 +24,7 @@ export const styles = StyleSheet.create({
   },
   text: {
     fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
     lineHeight: typography.lineHeight.md,
   },
 });

@@ -12,12 +12,7 @@ const PLACES_TAB_INDEX = 1;
 export function PlacesTabScreen() {
   const insets = useSafeAreaInsets();
   const { places } = useChannelInfoData();
-  const {
-    onScroll,
-    onScrollEndDrag,
-    onMomentumScrollEnd,
-    scrollEventThrottle,
-  } = useChannelInfoListScroll(PLACES_TAB_INDEX);
+  const { onScroll, scrollEventThrottle } = useChannelInfoListScroll(PLACES_TAB_INDEX);
 
   return (
     <FlatList
@@ -27,8 +22,6 @@ export function PlacesTabScreen() {
       contentContainerStyle={[styles.listContent, { paddingBottom: spacing.x + insets.bottom }]}
       scrollEventThrottle={scrollEventThrottle}
       onScroll={onScroll}
-      onScrollEndDrag={onScrollEndDrag}
-      onMomentumScrollEnd={onMomentumScrollEnd}
       renderItem={({ item }) => <PlaceItem item={item} />}
     />
   );

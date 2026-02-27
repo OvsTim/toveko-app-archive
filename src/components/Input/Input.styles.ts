@@ -55,7 +55,7 @@ export const styles = StyleSheet.create({
   },
   floatingLabelTextFloated: {
     fontFamily: typography.fontFamily.default,
-    color: colors.text.primary,
+    color: colors.text.secondary,
   },
   input: {
     flex: 1,
@@ -71,6 +71,10 @@ export const styles = StyleSheet.create({
   inputAlignTop: {
     textAlignVertical: 'top',
     ...(Platform.OS === 'android' && { includeFontPadding: false }),
+  } as const,
+  /** Single-line secure field: center-aligned text/cursor to avoid jumpy cursor from font metrics. */
+  inputSecureCenter: {
+    textAlignVertical: 'center',
   } as const,
   inputWithLeftIcon: {
     marginLeft: iconSize + spacing.sm,

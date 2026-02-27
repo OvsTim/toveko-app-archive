@@ -1,5 +1,6 @@
 /** Figma 9855-46972/7O2WA6: Card = Text box + Button Set, gap 4px. Share icon outside card, aligned with card bottom. */
 import { StyleSheet } from 'react-native';
+import { colors } from '../../types/theme';
 
 const SHARE_COLUMN_WIDTH = 32; // share touchable: 4 + 24 icon + 4 padding
 
@@ -26,6 +27,8 @@ export const styles = StyleSheet.create({
   shareIcon: {
     width: 24,
     height: 24,
+    opacity: 0.2,
+    tintColor: colors.text.secondary,
   },
   buttonsRow: {
     flexDirection: 'row',

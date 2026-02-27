@@ -1,5 +1,6 @@
 import React, { useEffect, useCallback, useMemo, useState, useRef } from 'react';
 import { View, SectionList, ActivityIndicator } from 'react-native';
+import { BlurView } from '@sbaiahmed1/react-native-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -28,7 +29,10 @@ function formatDateLabel(dateKey: string): string {
   const todayM = now.getUTCMonth();
   const todayD = now.getUTCDate();
   if (y === todayY && m - 1 === todayM && day === todayD) return 'Сегодня';
-  const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  const months = [
+    'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+    'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+  ];
   return `${day} ${months[m - 1]}`;
 }
 
@@ -142,9 +146,14 @@ export function ChannelDetailScreen({ route }: Props) {
   return (
     <View style={styles.container}>
       <View style={[styles.stickyPillWrap, { paddingTop: 8 }]} pointerEvents="none">
-        <View style={styles.datePill}>
+        <BlurView
+          blurAmount={100}
+          overlayColor="#0000000A"
+          blurType="light"
+          style={styles.datePill}
+        >
           <Text style={styles.datePillText}>{stickyDateTitle}</Text>
-        </View>
+        </BlurView>
       </View>
       <SectionList
         sections={sectionsNewestFirst}

@@ -96,6 +96,7 @@ export const radius = {
 export const typography = {
   fontFamily: {
     default: 'Inter',
+    medium: 'Inter-Medium',
   },
   fontSize: {
     /** Meta/Caption mobile */

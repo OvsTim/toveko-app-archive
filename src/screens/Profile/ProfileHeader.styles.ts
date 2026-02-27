@@ -31,7 +31,7 @@ export const styles = StyleSheet.create({
   pageTitle: {
     fontSize: typography.fontSize.xl,
     lineHeight: typography.lineHeight.xl,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
     color: neutral[950],
   },
   spacer: {

@@ -17,6 +17,7 @@ export const styles = StyleSheet.create({
   content: {
     flexDirection: 'column',
     gap: 8,
+    position: 'relative',
   },
   top: {
     flexDirection: 'column',
@@ -27,15 +28,14 @@ export const styles = StyleSheet.create({
     gap: 1,
   },
   title: {
-    fontFamily: typography.fontFamily.default,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.fontWeight.semibold,
     fontSize: 11,
     lineHeight: 14,
     color: '#0A0A0A',
   },
   rating: {
-    fontFamily: typography.fontFamily.default,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
     fontSize: 11,
     lineHeight: 14,
     color: '#0A0A0A',
@@ -53,6 +53,14 @@ export const styles = StyleSheet.create({
     letterSpacing: 0.009,
     color: '#262626',
   },
+  sourceDateProvider: {
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.fontWeight.semibold,
+    fontSize: 11,
+    lineHeight: 16,
+    letterSpacing: 0.009,
+    color: '#262626',
+  },
   info: {
     flexDirection: 'column',
     gap: 2,
@@ -65,14 +73,22 @@ export const styles = StyleSheet.create({
     letterSpacing: -0.022,
     color: '#262626',
   },
+  placeTitle: {
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.fontWeight.semibold,
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: -0.022,
+    color: '#262626',
+  },
   labelValueRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
   },
   label: {
-    fontFamily: typography.fontFamily.default,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.fontWeight.semibold,
     fontSize: 11,
     lineHeight: 14,
     color: '#262626',
@@ -94,6 +110,9 @@ export const styles = StyleSheet.create({
     color: '#262626',
   },
   timeRow: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',

@@ -41,8 +41,7 @@ export const styles = StyleSheet.create({
     height: 8,
   },
   buttonText: {
-    fontFamily: typography.fontFamily.default,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
     fontSize: 14,
     lineHeight: 18,
     color: '#FFFFFF',
@@ -56,7 +55,7 @@ export const styles = StyleSheet.create({
     padding: spacing['4x'],
   },
   modalCard: {
-    width: '85%',
+    width: '90%',
     backgroundColor: '#FFFFFF',
     borderRadius: radius.xl,
     paddingTop: spacing['4x'],
@@ -80,8 +79,7 @@ export const styles = StyleSheet.create({
     gap: spacing['0.5x'],
   },
   modalTitle: {
-    fontFamily: typography.fontFamily.default,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
     fontSize: 16,
     lineHeight: 24,
     color: neutral[950],
@@ -108,15 +106,13 @@ export const styles = StyleSheet.create({
     backgroundColor: neutral[800],
   },
   modalButtonTextSecondary: {
-    fontFamily: typography.fontFamily.default,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
     fontSize: 13,
     lineHeight: 18,
     color: neutral[950],
   },
   modalButtonTextPrimary: {
-    fontFamily: typography.fontFamily.default,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
     fontSize: 13,
     lineHeight: 18,
     color: '#FFFFFF',

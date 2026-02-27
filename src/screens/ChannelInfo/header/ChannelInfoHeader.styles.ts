@@ -5,8 +5,8 @@ import { neutral, spacing, typography } from '../../../types/theme';
 export const styles = StyleSheet.create({
   container: {
     backgroundColor: '#F5F5F5',
-    paddingTop: spacing['3x'],
-    paddingBottom: spacing['4x'],
+    paddingTop: spacing['2x'],
+    paddingBottom: spacing['1.5x'],
     shadowColor: '#171717',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
@@ -35,8 +35,8 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   backImage: {
-    width: 36,
-    height: 36,
+    width: 32,
+    height: 32,
   },
   infoColumn: {
     flex: 1,
@@ -50,7 +50,7 @@ export const styles = StyleSheet.create({
   },
   name: {
     fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.medium,
+    fontFamily: typography.fontFamily.medium,
     lineHeight: 24,
     color: neutral[950],
     textAlign: 'center',
@@ -60,6 +60,8 @@ export const styles = StyleSheet.create({
     lineHeight: typography.lineHeight.md,
     color: neutral[400],
     textAlign: 'center',
+    marginTop: 2,
+    marginBottom: 16,
   },
   /** Top 16+insets, right 16 – channel ID in header corner */
   idPosition: {
@@ -78,23 +80,27 @@ export const styles = StyleSheet.create({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 0,
     paddingHorizontal: spacing['3x'],
   },
   collapsedName: {
-    fontSize: 16,
-    fontWeight: typography.fontWeight.medium,
-    lineHeight: 24,
+    fontSize: typography.fontSize.md,
+    fontFamily: typography.fontFamily.medium,
+    lineHeight: 20,
     color: '#1C1B20',
     textAlign: 'center',
   },
   collapsedSubtitle: {
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: 12,
+    lineHeight: 18,
     color: '#8E8E93',
     textAlign: 'center',
+    marginTop: 2,
   },
-  collapsedAvatarSpacer: {
-    width: 36,
-    height: 36,
+  collapsedAvatarWrap: {
+    width: 32,
+    height: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
