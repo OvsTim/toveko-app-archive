@@ -93,6 +93,10 @@ export function useFcm(): UseFcmReturn {
   const foregroundHandlerRef = useRef<((message: FirebaseMessagingTypes.RemoteMessage) => void) | null>(null);
   const openedHandlerRef = useRef<((message: FirebaseMessagingTypes.RemoteMessage) => void) | null>(null);
 
+
+  useEffect(()=>{
+    console.log('token',token)
+  },[token])
   const requestPermission = useCallback(async (): Promise<boolean> => {
     if (Platform.OS === 'android') {
       const granted = await requestAndroidNotificationPermission();
