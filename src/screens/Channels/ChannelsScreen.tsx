@@ -13,11 +13,15 @@ import type { RootStackParamList } from '@navigation/types';
 import { ChannelCard } from '@components/ChannelCard';
 import { ChannelsHeader } from './ChannelsHeader';
 import { useChannelsController, type DisplayChannelItem } from './useChannelsController';
+import { useDelayedScrollExpandCollapse } from '@hooks/useDelayedScrollExpandCollapse';
 import { styles } from './ChannelsScreen.styles';
 
-const AT_TOP_THRESHOLD_PX = 24;
-/** Scroll distance (px) over which the header collapses from fully expanded to fully collapsed. */
+/** Scroll distance (px) over which the header collapses from fully expanded to fully collapsed (animation). */
 const HEADER_COLLAPSE_RANGE_PX = 36;
+/** Hysteresis for search row state: expand when y <= 20, collapse when y >= 40; 1 s delay before commit. */
+const SEARCH_EXPAND_THRESHOLD_PX = 20;
+const SEARCH_COLLAPSE_THRESHOLD_PX = 40;
+const SEARCH_COMMIT_DELAY_MS = 1000;
 
 type ChannelsNavProp = NativeStackNavigationProp<RootStackParamList, 'Channels'>;
 
@@ -25,7 +29,11 @@ export function ChannelsScreen() {
   const navigation = useNavigation<ChannelsNavProp>();
   const c = useChannelsController();
   const scrollY = useRef(new Animated.Value(0)).current;
-  const [searchRowExpanded, setSearchRowExpanded] = useState(true);
+  const [searchRowExpanded, handleSearchScrollY] = useDelayedScrollExpandCollapse({
+    expandThreshold: SEARCH_EXPAND_THRESHOLD_PX,
+    collapseThreshold: SEARCH_COLLAPSE_THRESHOLD_PX,
+    commitDelayMs: SEARCH_COMMIT_DELAY_MS,
+  });
 
   const handleOpenChannel = useCallback(
     (item: DisplayChannelItem) => {
@@ -64,16 +72,11 @@ export function ChannelsScreen() {
       {
         useNativeDriver: false,
         listener: (e: { nativeEvent: { contentOffset: { y: number } } }) => {
-          const y = e.nativeEvent.contentOffset.y;
-          setSearchRowExpanded(prev => {
-            if (y <= AT_TOP_THRESHOLD_PX) return true;
-            if (y >= HEADER_COLLAPSE_RANGE_PX) return false;
-            return prev;
-          });
+          handleSearchScrollY(e.nativeEvent.contentOffset.y);
         },
       },
     ),
-    [scrollY],
+    [scrollY, handleSearchScrollY],
   );
 
   useEffect(() => {

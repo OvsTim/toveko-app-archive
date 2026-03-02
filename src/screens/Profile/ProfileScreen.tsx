@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Pressable, Modal } from 'react-native';
+import { View, Pressable, Modal, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, Button } from '@components';
 import { spacing } from '../../types/theme';
@@ -15,6 +15,7 @@ const MODAL_BODY =
   'После выхода вы не будете получать уведомления о новых отзывах.';
 const MODAL_CANCEL = 'Отменить';
 const MODAL_CONFIRM = 'Подтвердить';
+const MODAL_CARD_WIDTH_RATIO = 0.9;
 
 function ProfileRow({ label, value }: { label: string; value: string }) {
   return (
@@ -31,7 +32,9 @@ function ProfileRow({ label, value }: { label: string; value: string }) {
 
 export function ProfileScreen() {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const c = useProfileController();
+  const modalCardWidth = width * MODAL_CARD_WIDTH_RATIO;
 
   return (
     <View style={styles.container}>
@@ -63,7 +66,10 @@ export function ProfileScreen() {
         onRequestClose={c.hideLogoutModal}
       >
         <Pressable style={styles.modalBackdrop} onPress={c.hideLogoutModal}>
-          <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
+          <Pressable
+            style={[styles.modalCard, { width: modalCardWidth, maxWidth: modalCardWidth }]}
+            onPress={(e) => e.stopPropagation()}
+          >
             <Text variant="title" style={styles.modalTitle}>
               {MODAL_TITLE}
             </Text>

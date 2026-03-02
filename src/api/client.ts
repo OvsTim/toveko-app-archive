@@ -14,6 +14,24 @@ function isAuthEndpoint(url: string): boolean {
   return path.includes('/token') || path.includes('/login') || path.includes('/refresh');
 }
 
+function is500ParseFailedAuthBody(error: { response?: { status?: number; data?: unknown } }): boolean {
+  const { response } = error;
+  if (response?.status !== 500) return false;
+  const data = response.data;
+  if (typeof data !== 'object' || data === null) return false;
+  return (
+    'cause' in data &&
+    'error' in data &&
+    (data as { cause: unknown; error: unknown }).cause === 'parse failed' &&
+    (data as { cause: unknown; error: unknown }).error === 'unathorized'
+  );
+}
+
+function isAuthFailure(error: { response?: { status?: number; data?: unknown } }): boolean {
+  if (error.response?.status === 401) return true;
+  return is500ParseFailedAuthBody(error);
+}
+
 export const apiClient: AxiosInstance = axios.create({
   baseURL: BASE_URL,
   headers: { 'Content-Type': 'application/json' },
@@ -39,7 +57,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalConfig = error.config as (typeof error.config) & ApiRequestConfig;
-    if (error.response?.status !== 401 || originalConfig._isRefreshRequest) {
+    if (!isAuthFailure(error) || originalConfig._isRefreshRequest) {
       return Promise.reject(error);
     }
     const refreshKey = authStore.refreshKey;

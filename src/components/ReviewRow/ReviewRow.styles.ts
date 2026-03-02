@@ -28,7 +28,6 @@ export const styles = StyleSheet.create({
     width: 24,
     height: 24,
     opacity: 0.2,
-    tintColor: colors.text.secondary,
   },
   buttonsRow: {
     flexDirection: 'row',

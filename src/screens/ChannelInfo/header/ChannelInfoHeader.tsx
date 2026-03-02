@@ -6,9 +6,14 @@ import { Text } from '@components/Text';
 import { Avatar, type AvatarVariant } from '@components/Avatar';
 import type { ChannelItem } from '@api/types/channel';
 import { getAvatarLetters } from '../../../utils/avatarLetters';
+import { useDelayedScrollExpandCollapse } from '@hooks/useDelayedScrollExpandCollapse';
 import { iconBack } from '@assets/icons';
 import { spacing } from '../../../types/theme';
 import { styles } from './ChannelInfoHeader.styles';
+
+const EXPAND_THRESHOLD_PX = 20;
+const COLLAPSE_THRESHOLD_PX = 95;
+const COMMIT_DELAY_MS = 1000;
 
 const EXPANDED_MAX_HEIGHT = 200;
 const COLLAPSED_ROW_HEIGHT = 38;
@@ -67,19 +72,17 @@ export function ChannelInfoHeader({
     outputRange: [-4, 0],
   });
 
-  const mid = collapseRangePx / 2;
-  const [expandedActive, setExpandedActive] = useState(true);
+  const [expandedActive, handleHeaderScrollY] = useDelayedScrollExpandCollapse({
+    expandThreshold: EXPAND_THRESHOLD_PX,
+    collapseThreshold: COLLAPSE_THRESHOLD_PX,
+    commitDelayMs: COMMIT_DELAY_MS,
+  });
   useEffect(() => {
-    const ref = { current: true };
     const id = scrollY.addListener(({ value }) => {
-      const wantExpanded = value < mid;
-      if (wantExpanded !== ref.current) {
-        ref.current = wantExpanded;
-        setExpandedActive(wantExpanded);
-      }
+      handleHeaderScrollY(value);
     });
     return () => scrollY.removeListener(id);
-  }, [scrollY, mid]);
+  }, [scrollY, handleHeaderScrollY]);
 
   const headerGray = '#F5F5F5';
   return (

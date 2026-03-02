@@ -1,7 +1,7 @@
 /** Figma 9855-46975: Button Set – К автору, К отзыву, Ответить. First row: two buttons; second row: one full-width. */
 /** On К автору / К отзыву: confirm modals per Figma 9855-47497, 9905-40582. */
 import React, { useState, useCallback } from 'react';
-import { View, Pressable, Text, Modal, Image, Linking } from 'react-native';
+import { View, Pressable, Text, Modal, Image, Linking, useWindowDimensions } from 'react-native';
 import { iconArrowUpRight } from '@assets/icons';
 import { styles } from './ReviewCardButtons.styles';
 
@@ -26,8 +26,12 @@ const CONFIRM_TITLES: Record<NonNullable<ReviewConfirmModalKind>, string> = {
   toReview: 'Перейти к отзыву?',
 };
 
+const MODAL_CARD_WIDTH_RATIO = 0.9;
+
 export function ReviewCardButtons({ report }: ReviewCardButtonsProps) {
+  const { width } = useWindowDimensions();
   const [confirmModal, setConfirmModal] = useState<ReviewConfirmModalKind>(null);
+  const modalCardWidth = width * MODAL_CARD_WIDTH_RATIO;
 
   const showToAuthor = hasUrl(report.userUrl);
   const showToReview = hasUrl(report.reviewUrl);
@@ -86,7 +90,10 @@ export function ReviewCardButtons({ report }: ReviewCardButtonsProps) {
         statusBarTranslucent
       >
         <Pressable style={styles.modalBackdrop} onPress={closeModal}>
-          <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
+          <Pressable
+            style={[styles.modalCard, { width: modalCardWidth, maxWidth: modalCardWidth }]}
+            onPress={(e) => e.stopPropagation()}
+          >
             <View style={styles.modalContent}>
               <View style={styles.modalTitleWrap}>
                 <Text style={styles.modalTitle}>{modalTitle}</Text>
