@@ -38,7 +38,7 @@ export const styles = StyleSheet.create({
     paddingRight: spacing['3x'],
   },
   title: {
-    fontSize: typography.fontSize.md,
+    fontSize: typography.fontSize.lg,
     fontFamily: typography.fontFamily.medium,
     lineHeight: 20,
     color: '#1C1B20',

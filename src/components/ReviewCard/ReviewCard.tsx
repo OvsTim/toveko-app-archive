@@ -1,7 +1,8 @@
 /** Figma 9855-46990: review content card only (no buttons). */
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import dayjs from 'dayjs';
+import { spacing } from '../../types/theme';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import type { ReviewItem } from '@api/types/review';
 
@@ -25,6 +26,7 @@ function formatReviewDate(backendDate: string): { full: string; timeOnly: string
 }
 
 export function ReviewCard({ review }: ReviewCardProps) {
+  const [timeWidth, setTimeWidth] = useState(0);
   const authorName = review.userName?.trim();
   const placeText = [review.locationName, review.locationAddress].filter(Boolean).join(', ');
   const placeFirstSpace = placeText.indexOf(' ');
@@ -38,58 +40,62 @@ export function ReviewCard({ review }: ReviewCardProps) {
   const sourceDateText = [providerName, dateFull].filter(Boolean).join(', ');
   const reviewBody = review.reviewBody?.trim();
 
+  const textBlockMarginRight = dateTimeOnly ? timeWidth + spacing['2x'] : 0;
+
   return (
     <View style={styles.card}>
       <View style={styles.content}>
-        <View style={styles.top}>
-          <View style={styles.titleRow}>
-            {locationName ? (
-              <Text style={styles.title} numberOfLines={1}>
-                {locationName}
-              </Text>
-            ) : null}
-            {ratingText ? (
-              <Text style={styles.rating}>{ratingText}</Text>
+        <View style={[styles.textBlock, textBlockMarginRight > 0 && { marginRight: textBlockMarginRight }]}>
+          <View style={styles.top}>
+            <View style={styles.titleRow}>
+              {locationName ? (
+                <Text style={styles.title} numberOfLines={1}>
+                  {locationName}
+                </Text>
+              ) : null}
+              {ratingText ? (
+                <Text style={styles.rating}>{ratingText}</Text>
+              ) : null}
+            </View>
+            {sourceDateText ? (
+              <View style={styles.sourceDateRow}>
+                <Text style={styles.sourceDateText} numberOfLines={1}>
+                  {providerName ? (
+                    <>
+                      <Text style={styles.sourceDateProvider}>{providerName}</Text>
+                      {dateFull ? <Text style={styles.sourceDateText}>{`, ${dateFull}`}</Text> : null}
+                    </>
+                  ) : (
+                    dateFull
+                  )}
+                </Text>
+              </View>
             ) : null}
           </View>
-          {sourceDateText ? (
-            <View style={styles.sourceDateRow}>
-              <Text style={styles.sourceDateText} numberOfLines={1}>
-                {providerName ? (
-                  <>
-                    <Text style={styles.sourceDateProvider}>{providerName}</Text>
-                    {dateFull ? <Text style={styles.sourceDateText}>{`, ${dateFull}`}</Text> : null}
-                  </>
-                ) : (
-                  dateFull
-                )}
+          <View style={styles.info}>
+            {placeText ? (
+              <Text style={styles.place} numberOfLines={2}>
+                <Text style={styles.placeTitle}>{placeTitlePart}</Text>
+                {placeRestPart ? <Text style={styles.place}>{` ${placeRestPart}`}</Text> : null}
               </Text>
-            </View>
-          ) : null}
-        </View>
-        <View style={styles.info}>
-          {placeText ? (
-            <Text style={styles.place} numberOfLines={2}>
-              <Text style={styles.placeTitle}>{placeTitlePart}</Text>
-              {placeRestPart ? <Text style={styles.place}>{` ${placeRestPart}`}</Text> : null}
+            ) : null}
+            {authorName ? (
+              <View style={styles.labelValueRow}>
+                <Text style={styles.label}>Автор:</Text>
+                <Text style={styles.value} numberOfLines={1}>
+                  {authorName}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          {reviewBody ? (
+            <Text style={styles.reviewBody} numberOfLines={4}>
+              {reviewBody}
             </Text>
           ) : null}
-          {authorName ? (
-            <View style={styles.labelValueRow}>
-              <Text style={styles.label}>Автор:</Text>
-              <Text style={styles.value} numberOfLines={1}>
-                {authorName}
-              </Text>
-            </View>
-          ) : null}
         </View>
-        {reviewBody ? (
-          <Text style={styles.reviewBody} numberOfLines={4}>
-            {reviewBody}
-          </Text>
-        ) : null}
         {dateTimeOnly ? (
-          <View style={styles.timeRow}>
+          <View style={styles.timeRow} onLayout={(e) => setTimeWidth(e.nativeEvent.layout.width)}>
             <Text style={styles.time}>{dateTimeOnly}</Text>
           </View>
         ) : null}

@@ -19,6 +19,10 @@ export const styles = StyleSheet.create({
     gap: 8,
     position: 'relative',
   },
+  textBlock: {
+    flexDirection: 'column',
+    gap: 8,
+  },
   top: {
     flexDirection: 'column',
     gap: 4,
@@ -29,7 +33,6 @@ export const styles = StyleSheet.create({
   },
   title: {
     fontFamily: typography.fontFamily.medium,
-    fontWeight: typography.fontWeight.semibold,
     fontSize: 13,
     lineHeight: 16,
     color: '#0A0A0A',
@@ -55,7 +58,6 @@ export const styles = StyleSheet.create({
   },
   sourceDateProvider: {
     fontFamily: typography.fontFamily.medium,
-    fontWeight: typography.fontWeight.semibold,
     fontSize: 13,
     lineHeight: 18,
     letterSpacing: 0.009,
@@ -75,7 +77,6 @@ export const styles = StyleSheet.create({
   },
   placeTitle: {
     fontFamily: typography.fontFamily.medium,
-    fontWeight: typography.fontWeight.semibold,
     fontSize: 13,
     lineHeight: 16,
     letterSpacing: -0.022,
@@ -88,7 +89,6 @@ export const styles = StyleSheet.create({
   },
   label: {
     fontFamily: typography.fontFamily.medium,
-    fontWeight: typography.fontWeight.semibold,
     fontSize: 13,
     lineHeight: 16,
     color: '#262626',
