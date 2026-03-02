@@ -51,20 +51,6 @@ export function ChannelCard({
             <Text variant="title" style={styles.channelName} numberOfLines={1}>
               {channelName}
             </Text>
-            {(locationName != null || previewText != null) && (
-              <View style={styles.nameAndPreview}>
-                {locationName != null && (
-                  <Text variant="body" style={styles.secondary} numberOfLines={1}>
-                    {locationName}
-                  </Text>
-                )}
-                {previewText != null && (
-                  <Text variant="body" style={styles.preview} numberOfLines={1}>
-                    {previewText}
-                  </Text>
-                )}
-              </View>
-            )}
           </View>
           <View style={styles.rightColumn}>
             <Text variant="body" style={styles.time}>
@@ -79,31 +65,51 @@ export function ChannelCard({
             )}
           </View>
         </View>
+        {(locationName != null || previewText != null) && (
+          <View style={styles.descriptionCenterWrap}>
+            <View style={styles.nameAndPreview}>
+              {locationName != null && (
+                <Text variant="body" style={styles.secondary} numberOfLines={1}>
+                  {locationName}
+                </Text>
+              )}
+              {previewText != null && (
+                <Text variant="body" style={styles.preview} numberOfLines={1}>
+                  {previewText}
+                </Text>
+              )}
+            </View>
+          </View>
+        )}
       </View>
     </Pressable>
   );
 }
+
+const CARD_ROW_MIN_HEIGHT = 76;
+const MESSAGE_BLOCK_PADDING_V = 8;
+const AVATAR_VISUAL_HEIGHT = 60;
 
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     paddingLeft: 16,
-    minHeight: 76,
+    minHeight: CARD_ROW_MIN_HEIGHT,
   },
   avatarWrap: {
-    paddingVertical: 8,
+    paddingVertical: MESSAGE_BLOCK_PADDING_V,
     marginRight: 6,
     justifyContent: 'flex-start',
   },
   messageBlock: {
     flex: 1,
-    paddingVertical: 8,
+    minHeight: CARD_ROW_MIN_HEIGHT,
+    paddingVertical: MESSAGE_BLOCK_PADDING_V,
     paddingRight: 16,
     paddingLeft: 4,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: neutral[200],
-    justifyContent: 'flex-start',
   },
   titleRow: {
     flexDirection: 'row',
@@ -118,9 +124,15 @@ const styles = StyleSheet.create({
   channelName: {
     color: colors.text.primary,
   },
-  nameAndPreview: {
-    marginTop: 8,
+  descriptionCenterWrap: {
+    position: 'absolute',
+    left: 4,
+    right: 16,
+    top: MESSAGE_BLOCK_PADDING_V,
+    height: AVATAR_VISUAL_HEIGHT,
+    justifyContent: 'center',
   },
+  nameAndPreview: {},
   secondary: {
     color: colors.text.primary,
   },

@@ -144,14 +144,7 @@ export function ChannelInfoHeader({
             {subtitle}
           </Text>
         </View>
-        <View style={styles.collapsedAvatarWrap}>
-          <Avatar
-            letters={letters}
-            variant={avatarVariant ?? 'multi'}
-            size={32}
-            borderRadius={avatarBorderRadius}
-          />
-        </View>
+        <View style={styles.collapsedAvatarWrap} />
       </Animated.View>
       </View>
     </View>

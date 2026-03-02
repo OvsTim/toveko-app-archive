@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { postToken, login, refresh } from '@api';
+import { resetRootToChannels } from '@navigation';
 import { queryKeys } from '../keys';
 
 export function usePostToken() {
@@ -16,6 +17,7 @@ export function useLogin() {
       login(loginValue, password),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.user.info });
+      setTimeout(() => resetRootToChannels(), 0);
     },
   });
 }

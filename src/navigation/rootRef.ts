@@ -9,3 +9,11 @@ export function resetRootToAuth(): void {
     );
   }
 }
+
+export function resetRootToChannels(): void {
+  if (navigationRef.isReady()) {
+    navigationRef.dispatch(
+      CommonActions.reset({ index: 0, routes: [{ name: 'Channels' }] }),
+    );
+  }
+}

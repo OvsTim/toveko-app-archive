@@ -46,7 +46,7 @@ export const styles = StyleSheet.create({
   },
   nameBlock: {
     alignItems: 'center',
-    gap: spacing['2x'],
+    gap: 2,
   },
   name: {
     fontSize: typography.fontSize.xl,
@@ -60,7 +60,6 @@ export const styles = StyleSheet.create({
     lineHeight: typography.lineHeight.md,
     color: neutral[400],
     textAlign: 'center',
-    marginTop: 2,
     marginBottom: 16,
   },
   /** Top 16+insets, right 16 – channel ID in header corner */
