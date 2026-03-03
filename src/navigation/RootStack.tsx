@@ -2,6 +2,7 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@navigation/types';
 import { AuthScreen } from '@screens/Auth';
+import { RegisterScreen, RegisterHeader } from '@screens/Register';
 import { ChannelsScreen } from '@screens/Channels';
 import { ChannelSearchScreen } from '@screens/ChannelSearch';
 import { ProfileScreen, ProfileHeader } from '@screens/Profile';
@@ -23,6 +24,18 @@ export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
       screenOptions={{ headerShown: true }}
     >
       <Stack.Screen name="Auth" component={AuthScreen} options={{ headerShown: false }} />
+      <Stack.Screen
+        name="Register"
+        component={RegisterScreen}
+        options={{
+          headerShown: true,
+          title: '',
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: '#F5F5F5' },
+          contentStyle: { backgroundColor: '#FFFFFF' },
+          header: () => <RegisterHeader />,
+        }}
+      />
       <Stack.Screen
         name="Channels"
         component={ChannelsScreen}

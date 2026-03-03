@@ -33,6 +33,7 @@ export function AuthScreen() {
           <View style={styles.form}>
             <View style={styles.inputSpacing}>
               <Input
+                containerStyle={styles.inputNoMargin}
                 label="Логин"
                 value={c.email}
                 onChangeText={c.setEmail}
@@ -43,8 +44,9 @@ export function AuthScreen() {
                 autoCorrect={false}
               />
             </View>
-            <View style={styles.inputSpacing}>
+            <View style={styles.passwordSpacing}>
               <Input
+                containerStyle={styles.inputNoMargin}
                 label="Пароль"
                 value={c.password}
                 onChangeText={c.setPassword}
@@ -54,13 +56,23 @@ export function AuthScreen() {
               />
             </View>
 
-            <Button
-              title="Войти"
-              onPress={c.submit}
-              loading={c.loading}
-              fullWidth
-              containerStyle={styles.button}
-            />
+            <View style={styles.buttons}>
+              <Button
+                title="Войти"
+                onPress={c.submit}
+                disabled={c.isLoginDisabled}
+                loading={c.loading}
+                fullWidth
+                containerStyle={styles.button}
+              />
+              <Button
+                title="Регистрация"
+                variant="ghost"
+                onPress={c.goToRegister}
+                fullWidth
+                containerStyle={styles.button}
+              />
+            </View>
           </View>
         </View>
       </ScrollView>

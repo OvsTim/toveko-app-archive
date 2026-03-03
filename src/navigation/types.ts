@@ -1,5 +1,6 @@
 export type RootStackParamList = {
   Auth: undefined;
+  Register: undefined;
   Channels: undefined;
   ChannelSearch: undefined;
   Profile: undefined;

@@ -1,4 +1,7 @@
 import { useState, useCallback } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '@navigation/types';
 import type { InputState } from '@components';
 import { useLogin } from '@query';
 
@@ -10,12 +13,15 @@ export interface AuthController {
   emailError: string | undefined;
   passwordError: string | undefined;
   loading: boolean;
+  isLoginDisabled: boolean;
   setEmail: (text: string) => void;
   setPassword: (text: string) => void;
   submit: () => void;
+  goToRegister: () => void;
 }
 
 export function useAuthController(): AuthController {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'Auth'>>();
   const [email, setEmailState] = useState('');
   const [password, setPasswordState] = useState('');
   const [emailState, setEmailInputState] = useState<InputState>('empty');
@@ -24,6 +30,13 @@ export function useAuthController(): AuthController {
   const [passwordError, setPasswordError] = useState<string | undefined>();
 
   const { mutate: login, isPending } = useLogin();
+  const isLoginDisabled =
+    !email.trim() ||
+    !password.trim() ||
+    emailState === 'error' ||
+    passwordState === 'error' ||
+    Boolean(emailError) ||
+    Boolean(passwordError);
 
   const setEmail = useCallback((text: string) => {
     setEmailState(text);
@@ -74,6 +87,10 @@ export function useAuthController(): AuthController {
     );
   }, [email, password, login]);
 
+  const goToRegister = useCallback(() => {
+    navigation.navigate('Register');
+  }, [navigation]);
+
   return {
     email,
     password,
@@ -82,8 +99,10 @@ export function useAuthController(): AuthController {
     emailError,
     passwordError,
     loading: isPending,
+    isLoginDisabled,
     setEmail,
     setPassword,
     submit,
+    goToRegister,
   };
 }
