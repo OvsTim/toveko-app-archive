@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useState, useRef } from 'react';
+import React, { useEffect, useCallback, useRef } from 'react';
 import {
   View,
   FlatList,
@@ -66,17 +66,14 @@ export function ChannelsScreen() {
     [navigation],
   );
 
-  const handleScroll = useCallback(
-    Animated.event(
-      [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-      {
-        useNativeDriver: false,
-        listener: (e: { nativeEvent: { contentOffset: { y: number } } }) => {
-          handleSearchScrollY(e.nativeEvent.contentOffset.y);
-        },
+  const handleScroll = Animated.event(
+    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+    {
+      useNativeDriver: false,
+      listener: (e: { nativeEvent: { contentOffset: { y: number } } }) => {
+        handleSearchScrollY(e.nativeEvent.contentOffset.y);
       },
-    ),
-    [scrollY, handleSearchScrollY],
+    },
   );
 
   useEffect(() => {
@@ -132,13 +129,9 @@ export function ChannelsScreen() {
         renderItem={({ item }) => (
           <ChannelCard
             channelName={item.channelName}
-            locationName={item.locationName}
-            previewText={item.previewText}
-            time={item.time}
             variant={item.variant}
             avatarBorderRadius={item.avatarBorderRadius}
             unreadCount={item.unreadCount}
-            isSelected={item.isSelected}
             onPress={() => handleOpenChannel(item)}
             onAvatarPress={() => handleChannelInfoPress(item.id)}
           />

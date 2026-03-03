@@ -7,14 +7,10 @@ import { getAvatarLetters } from '../../utils/avatarLetters';
 
 export interface ChannelCardProps {
   channelName: string;
-  locationName?: string;
-  previewText?: string;
-  time: string;
   variant?: 'simple' | 'multi' | 'reporting';
   /** Avatar shape: undefined = circle, 18 = rounded (channel type 2). */
   avatarBorderRadius?: number;
   unreadCount?: number;
-  isSelected?: boolean;
   onPress?: () => void;
   /** When set, pressing the avatar opens channel info (and does not trigger onPress). */
   onAvatarPress?: () => void;
@@ -22,13 +18,9 @@ export interface ChannelCardProps {
 
 export function ChannelCard({
   channelName,
-  locationName,
-  previewText,
-  time,
   variant = 'simple',
   avatarBorderRadius,
   unreadCount,
-  isSelected = false,
   onPress,
   onAvatarPress,
 }: ChannelCardProps) {
@@ -38,11 +30,21 @@ export function ChannelCard({
     <Pressable style={styles.card} onPress={onPress}>
       {onAvatarPress ? (
         <Pressable style={styles.avatarWrap} onPress={onAvatarPress}>
-          <Avatar letters={letters} variant={variant} borderRadius={avatarBorderRadius} />
+          <Avatar
+            letters={letters}
+            variant={variant}
+            size={AVATAR_SIZE}
+            borderRadius={avatarBorderRadius}
+          />
         </Pressable>
       ) : (
         <View style={styles.avatarWrap}>
-          <Avatar letters={letters} variant={variant} borderRadius={avatarBorderRadius} />
+          <Avatar
+            letters={letters}
+            variant={variant}
+            size={AVATAR_SIZE}
+            borderRadius={avatarBorderRadius}
+          />
         </View>
       )}
       <View style={styles.messageBlock}>
@@ -53,47 +55,28 @@ export function ChannelCard({
             </Text>
           </View>
           <View style={styles.rightColumn}>
-            <Text variant="body" style={styles.time}>
-              {time}
-            </Text>
             {unreadCount != null && unreadCount > 0 && (
               <View style={styles.badge}>
-                <Text variant="label" style={styles.badgeText} numberOfLines={1}>
+                <Text variant="label" style={styles.badgeText}>
                   {unreadCount > 99 ? '99+' : String(unreadCount)}
                 </Text>
               </View>
             )}
           </View>
         </View>
-        {(locationName != null || previewText != null) && (
-          <View style={styles.descriptionCenterWrap}>
-            <View style={styles.nameAndPreview}>
-              {locationName != null && (
-                <Text variant="body" style={styles.secondary} numberOfLines={1}>
-                  {locationName}
-                </Text>
-              )}
-              {previewText != null && (
-                <Text variant="body" style={styles.preview} numberOfLines={1}>
-                  {previewText}
-                </Text>
-              )}
-            </View>
-          </View>
-        )}
       </View>
     </Pressable>
   );
 }
 
-const CARD_ROW_MIN_HEIGHT = 76;
+const CARD_ROW_MIN_HEIGHT = 60;
 const MESSAGE_BLOCK_PADDING_V = 8;
-const AVATAR_VISUAL_HEIGHT = 60;
+const AVATAR_SIZE = 44;
 
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     paddingLeft: 16,
     minHeight: CARD_ROW_MIN_HEIGHT,
   },
@@ -108,14 +91,15 @@ const styles = StyleSheet.create({
     paddingVertical: MESSAGE_BLOCK_PADDING_V,
     paddingRight: 16,
     paddingLeft: 4,
+    justifyContent: 'center',
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: neutral[200],
   },
   titleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 8,
+    alignItems: 'center',
+    gap: 10,
   },
   titleText: {
     flex: 1,
@@ -124,28 +108,11 @@ const styles = StyleSheet.create({
   channelName: {
     color: colors.text.primary,
   },
-  descriptionCenterWrap: {
-    position: 'absolute',
-    left: 4,
-    right: 16,
-    top: MESSAGE_BLOCK_PADDING_V,
-    height: AVATAR_VISUAL_HEIGHT,
-    justifyContent: 'center',
-  },
-  nameAndPreview: {},
-  secondary: {
-    color: colors.text.primary,
-  },
-  preview: {
-    color: colors.text.secondary,
-  },
   rightColumn: {
+    minWidth: 36,
     alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    gap: 6,
-  },
-  time: {
-    color: colors.text.placeholder,
+    justifyContent: 'center',
+    paddingBottom: 2,
   },
   badge: {
     backgroundColor: neutral[800],
@@ -154,7 +121,7 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     justifyContent: 'center',
     alignItems: 'center',
-    minWidth: 20,
+    minWidth: 32,
   },
   badgeText: {
     color: '#FFFFFF',
