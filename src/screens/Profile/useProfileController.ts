@@ -1,8 +1,11 @@
 import { useState, useCallback, useMemo } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQueryClient } from '@tanstack/react-query';
 import { useUserInfo } from '@query';
 import { authStore } from '@stores';
 import { resetRootToAuth } from '@navigation';
+import type { RootStackParamList } from '@navigation/types';
 
 export interface ProfileData {
   login: string;
@@ -15,6 +18,7 @@ export interface ProfileController {
   profileLoading: boolean;
   profileError: Error | null;
   refetchProfile: () => void;
+  onDeleteAccountPress: () => void;
   isLogoutModalVisible: boolean;
   showLogoutModal: () => void;
   hideLogoutModal: () => void;
@@ -34,6 +38,7 @@ function mapUserInfoToProfile(user: { login?: string; id: string; clientId?: str
 }
 
 export function useProfileController(): ProfileController {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const queryClient = useQueryClient();
   const { data: user, isLoading, error, refetch } = useUserInfo();
   const [isLogoutModalVisible, setLogoutModalVisible] = useState(false);
@@ -48,6 +53,9 @@ export function useProfileController(): ProfileController {
   }, [user]);
 
   const refetchProfile = useCallback(() => refetch(), [refetch]);
+  const onDeleteAccountPress = useCallback(() => {
+    navigation.navigate('DeleteAccount');
+  }, [navigation]);
 
   const showLogoutModal = useCallback(() => setLogoutModalVisible(true), []);
   const hideLogoutModal = useCallback(() => setLogoutModalVisible(false), []);
@@ -68,6 +76,7 @@ export function useProfileController(): ProfileController {
     profileLoading: isLoading,
     profileError: error ?? null,
     refetchProfile,
+    onDeleteAccountPress,
     isLogoutModalVisible,
     showLogoutModal,
     hideLogoutModal,

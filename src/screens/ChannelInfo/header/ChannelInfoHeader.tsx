@@ -117,10 +117,10 @@ export function ChannelInfoHeader({
         </View>
       </Animated.View>
 
-      {expandedActive && channel?.id != null && (
-        <View style={[styles.idPosition, { top: 16 }]}>
+      {channel?.id != null && (
+        <Animated.View style={[styles.idPosition, { top: 16, opacity: defaultOpacity }]}>
           <Text style={styles.channelId}>ID: {channel.id}</Text>
-        </View>
+        </Animated.View>
       )}
 
       <Animated.View

@@ -37,9 +37,30 @@ export const styles = StyleSheet.create({
   logoutWrap: {
     padding: spacing['4x'],
     paddingBottom: spacing['6x'],
+    gap: spacing['5x'], // 20px
+  },
+  deleteAccountRow: {
+    borderBottomWidth: 1,
+    borderColor: neutral[200],
+    paddingVertical: spacing['3x'],
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  deleteAccountLabel: {
+    color: colors.text.primary,
+  },
+  deleteAccountChevron: {
+    width: 20,
+    height: 20,
+    transform: [{ rotate: '180deg' }],
+    tintColor: colors.text.primary,
+  },
+  logoutActionWrap: {
+    gap: spacing['1.5x'], // 6px
   },
   logoutButton: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: '#F5F5F5',
     borderRadius: radius.l,
     paddingVertical: spacing['3x'],
     alignItems: 'center',
@@ -49,7 +70,10 @@ export const styles = StyleSheet.create({
   logoutButtonText: {
     fontSize: typography.fontSize.md,
     fontFamily: typography.fontFamily.medium,
-    color: '#DC2626',
+    color: '#0A0A0A',
+  },
+  logoutHelperText: {
+    color: '#A3A3A3',
   },
   modalBackdrop: {
     flex: 1,

@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Pressable, Modal, useWindowDimensions } from 'react-native';
+import { View, Pressable, Modal, useWindowDimensions, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, Button } from '@components';
+import { iconBack } from '@assets/icons';
 import { spacing } from '../../types/theme';
 import { useProfileController } from './useProfileController';
 import { styles } from './ProfileScreen.styles';
@@ -9,7 +10,10 @@ import { styles } from './ProfileScreen.styles';
 const LABEL_LOGIN = 'Логин';
 const LABEL_ACCOUNT_ID = 'ID аккаунта';
 const LABEL_CLIENT_ID = 'ID клиента';
+const LABEL_DELETE_ACCOUNT = 'Удаление аккаунта';
 const BUTTON_LOGOUT = 'Выйти';
+const LOGOUT_HELPER_TEXT =
+  'После выхода вы не будете получать уведомления о новых отзывах.';
 const MODAL_TITLE = 'Выйти из аккаунта?';
 const MODAL_BODY =
   'После выхода вы не будете получать уведомления о новых отзывах.';
@@ -44,17 +48,27 @@ export function ProfileScreen() {
         <ProfileRow label={LABEL_ACCOUNT_ID} value={c.profile.accountId} />
         <View style={styles.divider} />
         <ProfileRow label={LABEL_CLIENT_ID} value={c.profile.clientId} />
-        <View style={styles.divider} />
       </View>
       <View style={[styles.logoutWrap, { paddingBottom: insets.bottom + spacing['6x'] }]}>
-        <Button
-          title={BUTTON_LOGOUT}
-          variant="outline"
-          fullWidth
-          onPress={c.onLogoutPress}
-          containerStyle={styles.logoutButton}
-          titleStyle={styles.logoutButtonText}
-        />
+        <Pressable onPress={c.onDeleteAccountPress} style={styles.deleteAccountRow}>
+          <Text variant="body" style={styles.deleteAccountLabel}>
+            {LABEL_DELETE_ACCOUNT}
+          </Text>
+          <Image source={iconBack} style={styles.deleteAccountChevron} resizeMode="contain" />
+        </Pressable>
+        <View style={styles.logoutActionWrap}>
+          <Button
+            title={BUTTON_LOGOUT}
+            variant="outline"
+            fullWidth
+            onPress={c.onLogoutPress}
+            containerStyle={styles.logoutButton}
+            titleStyle={styles.logoutButtonText}
+          />
+          <Text variant="caption" style={styles.logoutHelperText}>
+            {LOGOUT_HELPER_TEXT}
+          </Text>
+        </View>
       </View>
 
       <Modal

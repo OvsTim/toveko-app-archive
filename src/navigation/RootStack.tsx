@@ -6,6 +6,7 @@ import { RegisterScreen, RegisterHeader } from '@screens/Register';
 import { ChannelsScreen } from '@screens/Channels';
 import { ChannelSearchScreen } from '@screens/ChannelSearch';
 import { ProfileScreen, ProfileHeader } from '@screens/Profile';
+import { DeleteAccountScreen, DeleteAccountHeader } from '@screens/DeleteAccount';
 import { ChannelDetailScreen } from '@screens/ChannelDetail';
 import { ChannelInfoScreen } from '@screens/ChannelInfo';
 
@@ -65,6 +66,17 @@ export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
           headerShadowVisible: false,
           headerStyle: { backgroundColor: '#F5F5F5' },
           header: () => <ProfileHeader />,
+        }}
+      />
+      <Stack.Screen
+        name="DeleteAccount"
+        component={DeleteAccountScreen}
+        options={{
+          headerShown: true,
+          title: '',
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: '#F5F5F5' },
+          header: () => <DeleteAccountHeader />,
         }}
       />
       <Stack.Screen
