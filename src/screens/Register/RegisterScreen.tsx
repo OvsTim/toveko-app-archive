@@ -6,7 +6,8 @@ import { useRegisterController } from './useRegisterController';
 import { styles } from './RegisterScreen.styles';
 
 const BODY_TEXT =
-  'Самостоятельная регистрация недоступна. Чтобы получить доступ, отправьте запрос на\nsupport@toweco.ru. Укажите название компании, ФИО и контакт.\nВ рабочее время ответим и откроем доступ.';
+  'Самостоятельная регистрация недоступна. Чтобы получить доступ, отправьте запрос на\nsupport@toweco.ru. Укажите название компании, ФИО и контакт.';
+const LAST_SENTENCE = 'В рабочее время ответим и откроем доступ.';
 
 /** Approximate header height (safe top + padding + row) so scroll content minHeight fills viewport */
 const HEADER_APPROX = 100;
@@ -31,8 +32,11 @@ export function RegisterScreen() {
       <View style={styles.content}>
         <View style={styles.body}>
           <Text variant="body" textBreakStrategy="balanced">
-          {BODY_TEXT}
-        </Text>
+            {BODY_TEXT}
+          </Text>
+          <Text variant="body" textBreakStrategy="balanced" style={styles.lastSentence}>
+            {LAST_SENTENCE}
+          </Text>
         </View>
         <View style={styles.spacer} />
         <Button

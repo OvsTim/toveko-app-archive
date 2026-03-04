@@ -16,6 +16,9 @@ export const styles = StyleSheet.create({
   body: {
     marginTop: 20,
   },
+  lastSentence: {
+    marginTop: 14,
+  },
   spacer: {
     flex: 1,
   },
