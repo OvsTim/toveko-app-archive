@@ -5,13 +5,18 @@ const inputHeight = 56;
 const buttonHeight = Platform.OS === 'ios' ? inputHeight + spacing.x : inputHeight;
 
 /** Figma 9769-919: margin title–first input 40px, between inputs 8px, password→button 24px, between buttons 2px, horizontal 16px. Content centered; keyboard avoidable. */
+/** Password error is out-of-flow so the 24px gap to the button does not change when error appears. */
 export const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
+    alignItems: 'stretch',
     paddingBottom: spacing.xl,
   },
   container: {
+    width: '100%',
+    maxWidth: 400,
+    alignSelf: 'center',
     paddingHorizontal: spacing['4x'],
   },
   header: {
@@ -26,13 +31,14 @@ export const styles = StyleSheet.create({
   inputSpacing: {
     marginBottom: spacing['2x'],
   },
-  passwordSpacing: {
-    marginBottom: spacing['6x'],
+  passwordBlock: {
+    marginBottom: 0,
   },
   inputNoMargin: {
     marginBottom: 0,
   },
   buttons: {
+    marginTop: spacing['6x'],
     gap: spacing['0.5x'],
   },
   button: {

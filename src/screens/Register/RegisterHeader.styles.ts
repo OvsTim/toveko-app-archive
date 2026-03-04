@@ -6,7 +6,7 @@ export const styles = StyleSheet.create({
   header: {
     backgroundColor: neutral[100],
     paddingVertical: spacing['3x'],
-    paddingHorizontal: spacing['4x'],
+    paddingHorizontal: spacing['2x'],
     shadowColor: '#171717',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,

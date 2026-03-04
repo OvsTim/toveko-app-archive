@@ -65,11 +65,14 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
     try {
-      const { data } = await apiClient.post<unknown>(
-        '/refresh',
-        { refreshKey },
-        { skipAuth: true, _isRefreshRequest: true } as import('axios').AxiosRequestConfig & { skipAuth?: boolean; _isRefreshRequest?: boolean },
-      );
+      const refreshConfig = {
+        skipAuth: true,
+        _isRefreshRequest: true,
+        ...(authStore.accountId != null && {
+          headers: { 'X-Account-Id': String(authStore.accountId) },
+        }),
+      } as import('axios').AxiosRequestConfig & ApiRequestConfig;
+      const { data } = await apiClient.post<unknown>('/refresh', { refreshKey }, refreshConfig);
       const parsed = refreshResponseSchema.safeParse(data);
       if (!parsed.success) {
         return Promise.reject(error);

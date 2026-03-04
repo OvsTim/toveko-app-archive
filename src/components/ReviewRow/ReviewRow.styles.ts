@@ -27,7 +27,6 @@ export const styles = StyleSheet.create({
   shareIcon: {
     width: 24,
     height: 24,
-    opacity: 0.2,
   },
   buttonsRow: {
     flexDirection: 'row',

@@ -16,10 +16,13 @@ import { iconClose, iconEye, iconEyeOff } from '@assets/icons';
 
 export type InputState = 'empty' | 'error' | 'completed';
 
+export type InputErrorPosition = 'flow' | 'absolute';
+
 export interface InputProps extends Omit<TextInputProps, 'style'> {
   label?: string;
   errorMessage?: string;
   state?: InputState;
+  errorPosition?: InputErrorPosition;
   leftIcon?: ImageSourcePropType;
   rightIcon?: ImageSourcePropType;
   containerStyle?: ViewStyle;
@@ -32,6 +35,7 @@ export function Input({
   label,
   errorMessage,
   state = 'empty',
+  errorPosition = 'flow',
   leftIcon,
   rightIcon,
   containerStyle,
@@ -100,8 +104,14 @@ export function Input({
     outputRange: [1, 0],
   });
 
+  const containerStyleComposed = [
+    styles.container,
+    errorPosition === 'absolute' && showError && styles.containerAbsoluteError,
+    containerStyle,
+  ];
+
   return (
-    <View style={[styles.container, containerStyle]}>
+    <View style={containerStyleComposed}>
       <View style={wrapperStyle}>
         {leftIcon ? (
           <View style={styles.leftIconArea} pointerEvents="none">
@@ -186,7 +196,7 @@ export function Input({
               >
                 <Image
                   source={passwordVisible ? iconEye : iconEyeOff}
-                  style={styles.rightIconImage}
+                  style={styles.rightIconImagePassword}
                   resizeMode="contain"
                 />
               </TouchableOpacity>
@@ -197,7 +207,10 @@ export function Input({
         ) : null}
       </View>
       {showError ? (
-        <Text variant="caption" style={styles.errorText}>
+        <Text
+          variant="caption"
+          style={errorPosition === 'absolute' ? styles.errorTextAbsolute : styles.errorText}
+        >
           {errorMessage}
         </Text>
       ) : null}

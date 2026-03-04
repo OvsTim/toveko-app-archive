@@ -34,9 +34,13 @@ export async function login(loginValue: string, password: string): Promise<Login
 
 export async function refresh(refreshKey: string): Promise<RefreshResponse> {
   const body = refreshRequestSchema.parse({ refreshKey });
-  const { data } = await apiClient.post<unknown>('/refresh', body, {
+  const config = {
     skipAuth: true,
-  } as import('axios').AxiosRequestConfig & { skipAuth?: boolean });
+    ...(authStore.accountId != null && {
+      headers: { 'X-Account-Id': String(authStore.accountId) },
+    }),
+  } as import('axios').AxiosRequestConfig & { skipAuth?: boolean };
+  const { data } = await apiClient.post<unknown>('/refresh', body, config);
   const parsed = refreshResponseSchema.parse(data);
   authStore.setAccessToken(parsed.token.accessKey);
   authStore.setRefreshKey(parsed.token.refreshKey);

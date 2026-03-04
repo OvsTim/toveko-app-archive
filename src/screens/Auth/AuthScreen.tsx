@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, Input, Button } from '@components';
 import { useAuthController } from './useAuthController';
@@ -9,15 +9,20 @@ import { colors, spacing } from '../../types/theme';
 export function AuthScreen() {
   const c = useAuthController();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const visibleHeight = height - insets.top - insets.bottom;
 
   return (
-    <KeyboardAvoidingView
-      style={stylesKeyboardAvoid.fill}
-      behavior={Platform.OS === 'ios' ? 'height' : 'padding'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
-    >
+    <View style={stylesScreen.fill}>
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + spacing.xl * 4 }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            minHeight: visibleHeight,
+            paddingTop: insets.top,
+            paddingBottom: insets.bottom + spacing.xl,
+          },
+        ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
@@ -44,7 +49,7 @@ export function AuthScreen() {
                 autoCorrect={false}
               />
             </View>
-            <View style={styles.passwordSpacing}>
+            <View style={styles.passwordBlock}>
               <Input
                 containerStyle={styles.inputNoMargin}
                 label="Пароль"
@@ -52,6 +57,7 @@ export function AuthScreen() {
                 onChangeText={c.setPassword}
                 state={c.passwordState}
                 errorMessage={c.passwordError}
+                errorPosition="absolute"
                 secureTextEntry
               />
             </View>
@@ -76,11 +82,11 @@ export function AuthScreen() {
           </View>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-const stylesKeyboardAvoid = StyleSheet.create({
+const stylesScreen = StyleSheet.create({
   fill: {
     backgroundColor: colors.background.bg,
     flex: 1,

@@ -5,7 +5,7 @@ import type { InputState } from './Input';
 const inputHeightFigma = 56;
 const inputHeight = Platform.OS === 'ios' ? inputHeightFigma + spacing.x : inputHeightFigma;
 const iconSize = 14;
-const iconSizeRight = 20;
+const iconSizeRight = 24;
 const horizontalPadding = spacing.md;
 const borderWidth = 1.5;
 const floatingLabelFontSize = typography.fontSize.sm;
@@ -14,7 +14,7 @@ const floatingLabelBottom = spacing.x;
 const placeholderFontSize = typography.fontSize.md;
 const topPadding = floatingLabelTop + floatingLabelFontSize + floatingLabelBottom;
 const bottomPadding = spacing['2x'];
-const rightIconAreaWidth = iconSize + spacing.xs;
+const rightIconAreaWidth = iconSizeRight + spacing.xs;
 const inputLineHeight = typography.lineHeight.md;
 const inputContentHeight = inputHeight - topPadding - bottomPadding;
 
@@ -109,6 +109,10 @@ export const styles = StyleSheet.create({
     width: iconSizeRight,
     height: iconSizeRight,
   },
+  rightIconImagePassword: {
+    width: iconSize,
+    height: iconSize,
+  },
   leftIconArea: {
     position: 'absolute',
     left: horizontalPadding,
@@ -121,6 +125,16 @@ export const styles = StyleSheet.create({
   errorText: {
     marginTop: spacing.xs,
     color: colors.text.error,
+  },
+  errorTextAbsolute: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: inputHeight + spacing.xs,
+    color: colors.text.error,
+  },
+  containerAbsoluteError: {
+    marginBottom: 0,
   },
 });
 
