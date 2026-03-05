@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQueryClient } from '@tanstack/react-query';
 import { useUserInfo } from '@query';
@@ -51,6 +51,12 @@ export function useProfileController(): ProfileController {
       clientId: '—',
     };
   }, [user]);
+
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
 
   const refetchProfile = useCallback(() => refetch(), [refetch]);
   const onDeleteAccountPress = useCallback(() => {

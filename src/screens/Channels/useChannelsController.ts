@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { useChannelsList } from '@query';
 import { useFcmContext } from '@contexts/FcmContext';
 import type { ChannelItem } from '@api/types/channel';
 import { formatChannelTime } from '../../utils/formatChannelTime';
+import { filterChannels } from './channelList';
 
 /** Type 1 & 3 = circle; type 2 = borderRadius 18. */
 function avatarBorderRadiusForChannelType(channelType: number): number | undefined {
@@ -44,6 +46,10 @@ function mapApiChannelToDisplay(c: ChannelItem): DisplayChannelItem {
 
 export interface ChannelsController {
   channels: DisplayChannelItem[];
+  displayChannels: DisplayChannelItem[];
+  searchQuery: string;
+  setSearchQuery: (value: string) => void;
+  clearSearch: () => void;
   channelsLoading: boolean;
   channelsError: Error | null;
   refetchChannels: () => void;
@@ -54,6 +60,7 @@ export interface ChannelsController {
 export function useChannelsController(): ChannelsController {
   const { data, isLoading, error, refetch } = useChannelsList();
   const { requestPermission, permissionStatus } = useFcmContext();
+  const [searchQuery, setSearchQueryState] = useState('');
 
   useEffect(() => {
     if (permissionStatus === 'not-determined') {
@@ -61,10 +68,29 @@ export function useChannelsController(): ChannelsController {
     }
   }, [permissionStatus, requestPermission]);
 
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
+
   const channels = useMemo(
     () => (data ? data.map(mapApiChannelToDisplay) : []),
     [data],
   );
+
+  const displayChannels = useMemo(
+    () => filterChannels(channels, searchQuery),
+    [channels, searchQuery],
+  );
+
+  const setSearchQuery = useCallback((value: string) => {
+    setSearchQueryState(value);
+  }, []);
+
+  const clearSearch = useCallback(() => {
+    setSearchQueryState('');
+  }, []);
 
   const refetchChannels = useCallback(() => {
     refetch();
@@ -75,6 +101,10 @@ export function useChannelsController(): ChannelsController {
 
   return {
     channels,
+    displayChannels,
+    searchQuery,
+    setSearchQuery,
+    clearSearch,
     channelsLoading: isLoading,
     channelsError: error ?? null,
     refetchChannels,

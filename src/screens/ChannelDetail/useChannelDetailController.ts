@@ -1,5 +1,5 @@
 import { useMemo, useCallback } from 'react';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useChannelsList, useReviewsByChannel, useChannelAccounts } from '@query';
 import type { ChannelItem } from '@api/types/channel';
@@ -36,8 +36,15 @@ export function useChannelDetailController(
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'ChannelDetail'>>();
   const channelIdNum = Number(channelId);
   const { data: channels } = useChannelsList();
-  const { data: accountsData } = useChannelAccounts(channelIdNum);
+  const { data: accountsData, refetch: refetchAccounts } = useChannelAccounts(channelIdNum);
   const { data: reviewsData, isLoading: reviewsLoading, error: reviewsError, refetch } = useReviewsByChannel(channelIdNum);
+
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+      refetchAccounts();
+    }, [refetch, refetchAccounts])
+  );
 
   const channel = useMemo(() => {
     if (!channels) return null;

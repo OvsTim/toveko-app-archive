@@ -4,7 +4,6 @@ import type { RootStackParamList } from '@navigation/types';
 import { AuthScreen } from '@screens/Auth';
 import { RegisterScreen, RegisterHeader } from '@screens/Register';
 import { ChannelsScreen } from '@screens/Channels';
-import { ChannelSearchScreen } from '@screens/ChannelSearch';
 import { ProfileScreen, ProfileHeader } from '@screens/Profile';
 import { DeleteAccountScreen, DeleteAccountHeader } from '@screens/DeleteAccount';
 import { ChannelDetailScreen } from '@screens/ChannelDetail';
@@ -40,16 +39,6 @@ export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
       <Stack.Screen
         name="Channels"
         component={ChannelsScreen}
-        options={{
-          headerShown: true,
-          title: '',
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: '#F5F5F5' },
-        }}
-      />
-      <Stack.Screen
-        name="ChannelSearch"
-        component={ChannelSearchScreen}
         options={{
           headerShown: true,
           title: '',

@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { neutral, spacing, radius, typography } from '../../types/theme';
 
+/** Figma 9782-2488, 9782-2098, 9782-5994: padding 12 16, gap 12, shadow 0 1 0 rgba(23,23,23,0.05). */
 export const styles = StyleSheet.create({
   header: {
     backgroundColor: neutral[100],
@@ -11,11 +12,13 @@ export const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 0,
     elevation: 1,
+    width:'100%',
   },
-  headerRow: {
+  /** Row 1 initial: left spacer (match profile width) + Title (centered) + Profile. marginBottom animated in header. */
+  titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
   },
   titleSpacer: {
     width: 32,
@@ -26,8 +29,12 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pageTitle: {
+    fontFamily: typography.fontFamily.default,
+    fontWeight: '500',
     fontSize: 20,
     lineHeight: 24,
+    letterSpacing: -0.005,
+    color: neutral[950],
   },
   profileButton: {
     width: 32,
@@ -40,49 +47,100 @@ export const styles = StyleSheet.create({
     width: 20,
     height: 20,
   },
-  searchRow: {
+  /** Row: Search + 10px spacer + Cancel. Full width so cancel sits to the right of the input. */
+  searchCancelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    width: '100%',
   },
-  searchAnimatedWrap: {
-    overflow: 'hidden',
+  /** Fixed 10px gap between search input end and cancel button. */
+  searchCancelSpacer: {
+    width: 10,
+    minWidth: 10,
+    flexShrink: 0,
+  },
+  /** Cancel button in flow (right of spacer). Width matches CANCEL_BUTTON_LAYOUT_WIDTH. Animates opacity + translateX. */
+  cancelButtonAbsolute: {
+    width: 56,
+    flexShrink: 0,
+    justifyContent: 'center',
   },
   searchInputWrap: {
-    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     height: 36,
-    paddingHorizontal: spacing['2x'],
-    paddingVertical: spacing['1.5x'],
+    paddingLeft: spacing['2x'],
+    paddingRight: spacing.x,
+    paddingVertical: 8,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: neutral[200],
     borderRadius: radius.l,
   },
+  searchInputWrapFocused: {
+    paddingVertical: 2,
+    paddingRight: 2,
+    borderColor: neutral[300],
+  },
   searchIcon: {
-    width: 15,
-    height: 15,
+    width: 16,
+    height: 16,
     marginRight: spacing['1.5x'],
   },
   searchInput: {
     flex: 1,
+    minWidth: 0,
     padding: 0,
     fontFamily: typography.fontFamily.default,
     fontSize: 14,
-    color: '#0A0A0A',
+    color: neutral[950],
   },
   searchPlaceholder: {
-    flex: 1,
     fontFamily: typography.fontFamily.default,
-    fontSize: 14,
-    color: neutral[400],
+    fontSize: 13,
+    color: '#A3A3A3',
   },
   clearButton: {
-    padding: 4,
+    padding: spacing.x,
+    marginLeft: spacing.x,
   },
+  closeIcon: {
+    width: 20,
+    height: 20,
+  },
+  /** Figma 9782-6338: Button padding 5.5px 0px, Ghost Small, UI Label/Medium. */
   cancelButton: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
+    paddingVertical: 5.5,
+    paddingHorizontal: 0,
+    marginLeft:-32,
+  },
+  cancelLabel: {
+    fontFamily: typography.fontFamily.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: neutral[950],
+  },
+  /** Initial state: tappable search row (placeholder only). */
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  searchAnimatedWrap: {
+    overflow: 'hidden',
+  },
+  /** Placeholder-only field in initial state: same visual as input. */
+  searchPlaceholderWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 36,
+    paddingLeft: spacing['2x'],
+    paddingRight: spacing.x,
+    paddingVertical: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: neutral[200],
+    borderRadius: radius.l,
   },
 });

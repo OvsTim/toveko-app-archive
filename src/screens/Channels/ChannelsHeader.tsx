@@ -1,51 +1,208 @@
-import React from 'react';
-import { View, Pressable, Image, Animated } from 'react-native';
+import React, { useRef, useState, useCallback, useEffect } from 'react';
+import {
+  View,
+  Pressable,
+  Image,
+  Animated,
+  TextInput,
+  Keyboard,
+  useWindowDimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@components/Text';
-import { iconSearch, iconCircleUser } from '@assets/icons';
+import { Button } from '@components/Button';
+import { iconSearch, iconCircleUser, iconClose } from '@assets/icons';
 import { spacing } from '../../types/theme';
 import { styles } from './ChannelsHeader.styles';
 
+const CONTENT_PADDING_HORIZONTAL = 16;
+const GAP_SEARCH_CANCEL = 10;
+const CANCEL_BUTTON_LAYOUT_WIDTH = 56;
+const CANCEL_SLIDE_DISTANCE = 66;
+const ANIM_DURATION = 250;
+
 export interface ChannelsHeaderProps {
-  onSearchPress: () => void;
+  searchQuery: string;
+  setSearchQuery: (value: string) => void;
+  onCancel: () => void;
   onProfilePress: () => void;
-  /** Scroll position (y) from the list; header collapse is driven by this for smooth sync with scroll. */
   scrollY: Animated.Value;
-  /** Scroll distance (px) over which the header goes from expanded (1) to collapsed (0). */
   collapseRangePx: number;
-  /** Whether the search row is considered expanded (e.g. for tap target). */
   searchRowExpanded: boolean;
 }
 
+const SEARCH_ROW_HEIGHT = 36;
+const ROW_GAP = 8;
+const TITLE_ROW_HEIGHT = 40;
+
 export function ChannelsHeader({
-  onSearchPress,
+  searchQuery,
+  setSearchQuery,
+  onCancel,
   onProfilePress,
   scrollY,
   collapseRangePx,
   searchRowExpanded,
 }: ChannelsHeaderProps) {
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
+  const inputRef = useRef<TextInput>(null);
+  const [isFocused, setIsFocused] = useState(false);
+
+  const isSearchMode = isFocused || searchQuery.length > 0;
+
+  const fullContentWidth = screenWidth - CONTENT_PADDING_HORIZONTAL * 2;
+  const searchWidthInitial = fullContentWidth;
+  const searchWidthSearchMode =
+    fullContentWidth - GAP_SEARCH_CANCEL - CANCEL_BUTTON_LAYOUT_WIDTH;
+
+  const searchWidthAnim = useRef(new Animated.Value(fullContentWidth)).current;
+  const cancelOpacityAnim = useRef(new Animated.Value(0)).current;
+  const cancelTranslateX = useRef(new Animated.Value(CANCEL_SLIDE_DISTANCE)).current;
+  const titleRowOpacityAnim = useRef(new Animated.Value(1)).current;
+  const titleRowHeightAnim = useRef(new Animated.Value(TITLE_ROW_HEIGHT)).current;
+  const titleRowMarginBottomAnim = useRef(new Animated.Value(ROW_GAP)).current;
+
+  useEffect(() => {
+    if (isSearchMode) {
+      searchWidthAnim.setValue(fullContentWidth);
+      inputRef.current?.focus();
+      Animated.parallel([
+        Animated.timing(searchWidthAnim, {
+          toValue: searchWidthSearchMode,
+          duration: ANIM_DURATION,
+          useNativeDriver: false,
+        }),
+        Animated.timing(cancelOpacityAnim, {
+          toValue: 1,
+          duration: ANIM_DURATION,
+          useNativeDriver: false,
+        }),
+        Animated.timing(cancelTranslateX, {
+          toValue: 0,
+          duration: ANIM_DURATION,
+          useNativeDriver: false,
+        }),
+        Animated.timing(titleRowOpacityAnim, {
+          toValue: 0,
+          duration: ANIM_DURATION,
+          useNativeDriver: false,
+        }),
+        Animated.timing(titleRowHeightAnim, {
+          toValue: 0,
+          duration: ANIM_DURATION,
+          useNativeDriver: false,
+        }),
+        Animated.timing(titleRowMarginBottomAnim, {
+          toValue: 0,
+          duration: ANIM_DURATION,
+          useNativeDriver: false,
+        }),
+      ]).start();
+    }
+  }, [
+    isSearchMode,
+    searchWidthSearchMode,
+    searchWidthAnim,
+    cancelOpacityAnim,
+    cancelTranslateX,
+    titleRowOpacityAnim,
+    titleRowHeightAnim,
+    titleRowMarginBottomAnim,
+  ]);
+
+  const runReverseAnimationThenExit = useCallback(() => {
+    Keyboard.dismiss();
+    Animated.parallel([
+      Animated.timing(searchWidthAnim, {
+        toValue: searchWidthInitial,
+        duration: ANIM_DURATION,
+        useNativeDriver: false,
+      }),
+      Animated.timing(cancelOpacityAnim, {
+        toValue: 0,
+        duration: ANIM_DURATION,
+        useNativeDriver: false,
+      }),
+      Animated.timing(cancelTranslateX, {
+        toValue: CANCEL_SLIDE_DISTANCE,
+        duration: ANIM_DURATION,
+        useNativeDriver: false,
+      }),
+      Animated.timing(titleRowOpacityAnim, {
+        toValue: 1,
+        duration: ANIM_DURATION,
+        useNativeDriver: false,
+      }),
+      Animated.timing(titleRowHeightAnim, {
+        toValue: TITLE_ROW_HEIGHT,
+        duration: ANIM_DURATION,
+        useNativeDriver: false,
+      }),
+      Animated.timing(titleRowMarginBottomAnim, {
+        toValue: ROW_GAP,
+        duration: ANIM_DURATION,
+        useNativeDriver: false,
+      }),
+    ]).start(({ finished }) => {
+      if (finished) {
+        searchWidthAnim.setValue(fullContentWidth);
+        cancelOpacityAnim.setValue(0);
+        cancelTranslateX.setValue(CANCEL_SLIDE_DISTANCE);
+        titleRowOpacityAnim.setValue(1);
+        titleRowHeightAnim.setValue(TITLE_ROW_HEIGHT);
+        titleRowMarginBottomAnim.setValue(ROW_GAP);
+        setIsFocused(false);
+        onCancel();
+      }
+    });
+  }, [
+    searchWidthInitial,
+    fullContentWidth,
+    searchWidthAnim,
+    cancelOpacityAnim,
+    cancelTranslateX,
+    titleRowOpacityAnim,
+    titleRowHeightAnim,
+    titleRowMarginBottomAnim,
+    onCancel,
+  ]);
+
+  const handleCancel = useCallback(() => {
+    runReverseAnimationThenExit();
+  }, [runReverseAnimationThenExit]);
+
+  const handleFocus = useCallback(() => {
+    setIsFocused(true);
+  }, []);
+
+  const handleBlur = useCallback(() => {
+    if (searchQuery.length === 0) {
+      runReverseAnimationThenExit();
+    }
+  }, [searchQuery.length, runReverseAnimationThenExit]);
+
   const searchProgress = scrollY.interpolate({
     inputRange: [0, collapseRangePx],
     outputRange: [1, 0],
     extrapolate: 'clamp',
   });
 
-  const animatedSearchStyle = {
+  const animatedSearchRowStyle = {
     height: searchProgress.interpolate({
       inputRange: [0, 1],
-      outputRange: [0, 36],
+      outputRange: [0, SEARCH_ROW_HEIGHT],
     }),
     marginTop: searchProgress.interpolate({
       inputRange: [0, 1],
-      outputRange: [0, spacing['3x']],
+      outputRange: [0, ROW_GAP],
     }),
     opacity: searchProgress,
     transform: [
       {
         translateY: searchProgress.interpolate({
           inputRange: [0, 1],
-          outputRange: [-6, 0],
+          outputRange: [-4, 0],
         }),
       },
     ],
@@ -53,12 +210,20 @@ export function ChannelsHeader({
 
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing['3x'] }]}>
-      <View style={styles.headerRow}>
+      <Animated.View
+        style={[
+          styles.titleRow,
+          {
+            opacity: titleRowOpacityAnim,
+            maxHeight: titleRowHeightAnim,
+            marginBottom: titleRowMarginBottomAnim,
+            overflow: 'hidden',
+          },
+        ]}
+      >
         <View style={styles.titleSpacer} />
         <View style={styles.title}>
-          <Text variant="heading" style={styles.pageTitle}>
-            Каналы
-          </Text>
+          <Text style={styles.pageTitle}>Каналы</Text>
         </View>
         <Pressable style={styles.profileButton} onPress={onProfilePress}>
           <Image
@@ -67,24 +232,87 @@ export function ChannelsHeader({
             resizeMode="contain"
           />
         </Pressable>
-      </View>
-      <Animated.View style={[styles.searchAnimatedWrap, animatedSearchStyle]}>
-        <Pressable
-          style={styles.searchRow}
-          onPress={onSearchPress}
-          accessibilityRole="button"
-          disabled={!searchRowExpanded}
-        >
-          <View style={styles.searchInputWrap}>
+      </Animated.View>
+      {!isSearchMode ? (
+        <Animated.View style={[styles.searchAnimatedWrap, animatedSearchRowStyle]}>
+          <Pressable
+            style={styles.searchRow}
+            onPress={() => setIsFocused(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Поиск по названию"
+            disabled={!searchRowExpanded}
+          >
+            <View style={styles.searchPlaceholderWrap}>
+              <Image
+                source={iconSearch}
+                style={styles.searchIcon}
+                resizeMode="contain"
+              />
+              <Text style={styles.searchPlaceholder}>Поиск по названию</Text>
+            </View>
+          </Pressable>
+        </Animated.View>
+      ) : (
+        <View style={styles.searchCancelRow}>
+          <Animated.View
+            style={[
+              styles.searchInputWrap,
+              isFocused && styles.searchInputWrapFocused,
+              { width: searchWidthAnim, flexShrink: 0 },
+            ]}
+          >
             <Image
               source={iconSearch}
               style={styles.searchIcon}
               resizeMode="contain"
             />
-            <Text style={styles.searchPlaceholder}>Поиск по названию</Text>
-          </View>
-        </Pressable>
-      </Animated.View>
+            <TextInput
+              ref={inputRef}
+              style={styles.searchInput}
+              placeholder="Поиск по названию"
+              placeholderTextColor="#A3A3A3"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              onFocus={handleFocus}
+              onBlur={handleBlur}
+              returnKeyType="search"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {searchQuery.length > 0 && (
+              <Pressable
+                onPress={() => setSearchQuery('')}
+                hitSlop={8}
+                style={styles.clearButton}
+              >
+                <Image
+                  source={iconClose}
+                  style={styles.closeIcon}
+                  resizeMode="contain"
+                />
+              </Pressable>
+            )}
+          </Animated.View>
+          <View style={styles.searchCancelSpacer} />
+          <Animated.View
+            style={[
+              styles.cancelButtonAbsolute,
+              {
+                opacity: cancelOpacityAnim,
+                transform: [{ translateX: cancelTranslateX }],
+              },
+            ]}
+          >
+            <Button
+              title="Отмена"
+              variant="ghost"
+              onPress={handleCancel}
+              containerStyle={styles.cancelButton}
+              titleStyle={styles.cancelLabel}
+            />
+          </Animated.View>
+        </View>
+      )}
     </View>
   );
 }

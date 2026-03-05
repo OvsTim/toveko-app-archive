@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import type { ChannelItem, ChannelAccountItem, ChannelPlaceItem } from '@api/types/channel';
 import { useChannelsList, useChannelAccounts, useChannelPlaces } from '@query';
 
@@ -15,9 +16,17 @@ export function useChannelInfoController(channelId?: string): ChannelInfoControl
   const id = channelId != null ? parseInt(channelId, 10) : 0;
   const isValidId = id > 0;
 
-  const { data: channels, isLoading: channelLoading } = useChannelsList();
-  const { data: accounts = [], isLoading: accountsLoading } = useChannelAccounts(id);
-  const { data: places = [], isLoading: placesLoading } = useChannelPlaces(id);
+  const { data: channels, isLoading: channelLoading, refetch: refetchChannels } = useChannelsList();
+  const { data: accounts = [], isLoading: accountsLoading, refetch: refetchAccounts } = useChannelAccounts(id);
+  const { data: places = [], isLoading: placesLoading, refetch: refetchPlaces } = useChannelPlaces(id);
+
+  useFocusEffect(
+    useCallback(() => {
+      refetchChannels();
+      refetchAccounts();
+      refetchPlaces();
+    }, [refetchChannels, refetchAccounts, refetchPlaces])
+  );
 
   const channel = useMemo(() => {
     if (!channels || !isValidId) return null;

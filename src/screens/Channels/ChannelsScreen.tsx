@@ -10,6 +10,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@navigation/types';
+import { Text as AppText } from '@components/Text';
 import { ChannelCard } from '@components/ChannelCard';
 import { ChannelsHeader } from './ChannelsHeader';
 import { useChannelsController, type DisplayChannelItem } from './useChannelsController';
@@ -55,9 +56,7 @@ export function ChannelsScreen() {
     navigation.navigate('Profile');
   }, [navigation, c]);
 
-  const handleSearchPress = useCallback(() => {
-    navigation.navigate('ChannelSearch');
-  }, [navigation]);
+  const searchRowExpandedOrHasQuery = searchRowExpanded || c.searchQuery.length > 0;
 
   const handleChannelInfoPress = useCallback(
     (channelId: string) => {
@@ -80,20 +79,24 @@ export function ChannelsScreen() {
     navigation.setOptions({
       header: () => (
         <ChannelsHeader
-          onSearchPress={handleSearchPress}
+          searchQuery={c.searchQuery}
+          setSearchQuery={c.setSearchQuery}
+          onCancel={c.clearSearch}
           onProfilePress={handleProfilePress}
           scrollY={scrollY}
           collapseRangePx={HEADER_COLLAPSE_RANGE_PX}
-          searchRowExpanded={searchRowExpanded}
+          searchRowExpanded={searchRowExpandedOrHasQuery}
         />
       ),
     });
   }, [
     navigation,
-    handleSearchPress,
+    c.searchQuery,
+    c.setSearchQuery,
+    c.clearSearch,
     handleProfilePress,
     scrollY,
-    searchRowExpanded,
+    searchRowExpandedOrHasQuery,
   ]);
 
   if (c.channelsLoading && c.channels.length === 0) {
@@ -115,28 +118,39 @@ export function ChannelsScreen() {
     );
   }
 
+  const showEmptyFilterState =
+    c.searchQuery.trim().length > 0 && c.displayChannels.length === 0;
+
   return (
     <View style={styles.container}>
-      <FlatList
-        data={c.channels}
-        refreshControl={
-          <RefreshControl refreshing={c.channelsLoading} onRefresh={c.refetchChannels} />
-        }
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
-        scrollEventThrottle={8}
-        onScroll={handleScroll}
-        renderItem={({ item }) => (
-          <ChannelCard
-            channelName={item.channelName}
-            variant={item.variant}
-            avatarBorderRadius={item.avatarBorderRadius}
-            unreadCount={item.unreadCount}
-            onPress={() => handleOpenChannel(item)}
-            onAvatarPress={() => handleChannelInfoPress(item.id)}
-          />
-        )}
-      />
+      {showEmptyFilterState ? (
+        <View style={styles.emptyState}>
+          <AppText variant="title" style={styles.emptyText}>
+            Результатов нет
+          </AppText>
+        </View>
+      ) : (
+        <FlatList
+          data={c.displayChannels}
+          refreshControl={
+            <RefreshControl refreshing={c.channelsLoading} onRefresh={c.refetchChannels} />
+          }
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContent}
+          scrollEventThrottle={8}
+          onScroll={handleScroll}
+          renderItem={({ item }) => (
+            <ChannelCard
+              channelName={item.channelName}
+              variant={item.variant}
+              avatarBorderRadius={item.avatarBorderRadius}
+              unreadCount={item.unreadCount}
+              onPress={() => handleOpenChannel(item)}
+              onAvatarPress={() => handleChannelInfoPress(item.id)}
+            />
+          )}
+        />
+      )}
     </View>
   );
 }
