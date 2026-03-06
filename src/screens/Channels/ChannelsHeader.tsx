@@ -26,23 +26,25 @@ export interface ChannelsHeaderProps {
   setSearchQuery: (value: string) => void;
   onCancel: () => void;
   onProfilePress: () => void;
-  scrollY: Animated.Value;
-  collapseRangePx: number;
-  searchRowExpanded: boolean;
+  /** 0 = collapsed, 1 = expanded. Driven by Animated.timing from ChannelsScreen (scroll > 0 → collapse, scroll at 0 → expand). */
+  headerProgress: Animated.Value;
+  /** @deprecated No longer used; row is tappable when visible (height > 0). Kept optional for backward compatibility. */
+  searchRowExpanded?: boolean;
 }
 
 const SEARCH_ROW_HEIGHT = 36;
 const ROW_GAP = 8;
 const TITLE_ROW_HEIGHT = 40;
+/** Fixed height for the search row slot so header layout height does not change when collapsing (avoids scroll feedback loop on Android). */
+const SEARCH_ROW_SLOT_HEIGHT = SEARCH_ROW_HEIGHT + ROW_GAP;
 
 export function ChannelsHeader({
   searchQuery,
   setSearchQuery,
   onCancel,
   onProfilePress,
-  scrollY,
-  collapseRangePx,
-  searchRowExpanded,
+  headerProgress,
+  searchRowExpanded: _searchRowExpanded,
 }: ChannelsHeaderProps) {
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
@@ -182,31 +184,16 @@ export function ChannelsHeader({
     }
   }, [searchQuery.length, runReverseAnimationThenExit]);
 
-  const searchProgress = scrollY.interpolate({
-    inputRange: [0, collapseRangePx],
-    outputRange: [1, 0],
+  const searchRowOpacity = headerProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 1],
     extrapolate: 'clamp',
   });
-
-  const animatedSearchRowStyle = {
-    height: searchProgress.interpolate({
-      inputRange: [0, 1],
-      outputRange: [0, SEARCH_ROW_HEIGHT],
-    }),
-    marginTop: searchProgress.interpolate({
-      inputRange: [0, 1],
-      outputRange: [0, ROW_GAP],
-    }),
-    opacity: searchProgress,
-    transform: [
-      {
-        translateY: searchProgress.interpolate({
-          inputRange: [0, 1],
-          outputRange: [-4, 0],
-        }),
-      },
-    ],
-  };
+  const searchRowTranslateY = headerProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [(0 - 1) * SEARCH_ROW_SLOT_HEIGHT, 0],
+    extrapolate: 'clamp',
+  });
 
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing['3x'] }]}>
@@ -234,24 +221,36 @@ export function ChannelsHeader({
         </Pressable>
       </Animated.View>
       {!isSearchMode ? (
-        <Animated.View style={[styles.searchAnimatedWrap, animatedSearchRowStyle]}>
-          <Pressable
-            style={styles.searchRow}
-            onPress={() => setIsFocused(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Поиск по названию"
-            disabled={!searchRowExpanded}
+        <View style={{ height: SEARCH_ROW_SLOT_HEIGHT, overflow: 'hidden' }}>
+          <Animated.View
+            style={[
+              styles.searchAnimatedWrap,
+              {
+                height: SEARCH_ROW_HEIGHT,
+                marginTop: ROW_GAP,
+                opacity: searchRowOpacity,
+                transform: [{ translateY: searchRowTranslateY }],
+              },
+            ]}
           >
-            <View style={styles.searchPlaceholderWrap}>
-              <Image
-                source={iconSearch}
-                style={styles.searchIcon}
-                resizeMode="contain"
-              />
-              <Text style={styles.searchPlaceholder}>Поиск по названию</Text>
-            </View>
-          </Pressable>
-        </Animated.View>
+            <Pressable
+              style={styles.searchRow}
+              onPress={() => setIsFocused(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Поиск по названию"
+              disabled={false}
+            >
+              <View style={styles.searchPlaceholderWrap}>
+                <Image
+                  source={iconSearch}
+                  style={styles.searchIcon}
+                  resizeMode="contain"
+                />
+                <Text style={styles.searchPlaceholder}>Поиск по названию</Text>
+              </View>
+            </Pressable>
+          </Animated.View>
+        </View>
       ) : (
         <View style={styles.searchCancelRow}>
           <Animated.View

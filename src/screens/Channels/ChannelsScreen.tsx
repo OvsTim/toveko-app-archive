@@ -23,14 +23,21 @@ const HEADER_COLLAPSE_RANGE_PX = 36;
 const SEARCH_EXPAND_THRESHOLD_PX = 20;
 const SEARCH_COLLAPSE_THRESHOLD_PX = 40;
 const SEARCH_COMMIT_DELAY_MS = 1000;
+/** Backward jumps larger than this (px) are ignored to avoid layout-induced flicker on Android. */
+const SCROLL_BACKWARD_IGNORE_THRESHOLD_PX = 15;
+/** Scroll > 0 → collapse; scroll returned to 0 → expand. Use 1 px so "at 0" has a small band and we don't flip on noise. */
+const HEADER_AT_TOP_THRESHOLD_PX = 1;
+const HEADER_TRANSITION_DURATION_MS = 200;
 
 type ChannelsNavProp = NativeStackNavigationProp<RootStackParamList, 'Channels'>;
 
 export function ChannelsScreen() {
   const navigation = useNavigation<ChannelsNavProp>();
   const c = useChannelsController();
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const [searchRowExpanded, handleSearchScrollY] = useDelayedScrollExpandCollapse({
+  const scrollYRef = useRef(0);
+  const headerProgress = useRef(new Animated.Value(1)).current;
+  const headerTargetRef = useRef(1);
+  const [, handleSearchScrollY] = useDelayedScrollExpandCollapse({
     expandThreshold: SEARCH_EXPAND_THRESHOLD_PX,
     collapseThreshold: SEARCH_COLLAPSE_THRESHOLD_PX,
     commitDelayMs: SEARCH_COMMIT_DELAY_MS,
@@ -56,8 +63,6 @@ export function ChannelsScreen() {
     navigation.navigate('Profile');
   }, [navigation, c]);
 
-  const searchRowExpandedOrHasQuery = searchRowExpanded || c.searchQuery.length > 0;
-
   const handleChannelInfoPress = useCallback(
     (channelId: string) => {
       navigation.navigate('ChannelInfo', { channelId });
@@ -65,14 +70,27 @@ export function ChannelsScreen() {
     [navigation],
   );
 
-  const handleScroll = Animated.event(
-    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-    {
-      useNativeDriver: false,
-      listener: (e: { nativeEvent: { contentOffset: { y: number } } }) => {
-        handleSearchScrollY(e.nativeEvent.contentOffset.y);
-      },
+  const handleScroll = useCallback(
+    (e: { nativeEvent: { contentOffset: { y: number } } }) => {
+      const raw = e.nativeEvent.contentOffset.y;
+      const prev = scrollYRef.current;
+      const ignore = SCROLL_BACKWARD_IGNORE_THRESHOLD_PX;
+      const y = raw >= prev - ignore ? raw : prev;
+      scrollYRef.current = y;
+      handleSearchScrollY(y);
+
+      const atTop = y < HEADER_AT_TOP_THRESHOLD_PX;
+      const t = atTop ? 1 : 0;
+      if (t !== headerTargetRef.current) {
+        headerTargetRef.current = t;
+        Animated.timing(headerProgress, {
+          toValue: t,
+          duration: HEADER_TRANSITION_DURATION_MS,
+          useNativeDriver: true,
+        }).start();
+      }
     },
+    [headerProgress, handleSearchScrollY],
   );
 
   useEffect(() => {
@@ -83,9 +101,7 @@ export function ChannelsScreen() {
           setSearchQuery={c.setSearchQuery}
           onCancel={c.clearSearch}
           onProfilePress={handleProfilePress}
-          scrollY={scrollY}
-          collapseRangePx={HEADER_COLLAPSE_RANGE_PX}
-          searchRowExpanded={searchRowExpandedOrHasQuery}
+          headerProgress={headerProgress}
         />
       ),
     });
@@ -95,8 +111,6 @@ export function ChannelsScreen() {
     c.setSearchQuery,
     c.clearSearch,
     handleProfilePress,
-    scrollY,
-    searchRowExpandedOrHasQuery,
   ]);
 
   if (c.channelsLoading && c.channels.length === 0) {
@@ -137,8 +151,8 @@ export function ChannelsScreen() {
           }
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
-          scrollEventThrottle={8}
           onScroll={handleScroll}
+          scrollEventThrottle={8}
           renderItem={({ item }) => (
             <ChannelCard
               channelName={item.channelName}
