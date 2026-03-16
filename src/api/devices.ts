@@ -1,6 +1,7 @@
 import { apiClient } from './client';
 import {
   deviceSaveBodySchema,
+  deviceSaveResponseSchema,
   deviceGetResponseSchema,
   type DeviceSaveBody,
   type DeviceGetResponse,
@@ -9,9 +10,16 @@ import {
 export async function deviceSave(
   platform: string,
   pushToken: string,
-): Promise<void> {
+): Promise<number> {
   const body: DeviceSaveBody = deviceSaveBodySchema.parse({ platform, pushToken });
-  await apiClient.post('/device/save', body, { validateStatus: (s) => s === 204 });
+  const { data } = await apiClient.post<unknown>('/device/save', body, {
+    validateStatus: (s) => s === 200 || s === 201 || s === 204,
+  });
+  if (data == null || (typeof data === 'object' && !('deviceID' in data))) {
+    return 0;
+  }
+  const parsed = deviceSaveResponseSchema.safeParse(data);
+  return parsed.success ? parsed.data.deviceID : 0;
 }
 
 export async function deviceGet(deviceID: number): Promise<DeviceGetResponse['device']> {

@@ -20,7 +20,7 @@ import { hideSplash } from 'react-native-splash-view';
 import { Text } from '@components/Text';
 import { Button } from '@components/Button';
 import { FcmProvider, useFcmContext } from '@contexts/FcmContext';
-import { deviceSave } from '@api';
+import { deviceSave, deviceUpdate } from '@api';
 
 /** Dark status bar app-wide; overrides via SystemBars.pushStackEntry. */
 const APP_SYSTEM_BARS = <SystemBars style="dark" />;
@@ -119,11 +119,19 @@ const FcmEffects = observer(function FcmEffects() {
   }, [setNotificationOpenedHandler, setForegroundHandler]);
 
   useEffect(() => {
-    if (authStore.isAuthenticated && token) {
-      const platform = Platform.OS === 'ios' ? 'ios' : 'android';
-      deviceSave(platform, token).catch(() => {});
+    if (!authStore.isAuthenticated || !token) return;
+    const platform = Platform.OS === 'ios' ? 'ios' : 'android';
+    const deviceId = authStore.deviceId;
+    if (deviceId != null) {
+      deviceUpdate(deviceId, platform, token).catch(() => {});
+    } else {
+      deviceSave(platform, token)
+        .then((id) => {
+          if (id > 0) authStore.setDeviceId(id);
+        })
+        .catch(() => {});
     }
-  }, [authStore.isAuthenticated, token]);
+  }, [authStore.isAuthenticated, authStore.deviceId, token]);
 
   return null;
 });

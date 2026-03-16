@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQueryClient } from '@tanstack/react-query';
 import { useUserInfo } from '@query';
 import { authStore } from '@stores';
+import { deviceDelete } from '@api';
 import { resetRootToAuth } from '@navigation';
 import type { RootStackParamList } from '@navigation/types';
 
@@ -68,9 +69,17 @@ export function useProfileController(): ProfileController {
 
   const confirmLogout = useCallback(() => {
     setLogoutModalVisible(false);
-    authStore.logout();
-    queryClient.clear();
-    setTimeout(() => resetRootToAuth(), 0);
+    const deviceId = authStore.deviceId;
+    const doLogout = () => {
+      authStore.logout();
+      queryClient.clear();
+      setTimeout(() => resetRootToAuth(), 0);
+    };
+    if (deviceId != null) {
+      deviceDelete(deviceId).finally(doLogout);
+    } else {
+      doLogout();
+    }
   }, [queryClient]);
 
   const onLogoutPress = useCallback(() => {

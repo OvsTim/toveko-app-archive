@@ -565,6 +565,45 @@ HTTP/1.1 204 No Content
 
 ---
 
+## 6. Отчёты (Reports)
+
+### 6.1 Скачать стандартный отчёт в XLSX.
+
+- **GET /api/v1/app/reports/standard/xlsx**
+
+Описание: Скачать стандартный отчёт в формате XLSX. Отчёт формируется на основании данных того аккаунта, который его запрашивает. Период формирования фиксированный - полный предыдущий месяц. `accountID` берётся из заголовка `X-Account-Id`.
+
+- __**Request:**__
+
+  ```
+  curl 'https://dev.app.toweco.ru/api/v1/app/reports/standard/xlsx' \
+    -H 'Authorization: Bearer <access_token>' \
+    -H 'X-Account-Id: 12345' \
+    --output standard_report.xlsx
+  ```
+
+| Параметр          |Тип       | Описание |
+| :-------          | :------- | :------- |
+| —                 | —        | Параметры запроса отсутствуют |
+
+**Заголовки:**
+- `X-Account-Id` (Integer) - идентификатор аккаунта
+- `Authorization` (String) - Bearer токен
+
+- **Response:**
+
+Тело ответа — бинарный файл XLSX.
+
+Пример (заголовки ответа могут отличаться в зависимости от реализации):
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+Content-Disposition: attachment; filename="standard_report.xlsx"
+```
+
+---
+
 ## Аутентификация
 
 Большинство эндпоинтов требуют аутентификации через Bearer Token. Токен должен передаваться в заголовке `Authorization`:

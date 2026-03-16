@@ -9,6 +9,7 @@ export {
 export { channelsList, channelAccounts, channelPlaces } from './channels';
 export { userInfo } from './user';
 export { reviewsByChannel } from './reviews';
+export { reportStandardXlsx } from './reports';
 
 export type {
   TokenRequest,

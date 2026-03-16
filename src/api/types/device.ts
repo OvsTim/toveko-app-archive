@@ -6,6 +6,11 @@ export const deviceSaveBodySchema = z.object({
 });
 export type DeviceSaveBody = z.infer<typeof deviceSaveBodySchema>;
 
+export const deviceSaveResponseSchema = z.object({
+  deviceID: z.number(),
+});
+export type DeviceSaveResponse = z.infer<typeof deviceSaveResponseSchema>;
+
 export const deviceResponseSchema = z.object({
   id: z.number(),
   accountID: z.number(),

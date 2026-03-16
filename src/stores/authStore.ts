@@ -9,12 +9,14 @@ const PERSIST_PROPERTIES: (
   | 'firebaseToken'
   | 'refreshKey'
   | 'accountId'
+  | 'deviceId'
 )[] = [
   'isAuthenticated',
   'accessToken',
   'firebaseToken',
   'refreshKey',
   'accountId',
+  'deviceId',
 ];
 
 export class AuthStore {
@@ -23,6 +25,7 @@ export class AuthStore {
   firebaseToken: string | null = null;
   refreshKey: string | null = null;
   accountId: number | null = null;
+  deviceId: number | null = null;
 
   /** Await before reading; used for auth gate. */
   readonly hydrationPromise: Promise<void>;
@@ -74,11 +77,16 @@ export class AuthStore {
     this.accountId = value;
   }
 
+  setDeviceId(value: number | null): void {
+    this.deviceId = value;
+  }
+
   logout(): void {
     this.isAuthenticated = false;
     this.accessToken = null;
     this.refreshKey = null;
     this.accountId = null;
+    this.deviceId = null;
   }
 }
 
