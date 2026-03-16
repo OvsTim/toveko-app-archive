@@ -4,6 +4,7 @@ import {
   FlatList,
   Animated,
   ActivityIndicator,
+  Modal,
   RefreshControl,
   Text,
 } from 'react-native';
@@ -36,6 +37,7 @@ export function ChannelsScreen() {
   const c = useChannelsController();
   const scrollYRef = useRef(0);
   const headerProgress = useRef(new Animated.Value(1)).current;
+  const headerHeightProgress = useRef(new Animated.Value(1)).current;
   const headerTargetRef = useRef(1);
   const [, handleSearchScrollY] = useDelayedScrollExpandCollapse({
     expandThreshold: SEARCH_EXPAND_THRESHOLD_PX,
@@ -47,7 +49,7 @@ export function ChannelsScreen() {
     (item: DisplayChannelItem) => {
       c.openChannel(item.id);
       if (item.variant === 'reporting') {
-        navigation.navigate('ChannelInfo', { channelId: item.id });
+        c.openReportingChannel();
       } else {
         navigation.navigate('ChannelDetail', {
           channelId: item.id,
@@ -79,18 +81,26 @@ export function ChannelsScreen() {
       scrollYRef.current = y;
       handleSearchScrollY(y);
 
-      const atTop = y < HEADER_AT_TOP_THRESHOLD_PX;
+      // Use raw for at-top so scroll-to-top always re-expands the header (clamped y can stay > 0 on fast backward scroll).
+      const atTop = raw < HEADER_AT_TOP_THRESHOLD_PX;
       const t = atTop ? 1 : 0;
       if (t !== headerTargetRef.current) {
         headerTargetRef.current = t;
-        Animated.timing(headerProgress, {
-          toValue: t,
-          duration: HEADER_TRANSITION_DURATION_MS,
-          useNativeDriver: true,
-        }).start();
+        Animated.parallel([
+          Animated.timing(headerProgress, {
+            toValue: t,
+            duration: HEADER_TRANSITION_DURATION_MS,
+            useNativeDriver: true,
+          }),
+          Animated.timing(headerHeightProgress, {
+            toValue: t,
+            duration: HEADER_TRANSITION_DURATION_MS,
+            useNativeDriver: false,
+          }),
+        ]).start();
       }
     },
-    [headerProgress, handleSearchScrollY],
+    [headerProgress, headerHeightProgress, handleSearchScrollY],
   );
 
   useEffect(() => {
@@ -102,11 +112,14 @@ export function ChannelsScreen() {
           onCancel={c.clearSearch}
           onProfilePress={handleProfilePress}
           headerProgress={headerProgress}
+          headerHeightProgress={headerHeightProgress}
         />
       ),
     });
   }, [
     navigation,
+    headerProgress,
+    headerHeightProgress,
     c.searchQuery,
     c.setSearchQuery,
     c.clearSearch,
@@ -137,6 +150,11 @@ export function ChannelsScreen() {
 
   return (
     <View style={styles.container}>
+      <Modal visible={c.reportLoading} transparent animationType="fade">
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator size="large" />
+        </View>
+      </Modal>
       {showEmptyFilterState ? (
         <View style={styles.emptyState}>
           <AppText variant="title" style={styles.emptyText}>

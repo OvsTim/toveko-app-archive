@@ -35,4 +35,10 @@ export const styles = StyleSheet.create({
   retryLink: {
     color: '#007AFF',
   },
+  loadingOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.3)',
+  },
 });

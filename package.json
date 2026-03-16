@@ -16,8 +16,10 @@
     "test": "jest"
   },
   "dependencies": {
+    "@dr.pogodin/react-native-fs": "^2.37.0",
     "@nfsmonstr/react-native-splash-screen": "^4.1.1",
     "@react-native-async-storage/async-storage": "^2.1.2",
+    "@react-native-documents/viewer": "^4.0.0",
     "@react-native-firebase/analytics": "^23.8.6",
     "@react-native-firebase/app": "^23.8.6",
     "@react-native-firebase/crashlytics": "^23.8.6",
@@ -39,13 +41,13 @@
     "react-native": "0.83.2",
     "react-native-edge-to-edge": "^1.7.0",
     "react-native-gesture-handler": "^2.30.0",
-    "react-native-reanimated": "^4.2.2",
-    "react-native-worklets": "^0.7.0",
     "react-native-pager-view": "^8.0.0",
+    "react-native-reanimated": "^4.2.2",
     "react-native-safe-area-context": "^5.5.2",
     "react-native-screens": "^4.23.0",
     "react-native-splash-view": "^0.0.20",
     "react-native-tab-view": "^4.2.2",
+    "react-native-worklets": "^0.7.0",
     "stacktrace-gps": "^3.0.4",
     "zod": "^3.23.0"
   },

@@ -26,8 +26,10 @@ export interface ChannelsHeaderProps {
   setSearchQuery: (value: string) => void;
   onCancel: () => void;
   onProfilePress: () => void;
-  /** 0 = collapsed, 1 = expanded. Driven by Animated.timing from ChannelsScreen (scroll > 0 → collapse, scroll at 0 → expand). */
+  /** 0 = collapsed, 1 = expanded. Driven by Animated.timing from ChannelsScreen (scroll > 0 → collapse, scroll at 0 → expand). Native driver; used for opacity and translateY. */
   headerProgress: Animated.Value;
+  /** Same 0/1 as headerProgress but driven on JS thread; used for slot height (native driver does not support height). */
+  headerHeightProgress: Animated.Value;
   /** @deprecated No longer used; row is tappable when visible (height > 0). Kept optional for backward compatibility. */
   searchRowExpanded?: boolean;
 }
@@ -35,7 +37,7 @@ export interface ChannelsHeaderProps {
 const SEARCH_ROW_HEIGHT = 36;
 const ROW_GAP = 8;
 const TITLE_ROW_HEIGHT = 40;
-/** Fixed height for the search row slot so header layout height does not change when collapsing (avoids scroll feedback loop on Android). */
+/** Max height for the search row slot (search row + gap). Animated from 0 to this via headerHeightProgress so header background shrinks when collapsed. */
 const SEARCH_ROW_SLOT_HEIGHT = SEARCH_ROW_HEIGHT + ROW_GAP;
 
 export function ChannelsHeader({
@@ -44,6 +46,7 @@ export function ChannelsHeader({
   onCancel,
   onProfilePress,
   headerProgress,
+  headerHeightProgress,
   searchRowExpanded: _searchRowExpanded,
 }: ChannelsHeaderProps) {
   const insets = useSafeAreaInsets();
@@ -194,6 +197,11 @@ export function ChannelsHeader({
     outputRange: [(0 - 1) * SEARCH_ROW_SLOT_HEIGHT, 0],
     extrapolate: 'clamp',
   });
+  const searchSlotHeight = headerHeightProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, SEARCH_ROW_SLOT_HEIGHT],
+    extrapolate: 'clamp',
+  });
 
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing['3x'] }]}>
@@ -221,7 +229,7 @@ export function ChannelsHeader({
         </Pressable>
       </Animated.View>
       {!isSearchMode ? (
-        <View style={{ height: SEARCH_ROW_SLOT_HEIGHT, overflow: 'hidden' }}>
+        <Animated.View style={{ height: searchSlotHeight, overflow: 'hidden' }}>
           <Animated.View
             style={[
               styles.searchAnimatedWrap,
@@ -250,7 +258,7 @@ export function ChannelsHeader({
               </View>
             </Pressable>
           </Animated.View>
-        </View>
+        </Animated.View>
       ) : (
         <View style={styles.searchCancelRow}>
           <Animated.View

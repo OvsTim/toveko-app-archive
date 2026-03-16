@@ -1,10 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
+import { CachesDirectoryPath, writeFile } from '@dr.pogodin/react-native-fs';
+import { viewDocument } from '@react-native-documents/viewer';
 import { useChannelsList } from '@query';
 import { useFcmContext } from '@contexts/FcmContext';
+import { reportStandardXlsx } from '@api/reports';
 import type { ChannelItem } from '@api/types/channel';
 import { formatChannelTime } from '../../utils/formatChannelTime';
 import { filterChannels } from './channelList';
+
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
 
 /** Type 1 & 3 = circle; type 2 = borderRadius 18. */
 function avatarBorderRadiusForChannelType(channelType: number): number | undefined {
@@ -55,12 +67,15 @@ export interface ChannelsController {
   refetchChannels: () => void;
   openProfile: () => void;
   openChannel: (id: string) => void;
+  reportLoading: boolean;
+  openReportingChannel: () => void;
 }
 
 export function useChannelsController(): ChannelsController {
   const { data, isLoading, error, refetch } = useChannelsList();
   const { requestPermission, permissionStatus } = useFcmContext();
   const [searchQuery, setSearchQueryState] = useState('');
+  const [reportLoading, setReportLoading] = useState(false);
 
   useEffect(() => {
     if (permissionStatus === 'not-determined') {
@@ -99,6 +114,23 @@ export function useChannelsController(): ChannelsController {
   const openProfile = useCallback(() => {}, []);
   const openChannel = useCallback((_id: string) => {}, []);
 
+  const openReportingChannel = useCallback(async () => {
+    if (reportLoading) return;
+    setReportLoading(true);
+    try {
+      const buffer = await reportStandardXlsx();
+      const base64 = arrayBufferToBase64(buffer);
+      const path = `${CachesDirectoryPath}/standard_report_${Date.now()}.xlsx`;
+      await writeFile(path, base64, 'base64');
+      const uri = (path.startsWith('/') ? 'file://' : 'file:///') + path;
+      await viewDocument({ uri, mimeType: XLSX_MIME });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setReportLoading(false);
+    }
+  }, [reportLoading]);
+
   return {
     channels,
     displayChannels,
@@ -110,5 +142,7 @@ export function useChannelsController(): ChannelsController {
     refetchChannels,
     openProfile,
     openChannel,
+    reportLoading,
+    openReportingChannel,
   };
 }
