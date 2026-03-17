@@ -14,7 +14,12 @@ import { observer } from 'mobx-react-lite';
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import { getCrashlytics, recordError } from '@react-native-firebase/crashlytics';
 import { authStore } from '@stores';
-import { RootStack, navigationRef } from '@navigation';
+import {
+  RootStack,
+  navigationRef,
+  tryNavigatePendingChannel,
+  navigateToChannelFromNotification,
+} from '@navigation';
 import { QueryProvider } from '@query';
 import { hideSplash } from 'react-native-splash-view';
 import { Text } from '@components/Text';
@@ -110,11 +115,25 @@ const AppNavigator = observer(function AppNavigator() {
   );
 });
 
+function parseChannelIdFromNotification(message: {
+  data?: Record<string, string | undefined>;
+}): string | null {
+  const raw = message.data?.channel_id;
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
 const FcmEffects = observer(function FcmEffects() {
   const { token, setForegroundHandler, setNotificationOpenedHandler } = useFcmContext();
 
   useEffect(() => {
-    setNotificationOpenedHandler(() => {});
+    setNotificationOpenedHandler((message) => {
+      const channelId = parseChannelIdFromNotification(message);
+      if (channelId == null) return;
+      if (!authStore.isAuthenticated) return;
+      navigateToChannelFromNotification(channelId);
+    });
     setForegroundHandler(() => {});
   }, [setNotificationOpenedHandler, setForegroundHandler]);
 
@@ -165,7 +184,7 @@ function App() {
             <FcmEffects />
             <SafeAreaProvider>
               <QueryProvider>
-                <NavigationContainer ref={navigationRef}>
+                <NavigationContainer ref={navigationRef} onReady={tryNavigatePendingChannel}>
                   <AppNavigator />
                 </NavigationContainer>
               </QueryProvider>
