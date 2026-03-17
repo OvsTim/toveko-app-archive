@@ -67,15 +67,19 @@ export interface ChannelsController {
   refetchChannels: () => void;
   openProfile: () => void;
   openChannel: (id: string) => void;
-  reportLoading: boolean;
-  openReportingChannel: () => void;
+  /** Channel id for which report is loading, or null. Only that card shows the spinner. */
+  loadingChannelId: string | null;
+  openReportingChannel: (channelId: string) => void;
+  noViewerAppModalVisible: boolean;
+  hideNoViewerAppModal: () => void;
 }
 
 export function useChannelsController(): ChannelsController {
   const { data, isLoading, error, refetch } = useChannelsList();
   const { requestPermission, permissionStatus } = useFcmContext();
   const [searchQuery, setSearchQueryState] = useState('');
-  const [reportLoading, setReportLoading] = useState(false);
+  const [loadingChannelId, setLoadingChannelId] = useState<string | null>(null);
+  const [noViewerAppModalVisible, setNoViewerAppModalVisible] = useState(false);
 
   useEffect(() => {
     if (permissionStatus === 'not-determined') {
@@ -114,9 +118,11 @@ export function useChannelsController(): ChannelsController {
   const openProfile = useCallback(() => {}, []);
   const openChannel = useCallback((_id: string) => {}, []);
 
-  const openReportingChannel = useCallback(async () => {
-    if (reportLoading) return;
-    setReportLoading(true);
+  const hideNoViewerAppModal = useCallback(() => setNoViewerAppModalVisible(false), []);
+
+  const openReportingChannel = useCallback(async (channelId: string) => {
+    if (loadingChannelId != null) return;
+    setLoadingChannelId(channelId);
     try {
       const buffer = await reportStandardXlsx();
       const base64 = arrayBufferToBase64(buffer);
@@ -126,10 +132,11 @@ export function useChannelsController(): ChannelsController {
       await viewDocument({ uri, mimeType: XLSX_MIME });
     } catch (e) {
       console.error(e);
+      setNoViewerAppModalVisible(true);
     } finally {
-      setReportLoading(false);
+      setLoadingChannelId(null);
     }
-  }, [reportLoading]);
+  }, [loadingChannelId]);
 
   return {
     channels,
@@ -142,7 +149,9 @@ export function useChannelsController(): ChannelsController {
     refetchChannels,
     openProfile,
     openChannel,
-    reportLoading,
+    loadingChannelId,
     openReportingChannel,
+    noViewerAppModalVisible,
+    hideNoViewerAppModal,
   };
 }

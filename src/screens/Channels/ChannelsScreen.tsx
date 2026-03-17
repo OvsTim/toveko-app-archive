@@ -5,6 +5,7 @@ import {
   Animated,
   ActivityIndicator,
   Modal,
+  Pressable,
   RefreshControl,
   Text,
 } from 'react-native';
@@ -12,11 +13,15 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@navigation/types';
 import { Text as AppText } from '@components/Text';
+import { Button } from '@components/Button';
 import { ChannelCard } from '@components/ChannelCard';
 import { ChannelsHeader } from './ChannelsHeader';
 import { useChannelsController, type DisplayChannelItem } from './useChannelsController';
 import { useDelayedScrollExpandCollapse } from '@hooks/useDelayedScrollExpandCollapse';
 import { styles } from './ChannelsScreen.styles';
+
+const NO_VIEWER_APP_MESSAGE =
+  'На вашем устройстве отсутствует приложение для открытия данного файла';
 
 /** Scroll distance (px) over which the header collapses from fully expanded to fully collapsed (animation). */
 const HEADER_COLLAPSE_RANGE_PX = 36;
@@ -49,7 +54,7 @@ export function ChannelsScreen() {
     (item: DisplayChannelItem) => {
       c.openChannel(item.id);
       if (item.variant === 'reporting') {
-        c.openReportingChannel();
+        c.openReportingChannel(item.id);
       } else {
         navigation.navigate('ChannelDetail', {
           channelId: item.id,
@@ -150,10 +155,30 @@ export function ChannelsScreen() {
 
   return (
     <View style={styles.container}>
-      <Modal visible={c.reportLoading} transparent animationType="fade">
-        <View style={styles.loadingOverlay}>
-          <ActivityIndicator size="large" />
-        </View>
+      <Modal
+        visible={c.noViewerAppModalVisible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        navigationBarTranslucent
+        onRequestClose={c.hideNoViewerAppModal}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={c.hideNoViewerAppModal}>
+          <Pressable
+            style={styles.modalCard}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <AppText variant="body" style={styles.modalBody}>
+              {NO_VIEWER_APP_MESSAGE}
+            </AppText>
+            <Button
+              title="ОК"
+              variant="primary"
+              onPress={c.hideNoViewerAppModal}
+              containerStyle={styles.modalButton}
+            />
+          </Pressable>
+        </Pressable>
       </Modal>
       {showEmptyFilterState ? (
         <View style={styles.emptyState}>
@@ -179,6 +204,7 @@ export function ChannelsScreen() {
               unreadCount={item.unreadCount}
               onPress={() => handleOpenChannel(item)}
               onAvatarPress={() => handleChannelInfoPress(item.id)}
+              avatarLoading={item.id === c.loadingChannelId}
             />
           )}
         />

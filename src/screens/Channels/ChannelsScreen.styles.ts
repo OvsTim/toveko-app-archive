@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, spacing } from '../../types/theme';
+import { colors, spacing, radius, typography } from '../../types/theme';
 
 export const styles = StyleSheet.create({
   container: {
@@ -35,10 +35,25 @@ export const styles = StyleSheet.create({
   retryLink: {
     color: '#007AFF',
   },
-  loadingOverlay: {
+  modalBackdrop: {
     flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.3)',
+    padding: spacing['4x'],
+  },
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.xl,
+    padding: spacing['5x'],
+  },
+  modalBody: {
+    fontSize: typography.fontSize.md,
+    lineHeight: typography.lineHeight.md,
+    color: colors.text.secondary,
+    marginBottom: spacing['4x'],
+  },
+  modalButton: {
+    alignSelf: 'flex-end',
   },
 });

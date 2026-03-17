@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { Text } from '@components/Text';
 import { Avatar } from '@components/Avatar';
 import { colors, neutral } from '../../types/theme';
@@ -14,6 +14,8 @@ export interface ChannelCardProps {
   onPress?: () => void;
   /** When set, pressing the avatar opens channel info (and does not trigger onPress). */
   onAvatarPress?: () => void;
+  /** When true, show activity indicator in avatar slot (keeps layout stable). */
+  avatarLoading?: boolean;
 }
 
 export function ChannelCard({
@@ -23,28 +25,31 @@ export function ChannelCard({
   unreadCount,
   onPress,
   onAvatarPress,
+  avatarLoading = false,
 }: ChannelCardProps) {
   const letters = getAvatarLetters(channelName);
+
+  const avatarSlot =
+    avatarLoading ? (
+      <ActivityIndicator size="small" />
+    ) : (
+      <Avatar
+        letters={letters}
+        variant={variant}
+        size={AVATAR_SIZE}
+        borderRadius={avatarBorderRadius}
+      />
+    );
 
   return (
     <Pressable style={styles.card} onPress={onPress}>
       {onAvatarPress ? (
         <Pressable style={styles.avatarWrap} onPress={onAvatarPress}>
-          <Avatar
-            letters={letters}
-            variant={variant}
-            size={AVATAR_SIZE}
-            borderRadius={avatarBorderRadius}
-          />
+          {avatarSlot}
         </Pressable>
       ) : (
         <View style={styles.avatarWrap}>
-          <Avatar
-            letters={letters}
-            variant={variant}
-            size={AVATAR_SIZE}
-            borderRadius={avatarBorderRadius}
-          />
+          {avatarSlot}
         </View>
       )}
       <View style={styles.messageBlock}>
@@ -81,9 +86,12 @@ const styles = StyleSheet.create({
     minHeight: CARD_ROW_MIN_HEIGHT,
   },
   avatarWrap: {
+    width: AVATAR_SIZE,
+    minHeight: AVATAR_SIZE + MESSAGE_BLOCK_PADDING_V * 2,
     paddingVertical: MESSAGE_BLOCK_PADDING_V,
     marginRight: 6,
-    justifyContent: 'flex-start',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   messageBlock: {
     flex: 1,
