@@ -8,7 +8,7 @@ export const reviewItemSchema = z.object({
   providerName: z.string(),
   locationName: z.string(),
   locationAddress: z.string(),
-  userName: z.string().nullable(),
+  userName: z.string().nullable().optional(),
   userUrl: z.string(),
   reviewBody: z.string(),
   reviewUrl: z.string(),
