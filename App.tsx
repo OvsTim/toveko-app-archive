@@ -18,9 +18,11 @@ import {
   RootStack,
   navigationRef,
   tryNavigatePendingChannel,
+  routePushChannelId,
   navigateToChannelFromNotification,
+  navigateToReportsChannelFromNotification,
 } from '@navigation';
-import { QueryProvider } from '@query';
+import { QueryProvider, queryClient } from '@query';
 import { hideSplash } from 'react-native-splash-view';
 import { Text } from '@components/Text';
 import { Button } from '@components/Button';
@@ -129,10 +131,16 @@ const FcmEffects = observer(function FcmEffects() {
 
   useEffect(() => {
     setNotificationOpenedHandler((message) => {
+      console.log('Push notification opened', message);
       const channelId = parseChannelIdFromNotification(message);
       if (channelId == null) return;
       if (!authStore.isAuthenticated) return;
-      navigateToChannelFromNotification(channelId);
+      routePushChannelId(
+        channelId,
+        queryClient,
+        navigateToChannelFromNotification,
+        navigateToReportsChannelFromNotification,
+      ).catch(() => {});
     });
     setForegroundHandler(() => {});
   }, [setNotificationOpenedHandler, setForegroundHandler]);
@@ -150,7 +158,7 @@ const FcmEffects = observer(function FcmEffects() {
         })
         .catch(() => {});
     }
-  }, [authStore.isAuthenticated, authStore.deviceId, token]);
+  }, [token]);
 
   return null;
 });

@@ -1,5 +1,7 @@
 import { createNavigationContainerRef, CommonActions } from '@react-navigation/native';
 import { authStore } from '@stores';
+import { queryClient } from '@query';
+import { routePushChannelId } from './routePushChannel';
 
 export const navigationRef = createNavigationContainerRef();
 
@@ -32,6 +34,17 @@ export function navigateToChannelFromNotification(channelId: string): void {
   }
 }
 
+export function navigateToReportsChannelFromNotification(channelId: string): void {
+  if (!authStore.isAuthenticated) return;
+  if (navigationRef.isReady()) {
+    navigationRef.dispatch(
+      CommonActions.navigate({ name: 'ReportsChannelDetail', params: { channelId } }),
+    );
+  } else {
+    pendingChannelIdFromNotification = channelId;
+  }
+}
+
 export function tryNavigatePendingChannel(): void {
   if (!authStore.isAuthenticated || pendingChannelIdFromNotification == null) {
     pendingChannelIdFromNotification = null;
@@ -40,7 +53,10 @@ export function tryNavigatePendingChannel(): void {
   if (!navigationRef.isReady()) return;
   const id = pendingChannelIdFromNotification;
   pendingChannelIdFromNotification = null;
-  navigationRef.dispatch(
-    CommonActions.navigate({ name: 'ChannelDetail', params: { channelId: id } }),
-  );
+  routePushChannelId(
+    id,
+    queryClient,
+    navigateToChannelFromNotification,
+    navigateToReportsChannelFromNotification,
+  ).catch(() => {});
 }

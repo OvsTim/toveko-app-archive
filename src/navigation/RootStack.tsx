@@ -8,6 +8,7 @@ import { ProfileScreen, ProfileHeader } from '@screens/Profile';
 import { DeleteAccountScreen, DeleteAccountHeader } from '@screens/DeleteAccount';
 import { ChannelDetailScreen } from '@screens/ChannelDetail';
 import { ChannelInfoScreen } from '@screens/ChannelInfo';
+import { ReportsChannelDetailScreen } from '@screens/ReportsChannelDetail';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -88,6 +89,15 @@ export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
           contentStyle: { backgroundColor: '#F5F5F5' },
         }}
         initialParams={{}}
+      />
+      <Stack.Screen
+        name="ReportsChannelDetail"
+        component={ReportsChannelDetailScreen}
+        options={{
+          headerShown: false,
+          headerStyle: { backgroundColor: '#F5F5F5' },
+          contentStyle: { backgroundColor: '#F5F5F5' },
+        }}
       />
     </Stack.Navigator>
   );

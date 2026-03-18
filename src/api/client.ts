@@ -61,6 +61,7 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
     const refreshKey = authStore.refreshKey;
+    console.log('[auth][refresh] refreshKey:', refreshKey);
     if (!refreshKey) {
       return Promise.reject(error);
     }
@@ -81,6 +82,7 @@ apiClient.interceptors.response.use(
       authStore.setAccessToken(token.accessKey);
       authStore.setRefreshKey(token.refreshKey);
       authStore.setAccountId(token.id);
+      // Do not invalidate React Query cache on refresh; see openspec/changes/no-invalidate-data-on-refresh.
       originalConfig.headers = originalConfig.headers ?? {};
       originalConfig.headers.Authorization = `Bearer ${token.accessKey}`;
       if (authStore.accountId != null) {

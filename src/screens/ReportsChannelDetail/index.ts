@@ -1,0 +1,2 @@
+export { ReportsChannelDetailScreen } from './ReportsChannelDetailScreen';
+

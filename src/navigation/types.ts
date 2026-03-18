@@ -6,4 +6,5 @@ export type RootStackParamList = {
   DeleteAccount: undefined;
   ChannelDetail: { channelId: string; avatarBorderRadius?: number };
   ChannelInfo: { channelId?: string };
+  ReportsChannelDetail: { channelId: string; avatarBorderRadius?: number };
 };
