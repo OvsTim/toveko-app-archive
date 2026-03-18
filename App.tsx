@@ -131,7 +131,6 @@ const FcmEffects = observer(function FcmEffects() {
 
   useEffect(() => {
     setNotificationOpenedHandler((message) => {
-      console.log('Push notification opened', message);
       const channelId = parseChannelIdFromNotification(message);
       if (channelId == null) return;
       if (!authStore.isAuthenticated) return;

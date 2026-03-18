@@ -44,6 +44,12 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   }
   const token = authStore.accessToken;
   const accountId = authStore.accountId;
+  console.warn('[api][request] auth', {
+    url: config.url,
+    bearer: token,
+    refreshKey: authStore.refreshKey,
+    accountId,
+  });
   if (config.headers.Authorization == null && token != null) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -66,11 +72,16 @@ apiClient.interceptors.response.use(
     }
     const refreshKey = authStore.refreshKey;
     if (!refreshKey) {
+      console.warn('[auth][refresh] no refreshKey in store; skip refresh');
       return Promise.reject(error);
     }
     try {
       const oldAccessToken = authStore.accessToken;
       const accountId = authStore.accountId;
+      const requestAuthHeader = (originalConfig?.headers as { Authorization?: unknown } | undefined)
+        ?.Authorization;
+      console.warn('[auth][refresh] refreshKey:', refreshKey, 'exists?', Boolean(refreshKey));
+      console.warn('[auth][refresh] bearer:', oldAccessToken, 'requestAuth:', requestAuthHeader);
 
       if (!refreshInFlight) {
         refreshInFlight = (async () => {

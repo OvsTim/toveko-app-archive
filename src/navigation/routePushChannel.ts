@@ -28,7 +28,7 @@ function routeFromChannels(
 
 /**
  * Resolve push channel id against channels cache; refetch if missing, then route by channelType.
- * Review (1 or 2) → navigate; reporting (3) → log; id not in list after refetch → no-op.
+ * Review (1 or 2) → navigate; reporting (3) → navigate; id not in list after refetch → no-op.
  */
 export async function routePushChannelId(
   channelId: string,
