@@ -11,7 +11,7 @@ export interface ApiRequestConfig {
 
 function isAuthEndpoint(url: string): boolean {
   const path = url.replace(BASE_URL, '') || url;
-  return path.includes('/token') || path.includes('/login') || path.includes('/refresh');
+  return path.includes('/token') || path.includes('/login');
 }
 
 function is500ParseFailedAuthBody(error: { response?: { status?: number; data?: unknown } }): boolean {
@@ -44,7 +44,7 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   }
   const token = authStore.accessToken;
   const accountId = authStore.accountId;
-  if (token != null) {
+  if (config.headers.Authorization == null && token != null) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   if (accountId != null) {
@@ -52,6 +52,10 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   }
   return config;
 });
+
+let refreshInFlight:
+  | Promise<import('./types/auth').RefreshResponse['token']>
+  | null = null;
 
 apiClient.interceptors.response.use(
   (response) => response,
@@ -61,27 +65,41 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
     const refreshKey = authStore.refreshKey;
-    console.log('[auth][refresh] refreshKey:', refreshKey);
     if (!refreshKey) {
       return Promise.reject(error);
     }
     try {
-      const refreshConfig = {
-        skipAuth: true,
-        _isRefreshRequest: true,
-        ...(authStore.accountId != null && {
-          headers: { 'X-Account-Id': String(authStore.accountId) },
-        }),
-      } as import('axios').AxiosRequestConfig & ApiRequestConfig;
-      const { data } = await apiClient.post<unknown>('/refresh', { refreshKey }, refreshConfig);
-      const parsed = refreshResponseSchema.safeParse(data);
-      if (!parsed.success) {
-        return Promise.reject(error);
+      const oldAccessToken = authStore.accessToken;
+      const accountId = authStore.accountId;
+
+      if (!refreshInFlight) {
+        refreshInFlight = (async () => {
+          const refreshConfig = {
+            _isRefreshRequest: true,
+            headers: {
+              ...(accountId != null ? { 'X-Account-Id': String(accountId) } : {}),
+              ...(oldAccessToken ? { Authorization: `Bearer ${oldAccessToken}` } : {}),
+            },
+          } as import('axios').AxiosRequestConfig & ApiRequestConfig;
+
+          const { data } = await apiClient.post<unknown>('/refresh', { refreshKey }, refreshConfig);
+          const parsed = refreshResponseSchema.safeParse(data);
+          if (!parsed.success) {
+            throw error;
+          }
+
+          const { token } = parsed.data;
+          authStore.setAccessToken(token.accessKey);
+          authStore.setRefreshKey(token.refreshKey);
+          authStore.setAccountId(token.id);
+          return token;
+        })().finally(() => {
+          refreshInFlight = null;
+        });
       }
-      const { token } = parsed.data;
-      authStore.setAccessToken(token.accessKey);
-      authStore.setRefreshKey(token.refreshKey);
-      authStore.setAccountId(token.id);
+
+      const token = await refreshInFlight;
+
       // Do not invalidate React Query cache on refresh; see openspec/changes/no-invalidate-data-on-refresh.
       originalConfig.headers = originalConfig.headers ?? {};
       originalConfig.headers.Authorization = `Bearer ${token.accessKey}`;
