@@ -12,6 +12,7 @@ export interface ChannelDetailController {
   channel: ChannelItem | null;
   reviews: ReviewItem[];
   reviewsLoading: boolean;
+  reviewsRefetching: boolean;
   reviewsError: Error | null;
   refetch: () => void;
   participantsCount: number;
@@ -37,7 +38,7 @@ export function useChannelDetailController(
   const channelIdNum = Number(channelId);
   const { data: channels } = useChannelsList();
   const { data: accountsData, refetch: refetchAccounts } = useChannelAccounts(channelIdNum);
-  const { data: reviewsData, isLoading: reviewsLoading, error: reviewsError, refetch } = useReviewsByChannel(channelIdNum);
+  const { data: reviewsData, isLoading: reviewsLoading, isFetching: reviewsRefetching, error: reviewsError, refetch } = useReviewsByChannel(channelIdNum);
 
   useFocusEffect(
     useCallback(() => {
@@ -73,6 +74,7 @@ export function useChannelDetailController(
     channel,
     reviews,
     reviewsLoading,
+    reviewsRefetching,
     reviewsError: reviewsError ?? null,
     refetch,
     participantsCount,

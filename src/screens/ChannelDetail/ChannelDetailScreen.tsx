@@ -1,5 +1,5 @@
 import React, { useEffect, useCallback, useMemo, useState, useRef } from 'react';
-import { View, SectionList, ActivityIndicator } from 'react-native';
+import { View, SectionList, ActivityIndicator, RefreshControl } from 'react-native';
 import { BlurView } from '@sbaiahmed1/react-native-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -13,9 +13,12 @@ import { ChannelDetailEmptyState } from './ChannelDetailEmptyState';
 import { ReviewRow } from '@components/ReviewRow';
 import { styles } from './ChannelDetailScreen.styles';
 
+function getReviewTimeMs(review: ReviewItem): number {
+  return review.time_created_raw != null ? review.time_created_raw * 1000 : new Date(review.createdAt).getTime();
+}
+
 function getReviewDateKey(review: ReviewItem): string {
-  const ms = review.time_created_raw != null ? review.time_created_raw * 1000 : new Date(review.createdAt).getTime();
-  const d = new Date(ms);
+  const d = new Date(getReviewTimeMs(review));
   const y = d.getUTCFullYear();
   const m = String(d.getUTCMonth() + 1).padStart(2, '0');
   const day = String(d.getUTCDate()).padStart(2, '0');
@@ -81,10 +84,11 @@ export function ChannelDetailScreen({ route }: Props) {
       byDate.get(key)!.push(r);
     }
     const sortedKeys = [...byDate.keys()].sort();
-    return sortedKeys.map((key) => ({
-      title: formatDateLabel(key),
-      data: byDate.get(key)!,
-    }));
+    return sortedKeys.map((key) => {
+      const items = byDate.get(key)!;
+      const sorted = [...items].sort((a, b) => getReviewTimeMs(b) - getReviewTimeMs(a));
+      return { title: formatDateLabel(key), data: sorted };
+    });
   }, [c.reviews]);
 
   const sectionsNewestFirst = useMemo(() => [...sections].reverse(), [sections]);
@@ -163,6 +167,9 @@ export function ChannelDetailScreen({ route }: Props) {
           { paddingTop: 16 + insets.bottom, paddingBottom: 48 },
         ]}
         inverted
+        refreshControl={
+          <RefreshControl refreshing={c.reviewsRefetching} onRefresh={c.refetch} />
+        }
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
         renderSectionHeader={() => <View style={styles.sectionHeaderSpacer} />}
