@@ -7,15 +7,22 @@ export type ScrollExpandCollapseOptions = {
   expandThreshold: number;
   collapseThreshold: number;
   commitDelayMs?: number;
+  debugLabel?: string;
 };
 
 export function useDelayedScrollExpandCollapse(
   options: ScrollExpandCollapseOptions,
 ): [boolean, (scrollY: number) => void] {
-  const { expandThreshold, collapseThreshold, commitDelayMs = DEFAULT_COMMIT_DELAY_MS } = options;
+  const {
+    expandThreshold,
+    collapseThreshold,
+    commitDelayMs = DEFAULT_COMMIT_DELAY_MS,
+    debugLabel,
+  } = options;
   const [expanded, setExpanded] = useState(true);
   const currentRef = useRef(true);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingTargetRef = useRef<boolean | null>(null);
 
   const handleScrollY = useCallback(
     (scrollY: number) => {
@@ -27,19 +34,38 @@ export function useDelayedScrollExpandCollapse(
         if (timerRef.current != null) {
           clearTimeout(timerRef.current);
           timerRef.current = null;
+          pendingTargetRef.current = null;
+          if (__DEV__ && debugLabel) {
+            console.log(`[${debugLabel}] transition cancelled at y=${scrollY.toFixed(1)}`);
+          }
         }
         return;
       }
+
+      if (pendingTargetRef.current === next) {
+        return;
+      }
+
       if (timerRef.current != null) {
         clearTimeout(timerRef.current);
       }
+      pendingTargetRef.current = next;
+      if (__DEV__ && debugLabel) {
+        const target = next ? 'expanded' : 'collapsed';
+        console.log(`[${debugLabel}] transition scheduled -> ${target} at y=${scrollY.toFixed(1)}`);
+      }
       timerRef.current = setTimeout(() => {
         timerRef.current = null;
+        pendingTargetRef.current = null;
         currentRef.current = next;
         setExpanded(next);
+        if (__DEV__ && debugLabel) {
+          const target = next ? 'expanded' : 'collapsed';
+          console.log(`[${debugLabel}] transition committed -> ${target}`);
+        }
       }, commitDelayMs);
     },
-    [expandThreshold, collapseThreshold, commitDelayMs],
+    [expandThreshold, collapseThreshold, commitDelayMs, debugLabel],
   );
 
   useEffect(() => {
@@ -47,6 +73,7 @@ export function useDelayedScrollExpandCollapse(
       if (timerRef.current != null) {
         clearTimeout(timerRef.current);
       }
+      pendingTargetRef.current = null;
     };
   }, []);
 

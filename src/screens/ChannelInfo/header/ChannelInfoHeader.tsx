@@ -76,6 +76,7 @@ export function ChannelInfoHeader({
     expandThreshold: EXPAND_THRESHOLD_PX,
     collapseThreshold: COLLAPSE_THRESHOLD_PX,
     commitDelayMs: COMMIT_DELAY_MS,
+    debugLabel: 'ChannelInfoHeader',
   });
   useEffect(() => {
     const id = scrollY.addListener(({ value }) => {
