@@ -11,6 +11,8 @@ export const styles = StyleSheet.create({
   },
   listItemWrap: {
     marginBottom: 8,
+    alignSelf: 'stretch',
+    flex: 1,
   },
   loadingCenter: {
     flex: 1,

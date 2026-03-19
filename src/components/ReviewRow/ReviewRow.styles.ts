@@ -2,17 +2,21 @@
 import { StyleSheet } from 'react-native';
 import { colors } from '../../types/theme';
 
-const SHARE_COLUMN_WIDTH = 32; // share touchable: 4 + 24 icon + 4 padding
+const SHARE_COLUMN_WIDTH = 32; // touchable column width (icon 24 + vertical padding)
 
 export const styles = StyleSheet.create({
   wrapper: {
     flexDirection: 'column',
     gap: 4,
+    alignSelf: 'stretch',
+    flex: 1,
   },
   cardRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: 8,
+    gap: 0,
+    alignSelf: 'stretch',
+    flex: 1,
   },
   cardWrap: {
     flex: 1,
@@ -20,8 +24,11 @@ export const styles = StyleSheet.create({
   },
   shareTouchable: {
     width: SHARE_COLUMN_WIDTH,
-    padding: 4,
-    alignItems: 'center',
+    // Keep vertical padding for a comfortable touch target.
+    // Align icon to the right edge so the icon's right edge matches the expected 16px inset.
+    paddingVertical: 4,
+    paddingHorizontal: 0,
+    alignItems: 'flex-end',
     justifyContent: 'center',
   },
   shareIcon: {
@@ -30,7 +37,9 @@ export const styles = StyleSheet.create({
   },
   buttonsRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 0,
+    alignSelf: 'stretch',
+    flex: 1,
   },
   buttonsWrap: {
     flex: 1,
