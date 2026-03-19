@@ -92,6 +92,7 @@ export function useFcm(): UseFcmReturn {
   const [permissionStatus, setPermissionStatus] = useState<FcmPermissionStatus>('not-determined');
   const foregroundHandlerRef = useRef<((message: FirebaseMessagingTypes.RemoteMessage) => void) | null>(null);
   const openedHandlerRef = useRef<((message: FirebaseMessagingTypes.RemoteMessage) => void) | null>(null);
+  const queuedOpenedMessageRef = useRef<FirebaseMessagingTypes.RemoteMessage | null>(null);
 
 
   useEffect(()=>{
@@ -133,6 +134,14 @@ export function useFcm(): UseFcmReturn {
   const setNotificationOpenedHandler = useCallback(
     (cb: ((message: FirebaseMessagingTypes.RemoteMessage) => void) | null) => {
       openedHandlerRef.current = cb;
+
+      // Cold-start can resolve `getInitialNotification` before `FcmEffects` registers the opened handler.
+      // If we queued a message, deliver it immediately once the handler becomes available.
+      if (cb != null && queuedOpenedMessageRef.current != null) {
+        const queued = queuedOpenedMessageRef.current;
+        queuedOpenedMessageRef.current = null;
+        cb(queued);
+      }
     },
     []
   );
@@ -163,12 +172,20 @@ export function useFcm(): UseFcmReturn {
       });
 
       unsubscribeOpened = onNotificationOpenedApp(messaging, (message) => {
-        openedHandlerRef.current?.(message);
+        if (openedHandlerRef.current != null) {
+          openedHandlerRef.current(message);
+        } else {
+          queuedOpenedMessageRef.current = message;
+        }
       });
 
       const initial = await getInitialNotification(messaging);
       if (initial) {
-        openedHandlerRef.current?.(initial);
+        if (openedHandlerRef.current != null) {
+          openedHandlerRef.current(initial);
+        } else {
+          queuedOpenedMessageRef.current = initial;
+        }
       }
     };
 

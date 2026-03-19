@@ -9,6 +9,7 @@ import { getAvatarLetters } from '../../../utils/avatarLetters';
 import { useDelayedScrollExpandCollapse } from '@hooks/useDelayedScrollExpandCollapse';
 import { iconBack } from '@assets/icons';
 import { spacing } from '../../../types/theme';
+import { isChannelInfoTopBoundaryReached } from '../scroll/channelInfoTopBoundary';
 import { styles } from './ChannelInfoHeader.styles';
 
 const EXPAND_THRESHOLD_PX = 20;
@@ -76,6 +77,7 @@ export function ChannelInfoHeader({
     expandThreshold: EXPAND_THRESHOLD_PX,
     collapseThreshold: COLLAPSE_THRESHOLD_PX,
     commitDelayMs: COMMIT_DELAY_MS,
+    instantCommitWhen: (scrollYValue) => isChannelInfoTopBoundaryReached(scrollYValue),
     debugLabel: 'ChannelInfoHeader',
   });
   useEffect(() => {

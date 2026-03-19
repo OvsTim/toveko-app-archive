@@ -8,6 +8,7 @@ export type ScrollExpandCollapseOptions = {
   collapseThreshold: number;
   commitDelayMs?: number;
   debugLabel?: string;
+  instantCommitWhen?: (scrollY: number) => boolean;
 };
 
 export function useDelayedScrollExpandCollapse(
@@ -18,6 +19,7 @@ export function useDelayedScrollExpandCollapse(
     collapseThreshold,
     commitDelayMs = DEFAULT_COMMIT_DELAY_MS,
     debugLabel,
+    instantCommitWhen,
   } = options;
   const [expanded, setExpanded] = useState(true);
   const currentRef = useRef(true);
@@ -46,6 +48,21 @@ export function useDelayedScrollExpandCollapse(
         return;
       }
 
+      if (instantCommitWhen?.(scrollY)) {
+        if (timerRef.current != null) {
+          clearTimeout(timerRef.current);
+          timerRef.current = null;
+        }
+        pendingTargetRef.current = null;
+        currentRef.current = next;
+        setExpanded(next);
+        if (__DEV__ && debugLabel) {
+          const target = next ? 'expanded' : 'collapsed';
+          console.log(`[${debugLabel}] transition instant -> ${target} at y=${scrollY.toFixed(1)}`);
+        }
+        return;
+      }
+
       if (timerRef.current != null) {
         clearTimeout(timerRef.current);
       }
@@ -65,7 +82,7 @@ export function useDelayedScrollExpandCollapse(
         }
       }, commitDelayMs);
     },
-    [expandThreshold, collapseThreshold, commitDelayMs, debugLabel],
+    [expandThreshold, collapseThreshold, commitDelayMs, debugLabel, instantCommitWhen],
   );
 
   useEffect(() => {

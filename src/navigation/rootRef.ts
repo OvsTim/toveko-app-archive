@@ -6,6 +6,35 @@ import { routePushChannelId } from './routePushChannel';
 export const navigationRef = createNavigationContainerRef();
 
 let pendingChannelIdFromNotification: string | null = null;
+let pendingNavigateRetryTimeout: ReturnType<typeof setTimeout> | null = null;
+let pendingNavigateRetryAttempts = 0;
+
+function schedulePendingNavigateRetry(): void {
+  if (pendingNavigateRetryTimeout != null) return;
+
+  const attempt = () => {
+    pendingNavigateRetryAttempts += 1;
+    tryNavigatePendingChannel();
+
+    // Success path: pending navigation has been cleared.
+    if (pendingChannelIdFromNotification == null) {
+      pendingNavigateRetryAttempts = 0;
+      pendingNavigateRetryTimeout = null;
+      return;
+    }
+
+    // Give up eventually to avoid a runaway retry loop.
+    if (pendingNavigateRetryAttempts >= 10) {
+      pendingNavigateRetryAttempts = 0;
+      pendingNavigateRetryTimeout = null;
+      return;
+    }
+
+    pendingNavigateRetryTimeout = setTimeout(attempt, 100);
+  };
+
+  pendingNavigateRetryTimeout = setTimeout(attempt, 100);
+}
 
 export function resetRootToAuth(): void {
   if (navigationRef.isReady()) {
@@ -31,6 +60,7 @@ export function navigateToChannelFromNotification(channelId: string): void {
     );
   } else {
     pendingChannelIdFromNotification = channelId;
+    schedulePendingNavigateRetry();
   }
 }
 
@@ -42,6 +72,7 @@ export function navigateToReportsChannelFromNotification(channelId: string): voi
     );
   } else {
     pendingChannelIdFromNotification = channelId;
+    schedulePendingNavigateRetry();
   }
 }
 
