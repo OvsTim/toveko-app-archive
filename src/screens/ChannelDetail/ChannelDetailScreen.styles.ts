@@ -51,7 +51,8 @@ export const styles = StyleSheet.create({
     color: neutral[500],
   },
   sectionHeaderSpacer: {
-    height: 32,
     width: '100%',
+    paddingVertical: 8,
+    alignItems: 'center',
   },
 });

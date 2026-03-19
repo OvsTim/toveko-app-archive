@@ -172,9 +172,25 @@ export function ChannelDetailScreen({ route }: Props) {
         }
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
-        renderSectionHeader={() => <View style={styles.sectionHeaderSpacer} />}
-        renderItem={({ item }) => (
-          <View style={styles.listItemWrap}>
+        renderSectionFooter={({ section }) => (
+          <View style={styles.sectionHeaderSpacer}>
+            <BlurView
+              blurAmount={100}
+              overlayColor="#0000000A"
+              blurType="light"
+              style={styles.datePill}
+            >
+              <Text style={styles.datePillText}>{section.title}</Text>
+            </BlurView>
+          </View>
+        )}
+        renderItem={({ item, index, section }) => (
+          <View
+            style={[
+              styles.listItemWrap,
+              (index === 0 || index === section.data.length - 1) && { marginBottom: 0 },
+            ]}
+          >
             <ReviewRow review={item} />
           </View>
         )}
