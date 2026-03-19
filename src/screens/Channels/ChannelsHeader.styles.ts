@@ -94,11 +94,13 @@ export const styles = StyleSheet.create({
     padding: 0,
     fontFamily: typography.fontFamily.default,
     fontSize: 14,
+    lineHeight: 20,
     color: neutral[950],
   },
   searchPlaceholder: {
     fontFamily: typography.fontFamily.default,
-    fontSize: 13,
+    fontSize: 14,
+    lineHeight: 20,
     color: '#A3A3A3',
   },
   clearButton: {

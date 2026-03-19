@@ -1,8 +1,10 @@
 import React from 'react';
-import { View, Pressable, Modal } from 'react-native';
+import { View, Pressable, Modal, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, Button } from '@components';
 import { useDeleteAccountController } from './useDeleteAccountController';
 import { styles } from './DeleteAccountScreen.styles';
+import { spacing } from '../../types/theme';
 
 const INFO_TITLE = 'Удаление аккаунта — это необратимое действие.';
 const INFO_LEAD = 'При удалении:';
@@ -19,10 +21,12 @@ const MODAL_NO = 'Нет';
 
 export function DeleteAccountScreen() {
   const c = useDeleteAccountController();
+  const insets = useSafeAreaInsets();
+  const safeBottomInset = Platform.OS === 'android' ? Math.max(insets.bottom, spacing['6x']) : insets.bottom;
 
   return (
     <View style={styles.container}>
-      <View style={styles.content}>
+      <View style={[styles.content, { paddingBottom: safeBottomInset + spacing['10x'] }]}>
         <View style={styles.textWrap}>
           <Text variant="body" style={styles.bodyText}>
             {INFO_TITLE}

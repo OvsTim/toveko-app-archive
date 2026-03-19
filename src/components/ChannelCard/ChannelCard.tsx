@@ -38,6 +38,7 @@ export function ChannelCard({
         variant={variant}
         size={AVATAR_SIZE}
         borderRadius={avatarBorderRadius}
+        textStyle={styles.channelAvatarLabel}
       />
     );
 
@@ -115,6 +116,10 @@ const styles = StyleSheet.create({
   },
   channelName: {
     color: colors.text.primary,
+  },
+  channelAvatarLabel: {
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   rightColumn: {
     minWidth: 36,

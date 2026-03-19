@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Pressable, Modal, useWindowDimensions, Image } from 'react-native';
+import { View, Pressable, Modal, useWindowDimensions, Image, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, Button } from '@components';
 import { iconBack } from '@assets/icons';
@@ -39,6 +39,7 @@ export function ProfileScreen() {
   const { width } = useWindowDimensions();
   const c = useProfileController();
   const modalCardWidth = width * MODAL_CARD_WIDTH_RATIO;
+  const safeBottomInset = Platform.OS === 'android' ? Math.max(insets.bottom, spacing['6x']) : insets.bottom;
 
   return (
     <View style={styles.container}>
@@ -49,7 +50,7 @@ export function ProfileScreen() {
         <View style={styles.divider} />
         <ProfileRow label={LABEL_CLIENT_ID} value={c.profile.clientId} />
       </View>
-      <View style={[styles.logoutWrap, { paddingBottom: insets.bottom + spacing['6x'] }]}>
+      <View style={[styles.logoutWrap, { paddingBottom: safeBottomInset + spacing['6x'] }]}>
         <Pressable onPress={c.onDeleteAccountPress} style={styles.deleteAccountRow}>
           <Text variant="body" style={styles.deleteAccountLabel}>
             {LABEL_DELETE_ACCOUNT}

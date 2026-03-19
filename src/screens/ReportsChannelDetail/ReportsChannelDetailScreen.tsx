@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Image, Pressable, ActivityIndicator, Text, Modal } from 'react-native';
+import { View, Image, Pressable, ActivityIndicator, Text, Modal, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@components/Button';
 import { ChannelDetailHeader } from '@screens/ChannelDetail/ChannelDetailHeader';
@@ -10,6 +10,7 @@ import { styles } from './ReportsChannelDetailScreen.styles';
 export function ReportsChannelDetailScreen() {
   const c = useReportsChannelDetailController();
   const insets = useSafeAreaInsets();
+  const safeBottomInset = Platform.OS === 'android' ? Math.max(insets.bottom, 24) : insets.bottom;
 
   return (
     <View style={styles.root}>
@@ -111,7 +112,7 @@ export function ReportsChannelDetailScreen() {
         </View>
       </View>
 
-      <View style={[styles.bottomAlertWrap, { bottom: insets.bottom + 6 }]}>
+      <View style={[styles.bottomAlertWrap, { bottom: safeBottomInset + 6 }]}>
         <View style={styles.bottomAlert}>
           <View style={styles.bottomAlertIconWrap}>
             <Image source={iconInfo} style={styles.bottomAlertIcon} resizeMode="contain" />

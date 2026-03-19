@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Image } from 'react-native';
+import { View, StyleSheet, Image, type StyleProp, type TextStyle } from 'react-native';
 import { Text } from '@components/Text';
 import { neutral } from '../../types/theme';
 import { iconAvatarReporting } from '@assets/icons';
@@ -17,6 +17,8 @@ export interface AvatarProps {
   size?: number;
   /** Border radius in px. Omit for circle (size/2). Pass 18 for type 2 (scaled by size). */
   borderRadius?: number;
+  /** Optional text style override for avatar initials. */
+  textStyle?: StyleProp<TextStyle>;
 }
 
 export function Avatar({
@@ -24,6 +26,7 @@ export function Avatar({
   variant = 'simple',
   size = DEFAULT_SIZE,
   borderRadius: borderRadiusProp,
+  textStyle,
 }: AvatarProps) {
   const darkBg = neutral[800];
   const bg = variant === 'simple' ? neutral[200] : darkBg;
@@ -52,7 +55,7 @@ export function Avatar({
 
   return (
     <View style={[styles.root, { width: size, height: size, borderRadius, backgroundColor: bg }]}>
-      <Text style={[styles.text, { color, fontSize, lineHeight }]} numberOfLines={1}>
+      <Text style={[styles.text, { color, fontSize, lineHeight }, textStyle]} numberOfLines={1}>
         {letters.slice(0, 2)}
       </Text>
     </View>

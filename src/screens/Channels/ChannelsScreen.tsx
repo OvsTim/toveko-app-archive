@@ -6,40 +6,37 @@ import {
   ActivityIndicator,
   RefreshControl,
   Text,
+  Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootStackParamList } from '@navigation/types';
 import { ChannelCard } from '@components/ChannelCard';
+import { spacing } from '../../types/theme';
 import { ChannelsHeader } from './ChannelsHeader';
 import { useChannelsController, type DisplayChannelItem } from './useChannelsController';
-import { useDelayedScrollExpandCollapse } from '@hooks/useDelayedScrollExpandCollapse';
 import { styles } from './ChannelsScreen.styles';
 
-/** Hysteresis for search row state: expand when y <= 20, collapse when y >= 40; 1 s delay before commit. */
-const SEARCH_EXPAND_THRESHOLD_PX = 20;
-const SEARCH_COLLAPSE_THRESHOLD_PX = 40;
-const SEARCH_COMMIT_DELAY_MS = 1000;
 /** Backward jumps larger than this (px) are ignored to avoid layout-induced flicker on Android. */
 const SCROLL_BACKWARD_IGNORE_THRESHOLD_PX = 15;
-/** Scroll > 0 → collapse; scroll returned to 0 → expand. Use 1 px so "at 0" has a small band and we don't flip on noise. */
-const HEADER_AT_TOP_THRESHOLD_PX = 1;
+/** Reveal search only after clear upward movement. */
+const SEARCH_REVEAL_SCROLL_UP_THRESHOLD_PX = 2;
 const HEADER_TRANSITION_DURATION_MS = 200;
 
 type ChannelsNavProp = NativeStackNavigationProp<RootStackParamList, 'Channels'>;
 
 export function ChannelsScreen() {
   const navigation = useNavigation<ChannelsNavProp>();
+  const insets = useSafeAreaInsets();
   const c = useChannelsController();
+  const safeBottomInset = Platform.OS === 'android' ? Math.max(insets.bottom, spacing.xl) : insets.bottom;
   const scrollYRef = useRef(0);
-  const headerProgress = useRef(new Animated.Value(1)).current;
-  const headerHeightProgress = useRef(new Animated.Value(1)).current;
-  const headerTargetRef = useRef(1);
-  const [, handleSearchScrollY] = useDelayedScrollExpandCollapse({
-    expandThreshold: SEARCH_EXPAND_THRESHOLD_PX,
-    collapseThreshold: SEARCH_COLLAPSE_THRESHOLD_PX,
-    commitDelayMs: SEARCH_COMMIT_DELAY_MS,
-  });
+  const prevRawScrollYRef = useRef(0);
+  const searchRevealedRef = useRef(false);
+  const headerProgress = useRef(new Animated.Value(0)).current;
+  const headerHeightProgress = useRef(new Animated.Value(0)).current;
+  const headerTargetRef = useRef(0);
 
   const handleOpenChannel = useCallback(
     (item: DisplayChannelItem) => {
@@ -74,32 +71,36 @@ export function ChannelsScreen() {
   const handleScroll = useCallback(
     (e: { nativeEvent: { contentOffset: { y: number } } }) => {
       const raw = e.nativeEvent.contentOffset.y;
+      const prevRaw = prevRawScrollYRef.current;
+      prevRawScrollYRef.current = raw;
       const prev = scrollYRef.current;
       const ignore = SCROLL_BACKWARD_IGNORE_THRESHOLD_PX;
       const y = raw >= prev - ignore ? raw : prev;
       scrollYRef.current = y;
-      handleSearchScrollY(y);
 
-      // Use raw for at-top so scroll-to-top always re-expands the header (clamped y can stay > 0 on fast backward scroll).
-      const atTop = raw < HEADER_AT_TOP_THRESHOLD_PX;
-      const t = atTop ? 1 : 0;
-      if (t !== headerTargetRef.current) {
-        headerTargetRef.current = t;
-        Animated.parallel([
-          Animated.timing(headerProgress, {
-            toValue: t,
-            duration: HEADER_TRANSITION_DURATION_MS,
-            useNativeDriver: true,
-          }),
-          Animated.timing(headerHeightProgress, {
-            toValue: t,
-            duration: HEADER_TRANSITION_DURATION_MS,
-            useNativeDriver: false,
-          }),
-        ]).start();
+      // Search starts hidden and is revealed on the first upward scroll gesture.
+      const isScrollingUp =
+        prevRaw > 0 && raw < prevRaw - SEARCH_REVEAL_SCROLL_UP_THRESHOLD_PX;
+      if (isScrollingUp && !searchRevealedRef.current) {
+        searchRevealedRef.current = true;
+        if (headerTargetRef.current !== 1) {
+          headerTargetRef.current = 1;
+          Animated.parallel([
+            Animated.timing(headerProgress, {
+              toValue: 1,
+              duration: HEADER_TRANSITION_DURATION_MS,
+              useNativeDriver: true,
+            }),
+            Animated.timing(headerHeightProgress, {
+              toValue: 1,
+              duration: HEADER_TRANSITION_DURATION_MS,
+              useNativeDriver: false,
+            }),
+          ]).start();
+        }
       }
     },
-    [headerProgress, headerHeightProgress, handleSearchScrollY],
+    [headerProgress, headerHeightProgress],
   );
 
   useEffect(() => {
@@ -146,13 +147,18 @@ export function ChannelsScreen() {
 
   const showEmptyFilterState =
     c.searchQuery.trim().length > 0 && c.displayChannels.length === 0;
+  const showNoChannelsState =
+    c.searchQuery.trim().length === 0 &&
+    !c.channelsLoading &&
+    !c.channelsError &&
+    c.channels.length === 0;
 
   return (
     <View style={styles.container}>
-      {showEmptyFilterState ? (
+      {showEmptyFilterState || showNoChannelsState ? (
         <View style={styles.emptyState}>
           <Text style={styles.emptyText}>
-            Результатов нет
+            {showEmptyFilterState ? 'Результатов нет' : 'Каналов пока нет'}
           </Text>
         </View>
       ) : (
@@ -162,7 +168,10 @@ export function ChannelsScreen() {
             <RefreshControl refreshing={c.channelsLoading} onRefresh={c.refetchChannels} />
           }
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: spacing.xl + safeBottomInset },
+          ]}
           onScroll={handleScroll}
           scrollEventThrottle={8}
           renderItem={({ item }) => (

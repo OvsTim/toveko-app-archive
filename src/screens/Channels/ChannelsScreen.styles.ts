@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, spacing, radius, typography } from '../../types/theme';
+import { colors, spacing, radius, typography, neutral } from '../../types/theme';
 
 export const styles = StyleSheet.create({
   container: {
@@ -17,6 +17,10 @@ export const styles = StyleSheet.create({
   },
   emptyText: {
     textAlign: 'center',
+    fontFamily: typography.fontFamily.default,
+    fontSize: 14,
+    lineHeight: 20,
+    color: neutral[400],
   },
   loadingCenter: {
     flex: 1,

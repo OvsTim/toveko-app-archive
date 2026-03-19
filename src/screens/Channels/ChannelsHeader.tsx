@@ -20,6 +20,7 @@ const GAP_SEARCH_CANCEL = 10;
 const CANCEL_BUTTON_LAYOUT_WIDTH = 56;
 const CANCEL_SLIDE_DISTANCE = 66;
 const ANIM_DURATION = 250;
+const SEARCH_PLACEHOLDER_COLOR = '#A3A3A3';
 
 export interface ChannelsHeaderProps {
   searchQuery: string;
@@ -251,7 +252,7 @@ export function ChannelsHeader({
               <View style={styles.searchPlaceholderWrap}>
                 <Image
                   source={iconSearch}
-                  style={styles.searchIcon}
+                  style={[styles.searchIcon, { tintColor: SEARCH_PLACEHOLDER_COLOR }]}
                   resizeMode="contain"
                 />
                 <Text style={styles.searchPlaceholder}>Поиск по названию</Text>
@@ -270,14 +271,14 @@ export function ChannelsHeader({
           >
             <Image
               source={iconSearch}
-              style={styles.searchIcon}
+              style={[styles.searchIcon, { tintColor: SEARCH_PLACEHOLDER_COLOR }]}
               resizeMode="contain"
             />
             <TextInput
               ref={inputRef}
               style={styles.searchInput}
               placeholder="Поиск по названию"
-              placeholderTextColor="#A3A3A3"
+              placeholderTextColor={SEARCH_PLACEHOLDER_COLOR}
               value={searchQuery}
               onChangeText={setSearchQuery}
               onFocus={handleFocus}
