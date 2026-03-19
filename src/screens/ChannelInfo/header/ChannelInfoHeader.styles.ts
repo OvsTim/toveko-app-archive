@@ -83,9 +83,10 @@ export const styles = StyleSheet.create({
     paddingHorizontal: spacing['3x'],
   },
   collapsedName: {
-    fontSize: typography.fontSize.md,
+    fontSize: typography.fontSize.lg,
     fontFamily: typography.fontFamily.medium,
-    lineHeight: 20,
+    lineHeight: typography.lineHeight.xl,
+    height: 24,
     color: '#1C1B20',
     textAlign: 'center',
   },

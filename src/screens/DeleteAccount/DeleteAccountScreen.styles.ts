@@ -55,7 +55,7 @@ export const styles = StyleSheet.create({
   },
   modalCard: {
     width: '100%',
-    maxWidth: 280,
+    maxWidth: 340,
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 1,

@@ -18,10 +18,8 @@ import { ChannelsHeader } from './ChannelsHeader';
 import { useChannelsController, type DisplayChannelItem } from './useChannelsController';
 import { styles } from './ChannelsScreen.styles';
 
-/** Backward jumps larger than this (px) are ignored to avoid layout-induced flicker on Android. */
-const SCROLL_BACKWARD_IGNORE_THRESHOLD_PX = 15;
-/** Reveal search only after clear upward movement. */
-const SEARCH_REVEAL_SCROLL_UP_THRESHOLD_PX = 2;
+/** Ignore tiny delta noise to prevent visibility flicker. */
+const SCROLL_DIRECTION_THRESHOLD_PX = 2;
 const HEADER_TRANSITION_DURATION_MS = 200;
 
 type ChannelsNavProp = NativeStackNavigationProp<RootStackParamList, 'Channels'>;
@@ -33,10 +31,9 @@ export function ChannelsScreen() {
   const safeBottomInset = Platform.OS === 'android' ? Math.max(insets.bottom, spacing.xl) : insets.bottom;
   const scrollYRef = useRef(0);
   const prevRawScrollYRef = useRef(0);
-  const searchRevealedRef = useRef(false);
-  const headerProgress = useRef(new Animated.Value(0)).current;
-  const headerHeightProgress = useRef(new Animated.Value(0)).current;
-  const headerTargetRef = useRef(0);
+  const headerProgress = useRef(new Animated.Value(1)).current;
+  const headerHeightProgress = useRef(new Animated.Value(1)).current;
+  const headerTargetRef = useRef(1);
 
   const handleOpenChannel = useCallback(
     (item: DisplayChannelItem) => {
@@ -73,31 +70,33 @@ export function ChannelsScreen() {
       const raw = e.nativeEvent.contentOffset.y;
       const prevRaw = prevRawScrollYRef.current;
       prevRawScrollYRef.current = raw;
-      const prev = scrollYRef.current;
-      const ignore = SCROLL_BACKWARD_IGNORE_THRESHOLD_PX;
-      const y = raw >= prev - ignore ? raw : prev;
+      const y = Math.max(0, raw);
       scrollYRef.current = y;
 
-      // Search starts hidden and is revealed on the first upward scroll gesture.
-      const isScrollingUp =
-        prevRaw > 0 && raw < prevRaw - SEARCH_REVEAL_SCROLL_UP_THRESHOLD_PX;
-      if (isScrollingUp && !searchRevealedRef.current) {
-        searchRevealedRef.current = true;
-        if (headerTargetRef.current !== 1) {
-          headerTargetRef.current = 1;
-          Animated.parallel([
-            Animated.timing(headerProgress, {
-              toValue: 1,
-              duration: HEADER_TRANSITION_DURATION_MS,
-              useNativeDriver: true,
-            }),
-            Animated.timing(headerHeightProgress, {
-              toValue: 1,
-              duration: HEADER_TRANSITION_DURATION_MS,
-              useNativeDriver: false,
-            }),
-          ]).start();
-        }
+      const scrollingDown = raw > prevRaw + SCROLL_DIRECTION_THRESHOLD_PX;
+      const scrollingUp = raw < prevRaw - SCROLL_DIRECTION_THRESHOLD_PX;
+
+      let nextTarget = headerTargetRef.current;
+      if (scrollingDown) {
+        nextTarget = 0;
+      } else if (scrollingUp || y <= SCROLL_DIRECTION_THRESHOLD_PX) {
+        nextTarget = 1;
+      }
+
+      if (headerTargetRef.current !== nextTarget) {
+        headerTargetRef.current = nextTarget;
+        Animated.parallel([
+          Animated.timing(headerProgress, {
+            toValue: nextTarget,
+            duration: HEADER_TRANSITION_DURATION_MS,
+            useNativeDriver: true,
+          }),
+          Animated.timing(headerHeightProgress, {
+            toValue: nextTarget,
+            duration: HEADER_TRANSITION_DURATION_MS,
+            useNativeDriver: false,
+          }),
+        ]).start();
       }
     },
     [headerProgress, headerHeightProgress],
