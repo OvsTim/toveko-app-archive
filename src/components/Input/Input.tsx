@@ -92,7 +92,7 @@ export function Input({
 
   const isPasswordField = secureTextEntry === true;
   const showClearButton = hasValue && !rightIcon && !isPasswordField;
-  const showPasswordToggle = isPasswordField && hasValue;
+  const showPasswordToggle = isPasswordField;
   const effectiveRightIcon = showPasswordToggle
     ? (passwordVisible ? iconEye : iconEyeOff)
     : rightIcon;
@@ -158,6 +158,7 @@ export function Input({
           style={[
             styles.input,
             isPasswordField ? styles.inputSecureCenter : styles.inputAlignTop,
+            isPasswordField ? styles.inputSecureAndroidStable : undefined,
             leftIcon ? styles.inputWithLeftIcon : undefined,
             showRightAction ? styles.inputWithRightIcon : undefined,
             inputStyle,

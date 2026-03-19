@@ -5,6 +5,7 @@ import type { InputState } from './Input';
 const inputHeightFigma = 56;
 const inputHeight = Platform.OS === 'ios' ? inputHeightFigma + spacing.x : inputHeightFigma;
 const iconSize = 14;
+const passwordIconSize = iconSize + 4;
 const iconSizeRight = 24;
 const horizontalPadding = spacing.md;
 const borderWidth = 1.5;
@@ -60,6 +61,7 @@ export const styles = StyleSheet.create({
   input: {
     flex: 1,
     height: inputContentHeight,
+    paddingHorizontal: 0,
     paddingTop: spacing.x,
     paddingBottom: spacing.x,
     fontFamily: typography.fontFamily.default,
@@ -75,6 +77,10 @@ export const styles = StyleSheet.create({
   /** Single-line secure field: center-aligned text/cursor to avoid jumpy cursor from font metrics. */
   inputSecureCenter: {
     textAlignVertical: 'center',
+  } as const,
+  /** Android secure fields can flicker with custom font rendering; use system default there. */
+  inputSecureAndroidStable: {
+    ...(Platform.OS === 'android' ? { fontFamily: undefined, includeFontPadding: false } : {}),
   } as const,
   inputWithLeftIcon: {
     marginLeft: iconSize + spacing.sm,
@@ -110,8 +116,8 @@ export const styles = StyleSheet.create({
     height: iconSizeRight,
   },
   rightIconImagePassword: {
-    width: iconSize,
-    height: iconSize,
+    width: passwordIconSize,
+    height: passwordIconSize,
   },
   leftIconArea: {
     position: 'absolute',
@@ -124,6 +130,7 @@ export const styles = StyleSheet.create({
   },
   errorText: {
     marginTop: spacing.xs,
+    marginBottom: spacing.xs,
     color: colors.text.error,
   },
   errorTextAbsolute: {

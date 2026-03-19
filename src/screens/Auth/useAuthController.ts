@@ -42,17 +42,13 @@ export function useAuthController(): AuthController {
     setEmailState(text);
     setEmailError(undefined);
     setEmailInputState(text ? 'completed' : 'empty');
-    setPasswordError(undefined);
-    setPasswordInputState(password ? 'completed' : 'empty');
-  }, [password]);
+  }, []);
 
   const setPassword = useCallback((text: string) => {
     setPasswordState(text);
     setPasswordError(undefined);
     setPasswordInputState(text ? 'completed' : 'empty');
-    setEmailError(undefined);
-    setEmailInputState(email ? 'completed' : 'empty');
-  }, [email]);
+  }, []);
 
   const submit = useCallback(() => {
     let valid = true;

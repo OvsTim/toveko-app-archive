@@ -31,10 +31,10 @@ export function RegisterScreen() {
     >
       <View style={styles.content}>
         <View style={styles.body}>
-          <Text variant="body" textBreakStrategy="balanced">
+          <Text variant="body">
             {BODY_TEXT}
           </Text>
-          <Text variant="body" textBreakStrategy="balanced" style={styles.lastSentence}>
+          <Text variant="body" style={styles.lastSentence}>
             {LAST_SENTENCE}
           </Text>
         </View>
