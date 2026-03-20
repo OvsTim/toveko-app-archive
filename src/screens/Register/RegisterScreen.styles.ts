@@ -8,7 +8,7 @@ export const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: spacing['2x'],
+    paddingHorizontal: spacing['4x'],
   },
   content: {
     flex: 1,

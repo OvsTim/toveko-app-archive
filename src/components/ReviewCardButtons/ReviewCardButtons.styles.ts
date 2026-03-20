@@ -1,5 +1,5 @@
 /** Figma 9855-46975: Button Set. column gap 4px; first row: 2 buttons gap 4px; second row: 1 button. Each: height 40, borderRadius 8, fill rgba(38,38,38,0.5), UI Label/Large 14px #FFF. */
-/** Confirm modals: Figma 9855-47497 (Перейти к отзыву?), 9905-40582 (Перейти к автору?) – Alert Dialog, 280px, padding 16/20/20, radius 12. */
+/** Confirm modals: Figma 9855-47497 (Перейти к отзыву?), 9905-40582 (Перейти к автору?) – Alert Dialog. */
 import { StyleSheet } from 'react-native';
 import { neutral, radius, spacing, typography } from '../../types/theme';
 
@@ -56,7 +56,7 @@ export const styles = StyleSheet.create({
   },
   modalCard: {
     width: '100%',
-    maxWidth: 280,
+    maxWidth: 340,
     backgroundColor: '#FFFFFF',
     borderRadius: radius.xl,
     paddingTop: spacing['4x'],

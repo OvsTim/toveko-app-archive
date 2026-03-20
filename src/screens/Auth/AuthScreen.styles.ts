@@ -4,7 +4,7 @@ import { spacing } from '../../types/theme';
 const inputHeight = 56;
 const buttonHeight = Platform.OS === 'ios' ? inputHeight + spacing.x : inputHeight;
 
-/** Figma 9769-919: margin title–first input 40px, between inputs 8px, password→button 24px, between buttons 2px, horizontal 16px. Content centered; keyboard avoidable. */
+/** Figma 9769-919: margin title–first input 40px, between inputs 8px, password→button 26px, between buttons 2px, horizontal 16px. Content centered; keyboard avoidable. */
 /** Password error is out-of-flow so the 24px gap to the button does not change when error appears. */
 export const styles = StyleSheet.create({
   scrollContent: {
@@ -38,7 +38,7 @@ export const styles = StyleSheet.create({
     marginBottom: 0,
   },
   buttons: {
-    marginTop: spacing['6x'],
+    marginTop: spacing['6x'] + 2,
     gap: spacing['0.5x'],
   },
   button: {

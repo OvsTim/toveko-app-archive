@@ -18,14 +18,12 @@ export const styles = StyleSheet.create({
     flexDirection: 'column',
     gap: 4,
     alignSelf: 'stretch',
-    flex: 1,
   },
   reportCardRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'flex-start',
     gap: 0,
     alignSelf: 'stretch',
-    flex: 1,
   },
   reportCardWrap: {
     flex: 1,
@@ -106,6 +104,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 0,
     alignItems: 'flex-end',
+    alignSelf: 'flex-end',
     justifyContent: 'center',
   },
   shareIcon: {
@@ -116,7 +115,6 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 0,
     alignSelf: 'stretch',
-    flex: 1,
   },
   buttonsWrap: {
     flex: 1,
@@ -158,6 +156,8 @@ export const styles = StyleSheet.create({
     padding: spacing['4x'],
   },
   modalCard: {
+    width: '100%',
+    maxWidth: 340,
     backgroundColor: '#FFFFFF',
     borderRadius: radius.xl,
     padding: spacing['5x'],

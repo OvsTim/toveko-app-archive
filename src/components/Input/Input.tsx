@@ -57,6 +57,13 @@ export function Input({
   const isFloated = isFocused || hasValue;
 
   useEffect(() => {
+    // Keep the initial password state masked and hide the eye toggle when the field is cleared.
+    if (!hasValue) {
+      setPasswordVisible(false);
+    }
+  }, [hasValue]);
+
+  useEffect(() => {
     Animated.timing(floatedOpacity, {
       toValue: isFloated ? 1 : 0,
       duration: 160,
@@ -92,7 +99,7 @@ export function Input({
 
   const isPasswordField = secureTextEntry === true;
   const showClearButton = hasValue && !rightIcon && !isPasswordField;
-  const showPasswordToggle = isPasswordField;
+  const showPasswordToggle = isPasswordField && hasValue;
   const effectiveRightIcon = showPasswordToggle
     ? (passwordVisible ? iconEye : iconEyeOff)
     : rightIcon;
