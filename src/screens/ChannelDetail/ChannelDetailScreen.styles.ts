@@ -10,7 +10,6 @@ export const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   listItemWrap: {
-    marginBottom: 8,
     alignSelf: 'stretch',
     flex: 1,
   },

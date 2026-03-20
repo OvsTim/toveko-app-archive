@@ -10,6 +10,7 @@ export const styles = StyleSheet.create({
     gap: 4,
     alignSelf: 'stretch',
     flex: 1,
+    paddingBottom: 8,
   },
   cardRow: {
     flexDirection: 'row',

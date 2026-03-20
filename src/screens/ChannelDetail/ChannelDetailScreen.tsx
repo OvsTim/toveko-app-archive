@@ -185,13 +185,8 @@ export function ChannelDetailScreen({ route }: Props) {
             </BlurView>
           </View>
         )}
-        renderItem={({ item, index, section }) => (
-          <View
-            style={[
-              styles.listItemWrap,
-              (index === 0 || index === section.data.length - 1) && { marginBottom: 0 },
-            ]}
-          >
+        renderItem={({ item }) => (
+          <View style={styles.listItemWrap}>
             <ReviewRow review={item} />
           </View>
         )}
