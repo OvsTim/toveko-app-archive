@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { channelsList } from '@api';
 import { queryKeys } from '@query';
 import type { ChannelItem } from '@api/types/channel';
 
@@ -17,18 +18,28 @@ function routeFromChannels(
   navigateReporting: (id: string) => void,
 ): void {
   const channel = findChannel(channels, channelId);
-  if (!channel) return;
-  const type = channel.channelType;
-  if (REVIEW_CHANNEL_TYPES.includes(type)) {
+  // Fallback behavior:
+  // - If we can't resolve `channelType`, still navigate to the main channel screen
+  //   instead of becoming a silent no-op.
+  // - Reporting channels (type 3) stay routed to `ReportsChannelDetail`.
+  if (!channel) {
     navigateReview(channelId);
-  } else if (type === REPORTING_CHANNEL_TYPE) {
-    navigateReporting(channelId);
+    return;
   }
+
+  const type = channel.channelType;
+  if (type === REPORTING_CHANNEL_TYPE) {
+    navigateReporting(channelId);
+    return;
+  }
+
+  // Types 1 & 2 are review channels; any other unknown type defaults to review UI.
+  navigateReview(channelId);
 }
 
 /**
  * Resolve push channel id against channels cache; refetch if missing, then route by channelType.
- * Review (1 or 2) → navigate; reporting (3) → navigate; id not in list after refetch → no-op.
+ * Review (1 or 2) → navigate; reporting (3) → navigate; if unknown or missing after refetch → fall back to review UI.
  */
 export async function routePushChannelId(
   channelId: string,
@@ -42,7 +53,18 @@ export async function routePushChannelId(
     routeFromChannels(cached, channelId, navigateReview, navigateReporting);
     return;
   }
-  await queryClient.refetchQueries({ queryKey: queryKeys.channels.all });
-  const fresh = queryClient.getQueryData<ChannelItem[]>(queryKeys.channels.all);
-  routeFromChannels(fresh, channelId, navigateReview, navigateReporting);
+
+  // Cold start can open the app before the `Channels` screen mounts its query,
+  // leaving nothing in cache. Fetch directly so we can still resolve `channelType`.
+  try {
+    const fresh = await queryClient.fetchQuery({
+      queryKey: queryKeys.channels.all,
+      queryFn: channelsList,
+    });
+    routeFromChannels(fresh, channelId, navigateReview, navigateReporting);
+  } catch {
+    // If channel list resolution fails (e.g. network/auth timing), still try the default
+    // destination so we don't become a silent no-op.
+    navigateReview(channelId);
+  }
 }

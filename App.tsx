@@ -13,6 +13,7 @@ import { SystemBars } from 'react-native-edge-to-edge';
 import { observer } from 'mobx-react-lite';
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import { getCrashlytics, recordError } from '@react-native-firebase/crashlytics';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authStore } from '@stores';
 import {
   RootStack,
@@ -31,6 +32,8 @@ import { deviceSave, deviceUpdate } from '@api';
 
 /** Dark status bar app-wide; overrides via SystemBars.pushStackEntry. */
 const APP_SYSTEM_BARS = <SystemBars style="dark" />;
+
+const LAST_PUSH_OPENED_DATA_STORAGE_KEY = '@push-open-alert/last-opened-data-json';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -117,13 +120,17 @@ const AppNavigator = observer(function AppNavigator() {
   );
 });
 
-function parseChannelIdFromNotification(message: {
-  data?: Record<string, string | undefined>;
-}): string | null {
+function parseChannelIdFromNotification(message: { data?: Record<string, unknown> | undefined }): string | null {
   const raw = message.data?.channel_id;
-  if (typeof raw !== 'string') return null;
-  const trimmed = raw.trim();
-  return trimmed === '' ? null : trimmed;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    return trimmed === '' ? null : trimmed;
+  }
+  if (typeof raw === 'number') {
+    const trimmed = String(raw).trim();
+    return trimmed === '' ? null : trimmed;
+  }
+  return null;
 }
 
 const FcmEffects = observer(function FcmEffects() {
@@ -131,6 +138,16 @@ const FcmEffects = observer(function FcmEffects() {
 
   useEffect(() => {
     setNotificationOpenedHandler((message) => {
+      const cleanedData: Record<string, string> = {};
+      const raw = message.data ?? {};
+      for (const [key, value] of Object.entries(raw)) {
+        if (typeof value === 'string') cleanedData[key] = value;
+      }
+
+      const dataJson = JSON.stringify(cleanedData, null, 2);
+      AsyncStorage.setItem(LAST_PUSH_OPENED_DATA_STORAGE_KEY, dataJson).catch(() => {});
+      // Debug-only: keep last opened payload for local inspection (do not show UI alert).
+
       const channelId = parseChannelIdFromNotification(message);
       if (channelId == null) return;
       if (!authStore.isAuthenticated) return;

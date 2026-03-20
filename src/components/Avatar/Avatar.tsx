@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Image, type StyleProp, type TextStyle } from 'react-native';
+import { View, StyleSheet, Image, Platform, type StyleProp, type TextStyle } from 'react-native';
 import { Text } from '@components/Text';
 import { neutral } from '../../types/theme';
 import { iconAvatarReporting } from '@assets/icons';
@@ -33,6 +33,15 @@ export function Avatar({
   const color = variant === 'simple' ? neutral[950] : '#FFFFFF';
   const fontSize = size >= 100 ? 35 : size >= 60 ? 21 : 14;
   const lineHeight = size;
+  const androidTextDefaults: TextStyle =
+    Platform.OS === 'android'
+      ? {
+          // Samsung/Android devices can render Text glyphs with extra internal padding.
+          // This keeps avatar initials visually centered.
+          includeFontPadding: false,
+          textAlignVertical: 'center',
+        }
+      : {};
   const borderRadius =
     borderRadiusProp != null
       ? borderRadiusProp === TYPE2_RADIUS_AT_60
@@ -57,7 +66,7 @@ export function Avatar({
   return (
     <View style={[styles.root, { width: size, height: size, borderRadius, backgroundColor: bg }]}>
       <Text
-        style={[styles.text, { color, fontSize, lineHeight }, textStyle]}
+        style={[styles.text, androidTextDefaults, { color, fontSize, lineHeight }, textStyle]}
         numberOfLines={1}
         pointerEvents="none"
       >
