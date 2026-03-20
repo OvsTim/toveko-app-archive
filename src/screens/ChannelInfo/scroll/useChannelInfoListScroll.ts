@@ -1,100 +1,101 @@
 import { useCallback, useEffect, useRef } from 'react';
-import type { NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
-import { Animated, Easing } from 'react-native';
+import type { FlatList } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
+import { useAnimatedScrollHandler, useSharedValue, runOnJS } from 'react-native-reanimated';
 import { useChannelInfoScroll } from './ChannelInfoScrollContext';
-import { stabilizeChannelInfoScrollOffset } from './stabilizeChannelInfoScrollOffset';
-import { COLLAPSE_RANGE_PX } from './channelInfoScrollConstants';
 
-const SCROLL_EVENT_THROTTLE = 16;
-const SNAP_DURATION_MS = 180;
+// Gives onMomentumScrollBegin time to arrive and cancel the deferred drag-end
+// snap. Android fires onScrollEndDrag before onMomentumScrollBegin.
+const DRAG_END_SNAP_DELAY_MS = 50;
 
 export function useChannelInfoListScroll(tabIndex: number) {
   const isFocused = useIsFocused();
-  const { scrollY, setFocusedTabIndex } = useChannelInfoScroll();
-  const previousOffsetYRef = useRef(0);
-  const momentumActiveRef = useRef(false);
-  const snapAnimationRef = useRef<Animated.CompositeAnimation | null>(null);
+  const { scrollY, setFocusedTabIndex, expandedHeaderHeight } = useChannelInfoScroll();
 
-  const cancelSnap = useCallback(() => {
-    snapAnimationRef.current?.stop();
-    snapAnimationRef.current = null;
+  // Sync isFocused to a shared value so the UI-thread worklet can read it.
+  const isFocusedSV = useSharedValue(isFocused);
+  useEffect(() => {
+    isFocusedSV.value = isFocused;
+  }, [isFocused, isFocusedSV]);
+
+  // The list ref lets snapHeader call scrollToOffset without touching scrollY
+  // directly — the programmatic scroll drives onScroll, which drives scrollY,
+  // so header and list always agree.
+  const listRef = useRef<FlatList<any>>(null);
+  const listOffsetRef = useRef(0);
+  const dragEndSnapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelDragEndTimer = useCallback(() => {
+    if (dragEndSnapTimerRef.current !== null) {
+      clearTimeout(dragEndSnapTimerRef.current);
+      dragEndSnapTimerRef.current = null;
+    }
   }, []);
 
-  const snapHeader = useCallback(
-    (currentScrollY: number) => {
-      cancelSnap();
-      const target = currentScrollY < COLLAPSE_RANGE_PX / 2 ? 0 : COLLAPSE_RANGE_PX;
-      const anim = Animated.timing(scrollY, {
-        toValue: target,
-        duration: SNAP_DURATION_MS,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: false,
-      });
-      snapAnimationRef.current = anim;
-      anim.start(({ finished }) => {
-        if (finished) {
-          snapAnimationRef.current = null;
-          previousOffsetYRef.current = target;
-        }
-      });
-    },
-    [scrollY, cancelSnap],
-  );
+  const snapHeader = useCallback(() => {
+    if (expandedHeaderHeight === 0) return;
+    const offset = listOffsetRef.current;
+    if (offset <= 0 || offset >= expandedHeaderHeight) return;
+    const target = offset < expandedHeaderHeight / 2 ? 0 : expandedHeaderHeight;
+    listRef.current?.scrollToOffset({ offset: target, animated: true });
+  }, [expandedHeaderHeight]);
+
+  const updateListOffset = useCallback((offset: number) => {
+    listOffsetRef.current = offset;
+  }, []);
+
+  const scheduleDragEndSnap = useCallback(() => {
+    cancelDragEndTimer();
+    dragEndSnapTimerRef.current = setTimeout(() => {
+      dragEndSnapTimerRef.current = null;
+      snapHeader();
+    }, DRAG_END_SNAP_DELAY_MS);
+  }, [cancelDragEndTimer, snapHeader]);
 
   useEffect(() => {
     if (isFocused) {
       setFocusedTabIndex(tabIndex);
-      cancelSnap();
-      previousOffsetYRef.current = 0;
+      cancelDragEndTimer();
+      listOffsetRef.current = 0;
     }
-  }, [isFocused, tabIndex, setFocusedTabIndex, cancelSnap]);
+  }, [isFocused, tabIndex, setFocusedTabIndex, cancelDragEndTimer]);
 
-  const onScroll = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      if (!isFocused) return;
-      const rawOffsetY = e.nativeEvent.contentOffset.y;
-      const stabilizedOffsetY = stabilizeChannelInfoScrollOffset(rawOffsetY, previousOffsetYRef.current);
-      previousOffsetYRef.current = stabilizedOffsetY;
-      scrollY.setValue(stabilizedOffsetY);
+  useEffect(() => {
+    return () => { cancelDragEndTimer(); };
+  }, [cancelDragEndTimer]);
+
+  // All scroll tracking runs on the UI thread via Reanimated worklet.
+  // Snap logic remains on the JS thread (called via runOnJS) because it
+  // needs listRef and setTimeout which aren't available in worklets.
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      'worklet';
+      if (!isFocusedSV.value) return;
+      const offset = Math.max(0, event.contentOffset.y);
+      scrollY.value = offset;
+      runOnJS(updateListOffset)(offset);
     },
-    [isFocused, scrollY],
-  );
-
-  const onScrollBeginDrag = useCallback(() => {
-    cancelSnap();
-    momentumActiveRef.current = false;
-  }, [cancelSnap]);
-
-  const onScrollEndDrag = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      if (!momentumActiveRef.current) {
-        const offsetY = Math.max(0, e.nativeEvent.contentOffset.y);
-        snapHeader(offsetY);
-      }
+    onBeginDrag: () => {
+      'worklet';
+      runOnJS(cancelDragEndTimer)();
     },
-    [snapHeader],
-  );
-
-  const onMomentumScrollBegin = useCallback(() => {
-    momentumActiveRef.current = true;
-  }, []);
-
-  const onMomentumScrollEnd = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      momentumActiveRef.current = false;
-      const offsetY = Math.max(0, e.nativeEvent.contentOffset.y);
-      snapHeader(offsetY);
+    onEndDrag: () => {
+      'worklet';
+      runOnJS(scheduleDragEndSnap)();
     },
-    [snapHeader],
-  );
+    onMomentumBegin: () => {
+      'worklet';
+      runOnJS(cancelDragEndTimer)();
+    },
+    onMomentumEnd: () => {
+      'worklet';
+      runOnJS(snapHeader)();
+    },
+  });
 
   return {
-    onScroll,
-    scrollEventThrottle: SCROLL_EVENT_THROTTLE,
-    onScrollBeginDrag,
-    onScrollEndDrag,
-    onMomentumScrollBegin,
-    onMomentumScrollEnd,
+    listRef,
+    scrollHandler,
+    scrollEventThrottle: 16,
   };
 }

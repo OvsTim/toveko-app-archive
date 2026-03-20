@@ -5,7 +5,6 @@ import { neutral, spacing, typography } from '../../../types/theme';
 export const styles = StyleSheet.create({
   container: {
     backgroundColor: '#F5F5F5',
-    paddingTop: spacing['2x'],
     paddingBottom: spacing['1.5x'],
     shadowColor: '#171717',
     shadowOffset: { width: 0, height: 1 },
@@ -13,20 +12,23 @@ export const styles = StyleSheet.create({
     shadowRadius: 0,
     elevation: 1,
   },
+  /** Figma layout_VO1LTU: row, alignItems: flex-start, padding 0 16 0 8. */
   infoRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    paddingLeft: spacing['2x'],
-    paddingRight: spacing['10x'],
+    paddingLeft: 0,
+    paddingRight: 0,
+    justifyContent: 'center',
+    position: 'relative',
   },
-  collapsedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: spacing['2x'],
-    paddingRight: spacing['4x'],
-  },
-  backButtonWrap: {
+  /** Left column — holds the back button at top-left. */
+  leftColumn: {
+    position: 'absolute',
+    left: spacing['2x'],
+    top: 0,
     width: 32,
+    height: 32,
+    zIndex: 2,
   },
   backButton: {
     width: 32,
@@ -38,49 +40,27 @@ export const styles = StyleSheet.create({
     width: 32,
     height: 32,
   },
-  infoColumn: {
-    flex: 1,
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: spacing['2x'],
+  /**
+   * Center column — contains the animated expanded section and the absolute
+   * collapsed title. minHeight: 32 ensures the title stays in-bounds when the
+   * expanded section animates to height 0 (important on Android where overflow
+   * clips absolutely positioned children).
+   */
+  centerColumn: {
+    width: '70%',
+    alignSelf: 'stretch',
+    alignItems: 'stretch',
+    minHeight: 32,
   },
-  nameBlock: {
-    alignItems: 'center',
-    gap: 2,
-  },
-  name: {
-    fontSize: typography.fontSize.xl,
-    fontFamily: typography.fontFamily.medium,
-    lineHeight: 24,
-    color: neutral[950],
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: typography.fontSize.md,
-    lineHeight: typography.lineHeight.md,
-    color: neutral[400],
-    textAlign: 'center',
-    marginBottom: 16,
-  },
-  /** Top 16+insets, right 16 – channel ID in header corner */
-  idPosition: {
+  /** Collapsed channel title — absolute, fills the 32-px nav-bar height. */
+  collapsedTitleRow: {
     position: 'absolute',
-    right: spacing['4x'],
-  },
-  channelId: {
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.regular,
-    lineHeight: 22,
-    color: neutral[400],
-    textAlign: 'right',
-  },
-  collapsedTitleBlock: {
-    flex: 1,
-    flexDirection: 'column',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 0,
-    paddingHorizontal: spacing['3x'],
   },
   collapsedName: {
     fontSize: typography.fontSize.lg,
@@ -97,10 +77,23 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 2,
   },
-  collapsedAvatarWrap: {
-    width: 32,
+  /** Figma Frame 12: fill × 32, row, justifyContent: flex-end, alignItems: center. */
+  rightColumn: {
+    position: 'absolute',
+    right: spacing['4x'], // 16px from the screen edge
+    top: 0,
     height: 32,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
     alignItems: 'center',
+    zIndex: 1,
+  },
+  /** Body/Primary (#A3A3A3), right-aligned. */
+  channelId: {
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.regular,
+    lineHeight: 22,
+    color: neutral[400],
+    textAlign: 'right',
   },
 });

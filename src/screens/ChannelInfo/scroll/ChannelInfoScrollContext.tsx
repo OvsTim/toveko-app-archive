@@ -1,28 +1,39 @@
 /**
- * Scroll-driven Channel Info header. Provides scrollY (Animated.Value) so the header
- * can interpolate expanded/collapsed state over a scroll range. Only the focused tab's
- * list drives scrollY.
+ * Scroll-driven Channel Info header. scrollY is a Reanimated SharedValue so the header
+ * animated style runs entirely on the UI thread — no bridge round-trip, no jank.
+ *
+ * expandedHeaderHeight is measured at runtime by ChannelInfoExpandedContent's onLayout
+ * and used as the snap target in useChannelInfoListScroll.
  */
-import React, { createContext, useCallback, useContext, useMemo } from 'react';
-import { Animated } from 'react-native';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { useSharedValue } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 
 type ScrollContextValue = {
-  scrollY: Animated.Value;
+  scrollY: SharedValue<number>;
   setFocusedTabIndex: (index: number) => void;
+  expandedHeaderHeight: number;
+  setExpandedHeaderHeight: (height: number) => void;
 };
 
 const ChannelInfoScrollContext = createContext<ScrollContextValue | null>(null);
 
 export function ChannelInfoScrollProvider({ children }: { children: React.ReactNode }) {
-  const scrollY = useMemo(() => new Animated.Value(0), []);
+  const scrollY = useSharedValue(0);
+  const [expandedHeaderHeight, setExpandedHeaderHeight] = useState(0);
 
-  const setFocusedTabIndex = useCallback((index: number) => {
-    scrollY.setValue(0);
-  }, [scrollY]);
+  const setFocusedTabIndex = useCallback(
+    (_index: number) => {
+      scrollY.value = 0;
+    },
+    [scrollY],
+  );
 
   const value = useMemo<ScrollContextValue>(
-    () => ({ scrollY, setFocusedTabIndex }),
-    [scrollY, setFocusedTabIndex]
+    () => ({ scrollY, setFocusedTabIndex, expandedHeaderHeight, setExpandedHeaderHeight }),
+    // scrollY is a stable ref; expandedHeaderHeight triggers re-memos on change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [setFocusedTabIndex, expandedHeaderHeight],
   );
 
   return (

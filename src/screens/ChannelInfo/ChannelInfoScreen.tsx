@@ -10,8 +10,7 @@ import type { TabNavigationState } from '@react-navigation/native';
 import type { ParamListBase } from '@react-navigation/native';
 import { ChannelInfoHeader } from './header/ChannelInfoHeader';
 import { ChannelInfoProvider, useChannelInfoData } from './ChannelInfoContext';
-import { ChannelInfoScrollProvider, useChannelInfoScroll } from './scroll/ChannelInfoScrollContext';
-import { COLLAPSE_RANGE_PX } from './scroll/channelInfoScrollConstants';
+import { ChannelInfoScrollProvider } from './scroll/ChannelInfoScrollContext';
 import { useChannelInfoController } from './useChannelInfoController';
 import { ParticipantsTabScreen } from './tabs/ParticipantsTabScreen';
 import { PlacesTabScreen } from './tabs/PlacesTabScreen';
@@ -20,23 +19,6 @@ import { neutral, typography } from '../../types/theme';
 
 const TAB_BAR_PADDING_H = 16;
 const TAB_BAR_GAP = 20;
-
-/** Matches channel list: type 1 = light, type 2 = dark, type 3 = reporting (same icon as list). */
-function avatarVariantForChannelType(
-  channelType: number | string | undefined
-): 'simple' | 'multi' | 'reporting' {
-  if (channelType == null) return 'multi';
-  const t = Number(channelType);
-  if (t === 1) return 'simple';
-  if (t === 3) return 'reporting';
-  return 'multi';
-}
-
-/** Type 1 & 3 = circle; type 2 = borderRadius 18. */
-function avatarBorderRadiusForChannelType(channelType: number | string | undefined): number | undefined {
-  if (channelType == null) return undefined;
-  return Number(channelType) === 2 ? 18 : undefined;
-}
 
 /** Wraps getTabWidth with fallback and adds centering offset so indicator aligns under centered tabs. */
 function renderChannelInfoIndicator(
@@ -137,11 +119,8 @@ const tabBarOptions = {
 function ChannelInfoTabsContent() {
   const navigation = useNavigation();
   const { channel, accounts } = useChannelInfoData();
-  const { scrollY } = useChannelInfoScroll();
   const onBack = useCallback(() => navigation.goBack(), [navigation]);
   const channelType = channel?.channelType;
-  const avatarVariant = avatarVariantForChannelType(channelType);
-  const avatarBorderRadius = avatarBorderRadiusForChannelType(channelType);
   const showTwoTabs = Number(channelType) === 2;
 
   return (
@@ -150,10 +129,6 @@ function ChannelInfoTabsContent() {
         channel={channel}
         participantsCount={accounts.length}
         onBack={onBack}
-        scrollY={scrollY}
-        collapseRangePx={COLLAPSE_RANGE_PX}
-        avatarVariant={avatarVariant}
-        avatarBorderRadius={avatarBorderRadius}
       />
       {showTwoTabs ? (
         <Tab.Navigator

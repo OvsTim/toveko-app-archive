@@ -1,42 +1,63 @@
-/** Figma 9812 (default), 9860 (collapsed). Scroll-driven interpolation like Channels list search. */
-import React, { useEffect, useState } from 'react';
-import { View, Pressable, Image, Animated } from 'react-native';
+/**
+ * Header for Channel Info screen.
+ *
+ * Three-column row (matches Figma layout_VO1LTU):
+ *   ┌── left (flex:1) ──┬─── center (flex:1) ───┬── right (flex:1) ──┐
+ *   │  ← back button    │  avatar + name (anim)  │  ID: N (anim)      │
+ *   └───────────────────┴───────────────────────┴────────────────────┘
+ *
+ * All three columns start at the same Y (alignItems: flex-start), so the
+ * avatar top is flush with the back button top — matching Figma exactly.
+ *
+ * The center column's expandable content uses Reanimated useAnimatedStyle
+ * (height + opacity), which runs on the UI thread, eliminating the JS-bridge
+ * layout lag that previously caused the "jumpy" scroll.
+ *
+ * The collapsed channel title is absolutely positioned inside the center column
+ * (top: 0, height: 32) and cross-fades with the expanded content.
+ */
+import React, { useCallback } from 'react';
+import { View, Pressable, Image, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, {
+  useAnimatedStyle,
+  interpolate,
+  Extrapolation,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { Text } from '@components/Text';
-import { Avatar, type AvatarVariant } from '@components/Avatar';
 import type { ChannelItem } from '@api/types/channel';
-import { getAvatarLetters } from '../../../utils/avatarLetters';
 import { iconBack } from '@assets/icons';
 import { spacing } from '../../../types/theme';
-import { COLLAPSE_RANGE_PX } from '../scroll/channelInfoScrollConstants';
+import { useChannelInfoScroll } from '../scroll/ChannelInfoScrollContext';
+import { ChannelInfoExpandedContent } from './ChannelInfoExpandedContent';
 import { styles } from './ChannelInfoHeader.styles';
 
-const EXPANDED_MAX_HEIGHT = 200;
-const COLLAPSED_ROW_HEIGHT = 38;
+// Title fades in over the last 40 % of the collapse range.
+const TITLE_FADE_START_RATIO = 0.6;
 
 type Props = {
   channel: ChannelItem | null;
   participantsCount: number;
   onBack: () => void;
-  scrollY: Animated.Value;
-  collapseRangePx: number;
-  /** 'simple' = light (type 1), 'multi' = dark (type 2), 'reporting' = icon (type 3, same as list). */
-  avatarVariant?: AvatarVariant;
-  /** Type 2 = 18, type 1 & 3 = circle (omit). */
-  avatarBorderRadius?: number;
 };
 
-export function ChannelInfoHeader({
-  channel,
-  participantsCount,
-  onBack,
-  scrollY,
-  collapseRangePx,
-  avatarVariant = 'multi',
-  avatarBorderRadius,
-}: Props) {
+export function ChannelInfoHeader({ channel, participantsCount, onBack }: Props) {
   const insets = useSafeAreaInsets();
-  const letters = getAvatarLetters(channel?.name ?? '');
+  const { scrollY, setExpandedHeaderHeight } = useChannelInfoScroll();
+  const { width: windowWidth } = useWindowDimensions();
+  const titleMinWidth = windowWidth * 0.7;
+
+  const expandedHeightSV = useSharedValue(0);
+
+  const handleHeightMeasured = useCallback(
+    (h: number) => {
+      expandedHeightSV.value = h;
+      setExpandedHeaderHeight(h);
+    },
+    [expandedHeightSV, setExpandedHeaderHeight],
+  );
+
   const subtitle =
     participantsCount === 1
       ? '1 участник'
@@ -44,103 +65,91 @@ export function ChannelInfoHeader({
         ? `${participantsCount} участника`
         : `${participantsCount} участников`;
 
-  const progress = scrollY.interpolate({
-    inputRange: [0, collapseRangePx],
-    outputRange: [1, 0],
-    extrapolate: 'clamp',
+  // Expanded section height + opacity.
+  const expandedStyle = useAnimatedStyle(() => {
+    const h = expandedHeightSV.value;
+    if (h === 0) return { opacity: 0 };
+    return {
+      height: interpolate(scrollY.value, [0, h], [h, 0], Extrapolation.CLAMP),
+      opacity: interpolate(scrollY.value, [0, h * TITLE_FADE_START_RATIO], [1, 0], Extrapolation.CLAMP),
+      overflow: 'hidden' as const,
+    };
   });
 
-  const defaultOpacity = progress;
-  const defaultMaxHeight = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, EXPANDED_MAX_HEIGHT],
-  });
-  const collapsedOpacity = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 0],
-  });
-  const collapsedHeight = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [COLLAPSED_ROW_HEIGHT, 0],
-  });
-  const translateY = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [-4, 0],
+  // Collapsed title: fades in as expanded section scrolls away.
+  const titleStyle = useAnimatedStyle(() => {
+    const h = expandedHeightSV.value;
+    if (h === 0) return { opacity: 0 };
+    return {
+      opacity: interpolate(
+        scrollY.value,
+        [h * TITLE_FADE_START_RATIO, h],
+        [0, 1],
+        Extrapolation.CLAMP,
+      ),
+    };
   });
 
-  const [isExpanded, setIsExpanded] = useState(true);
-  useEffect(() => {
-    const id = scrollY.addListener(({ value }) => {
-      setIsExpanded(value < COLLAPSE_RANGE_PX / 2);
-    });
-    return () => scrollY.removeListener(id);
-  }, [scrollY]);
+  // ID: visible when expanded, gone when collapsed.
+  const idStyle = useAnimatedStyle(() => {
+    const h = expandedHeightSV.value;
+    if (h === 0) return { opacity: 0 };
+    return {
+      opacity: interpolate(
+        scrollY.value,
+        [0, h * TITLE_FADE_START_RATIO],
+        [1, 0],
+        Extrapolation.CLAMP,
+      ),
+    };
+  });
 
   const headerGray = '#F5F5F5';
+
   return (
     <View style={{ backgroundColor: headerGray }}>
       <View style={{ height: insets.top, backgroundColor: headerGray }} />
-      <View style={[styles.container, { paddingTop: spacing['2x'] }]}>
-      <Animated.View
-        style={[
-          styles.infoRow,
-          {
-            opacity: defaultOpacity,
-            maxHeight: defaultMaxHeight,
-            overflow: 'hidden',
-            transform: [{ translateY }],
-          },
-        ]}
-        pointerEvents={isExpanded ? 'auto' : 'none'}
-      >
-        <View style={styles.backButtonWrap}>
-          <Pressable style={styles.backButton} onPress={onBack} accessibilityRole="button">
-            <Image source={iconBack} style={styles.backImage} resizeMode="contain" />
-          </Pressable>
-        </View>
-        <View style={styles.infoColumn}>
-          <Avatar letters={letters} variant={avatarVariant ?? 'multi'} size={100} borderRadius={avatarBorderRadius} />
-          <View style={styles.nameBlock}>
-            <Text style={styles.name} numberOfLines={1}>
-              {channel?.name ?? 'Загрузка...'}
-            </Text>
-            <Text style={styles.subtitle}>{subtitle}</Text>
+      {/* paddingTop: 12px — Figma outer-frame gap between status bar and info row */}
+      <View style={[styles.container, { paddingTop: spacing['3x'] }]}>
+        {/* Three-column row — all columns align to the top */}
+        <View style={styles.infoRow}>
+
+          {/* Left: back button */}
+          <View style={styles.leftColumn}>
+            <Pressable style={styles.backButton} onPress={onBack} accessibilityRole="button">
+              <Image source={iconBack} style={styles.backImage} resizeMode="contain" />
+            </Pressable>
           </View>
-        </View>
-      </Animated.View>
 
-      {channel?.id != null && (
-        <Animated.View style={[styles.idPosition, { top: 16, opacity: defaultOpacity }]}>
-          <Text style={styles.channelId}>ID: {channel.id}</Text>
-        </Animated.View>
-      )}
+          {/* Center: animated expanded content + absolute collapsed title */}
+          <View style={[styles.centerColumn, { minWidth: titleMinWidth }]}>
+            <Animated.View style={expandedStyle}>
+              <ChannelInfoExpandedContent
+                channel={channel}
+                participantsCount={participantsCount}
+                onHeightMeasured={handleHeightMeasured}
+              />
+            </Animated.View>
+            {/* Collapsed title sits at top:0 inside the center column.
+                minHeight:32 on centerColumn keeps this within bounds on Android. */}
+            <Animated.View style={[styles.collapsedTitleRow, titleStyle]}>
+              <Text style={styles.collapsedName} numberOfLines={1}>
+                {channel?.name ?? ''}
+              </Text>
+              <Text style={styles.collapsedSubtitle} numberOfLines={1}>
+                {subtitle}
+              </Text>
+            </Animated.View>
+          </View>
 
-      <Animated.View
-        style={[
-          styles.collapsedRow,
-          {
-            opacity: collapsedOpacity,
-            height: collapsedHeight,
-            overflow: 'hidden',
-          },
-        ]}
-        pointerEvents={!isExpanded ? 'auto' : 'none'}
-      >
-        <View style={styles.backButtonWrap}>
-          <Pressable style={styles.backButton} onPress={onBack} accessibilityRole="button">
-            <Image source={iconBack} style={styles.backImage} resizeMode="contain" />
-          </Pressable>
+          {/* Right: channel ID, fades out when collapsed */}
+          <Animated.View style={[styles.rightColumn, idStyle]}>
+            {channel?.id != null && (
+              <Text style={styles.channelId}>ID: {channel.id}</Text>
+            )}
+          </Animated.View>
+
         </View>
-        <View style={styles.collapsedTitleBlock}>
-          <Text style={styles.collapsedName} numberOfLines={1}>
-            {channel?.name ?? 'Загрузка...'}
-          </Text>
-          <Text style={styles.collapsedSubtitle} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        </View>
-        <View style={styles.collapsedAvatarWrap} />
-      </Animated.View>
       </View>
     </View>
   );
