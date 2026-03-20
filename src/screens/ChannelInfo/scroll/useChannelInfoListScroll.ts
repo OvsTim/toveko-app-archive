@@ -1,131 +1,100 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
-import { Animated, Easing, Platform } from 'react-native';
+import { Animated, Easing } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useChannelInfoScroll } from './ChannelInfoScrollContext';
 import { stabilizeChannelInfoScrollOffset } from './stabilizeChannelInfoScrollOffset';
-import {
-  didTransitionToChannelInfoTopBoundary,
-  isChannelInfoTopBoundaryReached,
-} from './channelInfoTopBoundary';
+import { COLLAPSE_RANGE_PX } from './channelInfoScrollConstants';
 
 const SCROLL_EVENT_THROTTLE = 16;
-const ANDROID_BACKWARD_IGNORE_THRESHOLD_PX = 24;
-const IOS_BACKWARD_IGNORE_THRESHOLD_PX = 15;
-const ANDROID_TOP_REEXPAND_THRESHOLD_PX = 1;
-const IOS_TOP_REEXPAND_THRESHOLD_PX = 1;
-
-const TOP_EDGE_ANIMATION_DURATION_MS = 220;
-const TOP_EDGE_ANIMATION_LEG_DURATION_MS = TOP_EDGE_ANIMATION_DURATION_MS / 2;
-const TOP_EDGE_BOUNCE_CONTINUE_THRESHOLD_PX = 2;
-const TOP_EDGE_COLLAPSE_MIN_TARGET_SCROLL_Y_PX = 30;
-const TOP_EDGE_COLLAPSE_MAX_TARGET_SCROLL_Y_PX = 70;
-const TOP_EDGE_COLLAPSE_DELTA_FROM_CURRENT_PX = 35;
+const SNAP_DURATION_MS = 180;
 
 export function useChannelInfoListScroll(tabIndex: number) {
   const isFocused = useIsFocused();
   const { scrollY, setFocusedTabIndex } = useChannelInfoScroll();
   const previousOffsetYRef = useRef(0);
-  const isTopEdgeSequenceRunningRef = useRef(false);
-  const topEdgeSequenceAnimationRef = useRef<Animated.CompositeAnimation | null>(null);
+  const momentumActiveRef = useRef(false);
+  const snapAnimationRef = useRef<Animated.CompositeAnimation | null>(null);
 
-  const stopTopEdgeSequence = useCallback(() => {
-    topEdgeSequenceAnimationRef.current?.stop();
-    topEdgeSequenceAnimationRef.current = null;
-    isTopEdgeSequenceRunningRef.current = false;
+  const cancelSnap = useCallback(() => {
+    snapAnimationRef.current?.stop();
+    snapAnimationRef.current = null;
   }, []);
 
-  const startTopEdgeSequence = useCallback(
-    (collapseTargetScrollY: number) => {
-    if (isTopEdgeSequenceRunningRef.current) return;
-
-    isTopEdgeSequenceRunningRef.current = true;
-
-    const collapseStep = Animated.timing(scrollY, {
-      toValue: collapseTargetScrollY,
-      duration: TOP_EDGE_ANIMATION_LEG_DURATION_MS,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: false,
-    });
-
-    const expandStep = Animated.timing(scrollY, {
-      toValue: 0,
-      duration: TOP_EDGE_ANIMATION_LEG_DURATION_MS,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: false,
-    });
-
-    const sequence = Animated.sequence([collapseStep, expandStep]);
-    topEdgeSequenceAnimationRef.current = sequence;
-
-    sequence.start(({ finished }) => {
-      topEdgeSequenceAnimationRef.current = null;
-      isTopEdgeSequenceRunningRef.current = false;
-      if (finished) previousOffsetYRef.current = 0;
-    });
+  const snapHeader = useCallback(
+    (currentScrollY: number) => {
+      cancelSnap();
+      const target = currentScrollY < COLLAPSE_RANGE_PX / 2 ? 0 : COLLAPSE_RANGE_PX;
+      const anim = Animated.timing(scrollY, {
+        toValue: target,
+        duration: SNAP_DURATION_MS,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
+      });
+      snapAnimationRef.current = anim;
+      anim.start(({ finished }) => {
+        if (finished) {
+          snapAnimationRef.current = null;
+          previousOffsetYRef.current = target;
+        }
+      });
     },
-    [scrollY]
+    [scrollY, cancelSnap],
   );
 
   useEffect(() => {
     if (isFocused) {
       setFocusedTabIndex(tabIndex);
-      stopTopEdgeSequence();
+      cancelSnap();
       previousOffsetYRef.current = 0;
     }
-  }, [isFocused, tabIndex, setFocusedTabIndex, stopTopEdgeSequence]);
+  }, [isFocused, tabIndex, setFocusedTabIndex, cancelSnap]);
 
   const onScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       if (!isFocused) return;
       const rawOffsetY = e.nativeEvent.contentOffset.y;
-      const previousOffsetY = previousOffsetYRef.current;
-      const stabilizedOffsetY = stabilizeChannelInfoScrollOffset(rawOffsetY, previousOffsetY, {
-        backwardIgnoreThresholdPx:
-          Platform.OS === 'android'
-            ? ANDROID_BACKWARD_IGNORE_THRESHOLD_PX
-            : IOS_BACKWARD_IGNORE_THRESHOLD_PX,
-        topReexpandThresholdPx:
-          Platform.OS === 'android' ? ANDROID_TOP_REEXPAND_THRESHOLD_PX : IOS_TOP_REEXPAND_THRESHOLD_PX,
-      });
-
-      // During the boundary sequence we want deterministic visuals, so ignore scroll updates
-      // as long as the user is still "resting" near the top (including small bounce).
-      // If the user scrolls away, cancel and resume normal scroll-driven updates.
-      if (isTopEdgeSequenceRunningRef.current) {
-        if (stabilizedOffsetY > TOP_EDGE_BOUNCE_CONTINUE_THRESHOLD_PX) {
-          stopTopEdgeSequence();
-        } else {
-          return;
-        }
-      }
-
-      const shouldTriggerTopEdgeSequence = didTransitionToChannelInfoTopBoundary(
-        previousOffsetY,
-        stabilizedOffsetY,
-      );
-      if (shouldTriggerTopEdgeSequence) {
-        // Set to top immediately so the boundary won't be retriggered by scroll jitter.
-        previousOffsetYRef.current = 0;
-        const collapseTargetScrollY = Math.max(
-          TOP_EDGE_COLLAPSE_MIN_TARGET_SCROLL_Y_PX,
-          Math.min(
-            TOP_EDGE_COLLAPSE_MAX_TARGET_SCROLL_Y_PX,
-            previousOffsetY + TOP_EDGE_COLLAPSE_DELTA_FROM_CURRENT_PX
-          )
-        );
-        startTopEdgeSequence(collapseTargetScrollY);
-        return;
-      }
-
+      const stabilizedOffsetY = stabilizeChannelInfoScrollOffset(rawOffsetY, previousOffsetYRef.current);
       previousOffsetYRef.current = stabilizedOffsetY;
       scrollY.setValue(stabilizedOffsetY);
     },
-    [isFocused, scrollY, startTopEdgeSequence, stopTopEdgeSequence]
+    [isFocused, scrollY],
+  );
+
+  const onScrollBeginDrag = useCallback(() => {
+    cancelSnap();
+    momentumActiveRef.current = false;
+  }, [cancelSnap]);
+
+  const onScrollEndDrag = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (!momentumActiveRef.current) {
+        const offsetY = Math.max(0, e.nativeEvent.contentOffset.y);
+        snapHeader(offsetY);
+      }
+    },
+    [snapHeader],
+  );
+
+  const onMomentumScrollBegin = useCallback(() => {
+    momentumActiveRef.current = true;
+  }, []);
+
+  const onMomentumScrollEnd = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      momentumActiveRef.current = false;
+      const offsetY = Math.max(0, e.nativeEvent.contentOffset.y);
+      snapHeader(offsetY);
+    },
+    [snapHeader],
   );
 
   return {
     onScroll,
     scrollEventThrottle: SCROLL_EVENT_THROTTLE,
+    onScrollBeginDrag,
+    onScrollEndDrag,
+    onMomentumScrollBegin,
+    onMomentumScrollEnd,
   };
 }

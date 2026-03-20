@@ -12,7 +12,8 @@ const PARTICIPANTS_TAB_INDEX = 0;
 export function ParticipantsTabScreen() {
   const insets = useSafeAreaInsets();
   const { accounts } = useChannelInfoData();
-  const { onScroll, scrollEventThrottle } = useChannelInfoListScroll(PARTICIPANTS_TAB_INDEX);
+  const { onScroll, scrollEventThrottle, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd } =
+    useChannelInfoListScroll(PARTICIPANTS_TAB_INDEX);
 
   return (
     <FlatList
@@ -22,6 +23,10 @@ export function ParticipantsTabScreen() {
       contentContainerStyle={[styles.listContent, { paddingBottom: spacing.x + insets.bottom }]}
       scrollEventThrottle={scrollEventThrottle}
       onScroll={onScroll}
+      onScrollBeginDrag={onScrollBeginDrag}
+      onScrollEndDrag={onScrollEndDrag}
+      onMomentumScrollBegin={onMomentumScrollBegin}
+      onMomentumScrollEnd={onMomentumScrollEnd}
       renderItem={({ item }) => <AccountItem item={item} />}
     />
   );

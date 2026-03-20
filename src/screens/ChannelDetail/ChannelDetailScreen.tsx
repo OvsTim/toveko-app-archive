@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useCallback, useMemo, useState, useRef } from 'react';
-import { View, SectionList, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, SectionList, ActivityIndicator, RefreshControl, Platform } from 'react-native';
 import { BlurView } from '@sbaiahmed1/react-native-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -153,7 +153,7 @@ export function ChannelDetailScreen({ route }: Props) {
       <View style={[styles.stickyPillWrap, { paddingTop: 8 }]} pointerEvents="none">
         <BlurView
           blurAmount={100}
-          overlayColor="#0000000A"
+          overlayColor={Platform.select({ ios: '#00000026', default: '#0000000A' })}
           blurType="light"
           style={styles.datePill}
         >
@@ -177,7 +177,7 @@ export function ChannelDetailScreen({ route }: Props) {
           <View style={styles.sectionHeaderSpacer}>
             <BlurView
               blurAmount={100}
-              overlayColor="#0000000A"
+              overlayColor={Platform.select({ ios: '#00000026', default: '#0000000A' })}
               blurType="light"
               style={styles.datePill}
             >

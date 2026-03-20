@@ -6,15 +6,10 @@ import { Text } from '@components/Text';
 import { Avatar, type AvatarVariant } from '@components/Avatar';
 import type { ChannelItem } from '@api/types/channel';
 import { getAvatarLetters } from '../../../utils/avatarLetters';
-import { useDelayedScrollExpandCollapse } from '@hooks/useDelayedScrollExpandCollapse';
 import { iconBack } from '@assets/icons';
 import { spacing } from '../../../types/theme';
-import { isChannelInfoTopBoundaryReached } from '../scroll/channelInfoTopBoundary';
+import { COLLAPSE_RANGE_PX } from '../scroll/channelInfoScrollConstants';
 import { styles } from './ChannelInfoHeader.styles';
-
-const EXPAND_THRESHOLD_PX = 20;
-const COLLAPSE_THRESHOLD_PX = 95;
-const COMMIT_DELAY_MS = 1000;
 
 const EXPANDED_MAX_HEIGHT = 200;
 const COLLAPSED_ROW_HEIGHT = 38;
@@ -73,19 +68,13 @@ export function ChannelInfoHeader({
     outputRange: [-4, 0],
   });
 
-  const [expandedActive, handleHeaderScrollY] = useDelayedScrollExpandCollapse({
-    expandThreshold: EXPAND_THRESHOLD_PX,
-    collapseThreshold: COLLAPSE_THRESHOLD_PX,
-    commitDelayMs: COMMIT_DELAY_MS,
-    instantCommitWhen: (scrollYValue) => isChannelInfoTopBoundaryReached(scrollYValue),
-    debugLabel: 'ChannelInfoHeader',
-  });
+  const [isExpanded, setIsExpanded] = useState(true);
   useEffect(() => {
     const id = scrollY.addListener(({ value }) => {
-      handleHeaderScrollY(value);
+      setIsExpanded(value < COLLAPSE_RANGE_PX / 2);
     });
     return () => scrollY.removeListener(id);
-  }, [scrollY, handleHeaderScrollY]);
+  }, [scrollY]);
 
   const headerGray = '#F5F5F5';
   return (
@@ -102,7 +91,7 @@ export function ChannelInfoHeader({
             transform: [{ translateY }],
           },
         ]}
-        pointerEvents={expandedActive ? 'auto' : 'none'}
+        pointerEvents={isExpanded ? 'auto' : 'none'}
       >
         <View style={styles.backButtonWrap}>
           <Pressable style={styles.backButton} onPress={onBack} accessibilityRole="button">
@@ -135,7 +124,7 @@ export function ChannelInfoHeader({
             overflow: 'hidden',
           },
         ]}
-        pointerEvents={!expandedActive ? 'auto' : 'none'}
+        pointerEvents={!isExpanded ? 'auto' : 'none'}
       >
         <View style={styles.backButtonWrap}>
           <Pressable style={styles.backButton} onPress={onBack} accessibilityRole="button">
