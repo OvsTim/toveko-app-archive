@@ -1,5 +1,12 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { neutral, spacing, radius, typography } from '../../types/theme';
+
+const IS_IOS = Platform.OS === 'ios';
+const SEARCH_INPUT_PADDING_VERTICAL_DEFAULT = 8;
+const SEARCH_INPUT_PADDING_VERTICAL_IOS = 0;
+const SEARCH_INPUT_PADDING_VERTICAL_IOS_FOCUSED = 0;
+const SEARCH_INPUT_TEXT_TRANSLATE_Y_IOS = -3;
+const SEARCH_INPUT_TEXT_TRANSLATE_Y_ANDROID = -1;
 
 /** Figma 9782-2488, 9782-2098, 9782-5994: padding 12 16, gap 12, shadow 0 1 0 rgba(23,23,23,0.05). */
 export const styles = StyleSheet.create({
@@ -72,14 +79,14 @@ export const styles = StyleSheet.create({
     height: 36,
     paddingLeft: spacing['2x'],
     paddingRight: spacing.x,
-    paddingVertical: 8,
+    paddingVertical: IS_IOS ? SEARCH_INPUT_PADDING_VERTICAL_IOS : SEARCH_INPUT_PADDING_VERTICAL_DEFAULT,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: neutral[200],
     borderRadius: radius.l,
   },
   searchInputWrapFocused: {
-    paddingVertical: 2,
+    paddingVertical: IS_IOS ? SEARCH_INPUT_PADDING_VERTICAL_IOS_FOCUSED : 2,
     paddingRight: 2,
     borderColor: neutral[300],
   },
@@ -91,7 +98,14 @@ export const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     minWidth: 0,
+    margin: 0,
     padding: 0,
+    paddingHorizontal: 0,
+    height: 36,
+    alignSelf: 'stretch',
+    // `textAlignVertical` is mostly an Android-only workaround.
+    // Use a transform-based centering that behaves consistently across platforms.
+    transform: [{ translateY: IS_IOS ? SEARCH_INPUT_TEXT_TRANSLATE_Y_IOS : SEARCH_INPUT_TEXT_TRANSLATE_Y_ANDROID }],
     fontFamily: typography.fontFamily.default,
     fontSize: 14,
     lineHeight: 20,
@@ -102,6 +116,7 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: '#A3A3A3',
+    // Align the placeholder text visually centered in the control on iOS.
   },
   clearButton: {
     padding: spacing.x,
@@ -139,7 +154,7 @@ export const styles = StyleSheet.create({
     height: 36,
     paddingLeft: spacing['2x'],
     paddingRight: spacing.x,
-    paddingVertical: 8,
+    paddingVertical: IS_IOS ? SEARCH_INPUT_PADDING_VERTICAL_IOS : SEARCH_INPUT_PADDING_VERTICAL_DEFAULT,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: neutral[200],
