@@ -1,5 +1,5 @@
 import React from 'react';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createStackNavigator } from '@react-navigation/stack';
 import type { RootStackParamList } from '@navigation/types';
 import { AuthScreen } from '@screens/Auth';
 import { RegisterScreen, RegisterHeader } from '@screens/Register';
@@ -10,7 +10,7 @@ import { ChannelDetailScreen } from '@screens/ChannelDetail';
 import { ChannelInfoScreen } from '@screens/ChannelInfo';
 import { ReportsChannelDetailScreen } from '@screens/ReportsChannelDetail';
 
-const Stack = createNativeStackNavigator<RootStackParamList>();
+const Stack = createStackNavigator<RootStackParamList>();
 
 export type RootStackProps = {
   initialRouteName: keyof RootStackParamList;
@@ -22,7 +22,7 @@ export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
     <Stack.Navigator
       key={navigatorKey}
       initialRouteName={initialRouteName}
-      screenOptions={{ headerShown: true }}
+      screenOptions={{ headerShown: true, gestureEnabled: true }}
     >
       <Stack.Screen name="Auth" component={AuthScreen} options={{ headerShown: false }} />
       <Stack.Screen
@@ -31,9 +31,8 @@ export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
         options={{
           headerShown: true,
           title: '',
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: '#F5F5F5' },
-          contentStyle: { backgroundColor: '#FFFFFF' },
+          headerStyle: { backgroundColor: '#F5F5F5', elevation: 0, shadowOpacity: 0 },
+          cardStyle: { backgroundColor: '#FFFFFF' },
           header: () => <RegisterHeader />,
         }}
       />
@@ -43,8 +42,7 @@ export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
         options={{
           headerShown: true,
           title: '',
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: '#F5F5F5' },
+          headerStyle: { backgroundColor: '#F5F5F5', elevation: 0, shadowOpacity: 0 },
         }}
       />
       <Stack.Screen
@@ -53,8 +51,7 @@ export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
         options={{
           headerShown: true,
           title: '',
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: '#F5F5F5' },
+          headerStyle: { backgroundColor: '#F5F5F5', elevation: 0, shadowOpacity: 0 },
           header: () => <ProfileHeader />,
         }}
       />
@@ -64,8 +61,7 @@ export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
         options={{
           headerShown: true,
           title: '',
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: '#F5F5F5' },
+          headerStyle: { backgroundColor: '#F5F5F5', elevation: 0, shadowOpacity: 0 },
           header: () => <DeleteAccountHeader />,
         }}
       />
@@ -75,8 +71,7 @@ export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
         options={{
           headerShown: true,
           title: '',
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: '#F5F5F5' },
+          headerStyle: { backgroundColor: '#F5F5F5', elevation: 0, shadowOpacity: 0 },
         }}
       />
       <Stack.Screen
@@ -85,8 +80,8 @@ export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
         options={{
           title: 'Channel info',
           headerShown: false,
-          headerStyle: { backgroundColor: '#F5F5F5' },
-          contentStyle: { backgroundColor: '#F5F5F5' },
+          headerStyle: { backgroundColor: '#F5F5F5', elevation: 0, shadowOpacity: 0 },
+          cardStyle: { backgroundColor: '#F5F5F5' },
         }}
         initialParams={{}}
       />
@@ -95,8 +90,8 @@ export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
         component={ReportsChannelDetailScreen}
         options={{
           headerShown: false,
-          headerStyle: { backgroundColor: '#F5F5F5' },
-          contentStyle: { backgroundColor: '#F5F5F5' },
+          headerStyle: { backgroundColor: '#F5F5F5', elevation: 0, shadowOpacity: 0 },
+          cardStyle: { backgroundColor: '#F5F5F5' },
         }}
       />
     </Stack.Navigator>
