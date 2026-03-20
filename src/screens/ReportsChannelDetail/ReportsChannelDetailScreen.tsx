@@ -41,6 +41,7 @@ export function ReportsChannelDetailScreen() {
         participantsCount={c.participantsCount}
         onBack={c.onBack}
         onAvatarPress={c.onAvatarPress}
+        onCenterPress={c.onAvatarPress}
         avatarVariant="reporting"
         avatarBorderRadius={c.avatarBorderRadius}
       />

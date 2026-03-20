@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useCallback, useMemo, useState, useRef } from 'react';
 import { View, SectionList, ActivityIndicator, RefreshControl } from 'react-native';
 import { BlurView } from '@sbaiahmed1/react-native-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -57,7 +57,7 @@ export function ChannelDetailScreen({ route }: Props) {
 
   const onBack = useCallback(() => navigation.goBack(), [navigation]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     navigation.setOptions({
       headerShown: true,
       title: '',
@@ -69,6 +69,7 @@ export function ChannelDetailScreen({ route }: Props) {
           participantsCount={c.participantsCount}
           onBack={onBack}
           onAvatarPress={c.onOpenChannelInfo}
+          onCenterPress={c.onOpenChannelInfo}
           avatarVariant={c.avatarVariant}
           avatarBorderRadius={c.avatarBorderRadius}
         />

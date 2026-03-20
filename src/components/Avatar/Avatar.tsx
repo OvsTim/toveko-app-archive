@@ -48,6 +48,7 @@ export function Avatar({
           source={iconAvatarReporting}
           style={{ width: iconSize, height: iconSize }}
           resizeMode="contain"
+          pointerEvents="none"
         />
       </View>
     );
@@ -55,7 +56,11 @@ export function Avatar({
 
   return (
     <View style={[styles.root, { width: size, height: size, borderRadius, backgroundColor: bg }]}>
-      <Text style={[styles.text, { color, fontSize, lineHeight }, textStyle]} numberOfLines={1}>
+      <Text
+        style={[styles.text, { color, fontSize, lineHeight }, textStyle]}
+        numberOfLines={1}
+        pointerEvents="none"
+      >
         {letters.slice(0, 2)}
       </Text>
     </View>

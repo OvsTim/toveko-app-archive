@@ -58,13 +58,6 @@ export function ChannelsScreen() {
     navigation.navigate('Profile');
   }, [navigation, c]);
 
-  const handleChannelInfoPress = useCallback(
-    (channelId: string) => {
-      navigation.navigate('ChannelInfo', { channelId });
-    },
-    [navigation],
-  );
-
   const handleScroll = useCallback(
     (e: { nativeEvent: { contentOffset: { y: number } } }) => {
       const raw = e.nativeEvent.contentOffset.y;
@@ -180,7 +173,7 @@ export function ChannelsScreen() {
               avatarBorderRadius={item.avatarBorderRadius}
               unreadCount={item.unreadCount}
               onPress={() => handleOpenChannel(item)}
-              onAvatarPress={() => handleChannelInfoPress(item.id)}
+              onAvatarPress={() => handleOpenChannel(item)}
               avatarLoading={false}
             />
           )}

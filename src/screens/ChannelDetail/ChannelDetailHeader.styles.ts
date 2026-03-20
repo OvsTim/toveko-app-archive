@@ -4,6 +4,7 @@ import { neutral, spacing, typography } from '../../types/theme';
 
 export const styles = StyleSheet.create({
   container: {
+    width: '100%',
     backgroundColor: neutral[100],
     paddingTop: spacing['2x'],
     paddingBottom: spacing['1.5x'],

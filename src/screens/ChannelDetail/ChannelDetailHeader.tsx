@@ -1,6 +1,6 @@
 /** Figma 9839-2096 (channelType 1), 9855-47001 (channelType 2). */
 import React from 'react';
-import { View, Pressable, Image } from 'react-native';
+import { View, Pressable, Image, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@components/Text';
 import { Avatar, type AvatarVariant } from '@components/Avatar';
@@ -15,6 +15,8 @@ type Props = {
   participantsCount: number;
   onBack: () => void;
   onAvatarPress?: () => void;
+  /** Title + participant line (center); e.g. open channel info. */
+  onCenterPress?: () => void;
   /** channelType 1 = simple, channelType 2 = multi (Figma). */
   avatarVariant: AvatarVariant;
   /** Type 2 = 18, type 1 & 3 = circle. */
@@ -32,6 +34,7 @@ export function ChannelDetailHeader({
   participantsCount,
   onBack,
   onAvatarPress,
+  onCenterPress,
   avatarVariant,
   avatarBorderRadius,
 }: Props) {
@@ -40,19 +43,40 @@ export function ChannelDetailHeader({
   const subtitle = formatParticipants(participantsCount);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + spacing['3x'] }]}>
-      <View style={styles.row}>
+    <View
+      style={[styles.container, { paddingTop: insets.top + spacing['3x'] }]}
+      pointerEvents="box-none"
+    >
+      <View style={styles.row} pointerEvents="box-none">
         <Pressable style={styles.backWrap} onPress={onBack} accessibilityRole="button">
           <Image source={iconBack} style={styles.backImage} resizeMode="contain" />
         </Pressable>
-        <View style={styles.titleBlock}>
-          <Text style={styles.title} numberOfLines={1}>
-            {channel?.name ?? '—'}
-          </Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        </View>
+        {onCenterPress ? (
+          <TouchableOpacity
+            style={styles.titleBlock}
+            onPress={onCenterPress}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Информация о канале"
+            hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+          >
+            <Text style={styles.title} numberOfLines={1} pointerEvents="none">
+              {channel?.name ?? '—'}
+            </Text>
+            <Text style={styles.subtitle} numberOfLines={1} pointerEvents="none">
+              {subtitle}
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.titleBlock}>
+            <Text style={styles.title} numberOfLines={1}>
+              {channel?.name ?? '—'}
+            </Text>
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          </View>
+        )}
         <View style={styles.avatarWrap}>
           <Pressable
             onPress={onAvatarPress}

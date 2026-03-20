@@ -11,9 +11,15 @@ export interface ChannelCardProps {
   /** Avatar shape: undefined = circle, 18 = rounded (channel type 2). */
   avatarBorderRadius?: number;
   unreadCount?: number;
+  /**
+   * Message block to the right of the avatar (title + badge). When `onChannelNamePress` is omitted,
+   * the title is included—full block is one target. When `onChannelNamePress` is set, the name is a separate target.
+   */
   onPress?: () => void;
-  /** When set, pressing the avatar opens channel info (and does not trigger onPress). */
+  /** Avatar; typically the same action as `onPress` for channel list → detail. */
   onAvatarPress?: () => void;
+  /** Optional: only the channel name; use when the name should not fire `onPress` (e.g. open info). */
+  onChannelNamePress?: () => void;
   /** When true, show activity indicator in avatar slot (keeps layout stable). */
   avatarLoading?: boolean;
 }
@@ -25,6 +31,7 @@ export function ChannelCard({
   unreadCount,
   onPress,
   onAvatarPress,
+  onChannelNamePress,
   avatarLoading = false,
 }: ChannelCardProps) {
   const letters = getAvatarLetters(channelName);
@@ -42,8 +49,35 @@ export function ChannelCard({
       />
     );
 
+  const title = (
+    <Text variant="title" style={styles.channelName} numberOfLines={1} pointerEvents="none">
+      {channelName}
+    </Text>
+  );
+
+  const messageInner = (
+    <View style={styles.titleRow}>
+      {onChannelNamePress ? (
+        <Pressable style={styles.titleText} onPress={onChannelNamePress}>
+          {title}
+        </Pressable>
+      ) : (
+        <View style={styles.titleText}>{title}</View>
+      )}
+      <View style={styles.rightColumn}>
+        {unreadCount != null && unreadCount > 0 && (
+          <View style={styles.badge}>
+            <Text variant="label" style={styles.badgeText} pointerEvents="none">
+              {unreadCount > 99 ? '99+' : String(unreadCount)}
+            </Text>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+
   return (
-    <Pressable style={styles.card} onPress={onPress}>
+    <View style={styles.card}>
       {onAvatarPress ? (
         <Pressable style={styles.avatarWrap} onPress={onAvatarPress}>
           {avatarSlot}
@@ -53,25 +87,14 @@ export function ChannelCard({
           {avatarSlot}
         </View>
       )}
-      <View style={styles.messageBlock}>
-        <View style={styles.titleRow}>
-          <View style={styles.titleText}>
-            <Text variant="title" style={styles.channelName} numberOfLines={1}>
-              {channelName}
-            </Text>
-          </View>
-          <View style={styles.rightColumn}>
-            {unreadCount != null && unreadCount > 0 && (
-              <View style={styles.badge}>
-                <Text variant="label" style={styles.badgeText}>
-                  {unreadCount > 99 ? '99+' : String(unreadCount)}
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-      </View>
-    </Pressable>
+      {onPress ? (
+        <Pressable style={styles.messageBlock} onPress={onPress}>
+          {messageInner}
+        </Pressable>
+      ) : (
+        <View style={styles.messageBlock}>{messageInner}</View>
+      )}
+    </View>
   );
 }
 
@@ -87,6 +110,7 @@ const styles = StyleSheet.create({
     minHeight: CARD_ROW_MIN_HEIGHT,
   },
   avatarWrap: {
+    zIndex: 1,
     width: AVATAR_SIZE,
     minHeight: AVATAR_SIZE + MESSAGE_BLOCK_PADDING_V * 2,
     paddingVertical: MESSAGE_BLOCK_PADDING_V,
