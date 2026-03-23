@@ -47,6 +47,9 @@ function mapApiChannelToDisplay(c: ChannelItem): DisplayChannelItem {
 export interface ChannelsController {
   channels: DisplayChannelItem[];
   displayChannels: DisplayChannelItem[];
+  isSearchMode: boolean;
+  enterSearchMode: () => void;
+  exitSearchMode: () => void;
   searchQuery: string;
   setSearchQuery: (value: string) => void;
   clearSearch: () => void;
@@ -60,6 +63,7 @@ export interface ChannelsController {
 export function useChannelsController(): ChannelsController {
   const { data, isLoading, error, refetch } = useChannelsList();
   const { requestPermission, permissionStatus } = useFcmContext();
+  const [isSearchMode, setIsSearchMode] = useState(false);
   const [searchQuery, setSearchQueryState] = useState('');
 
   useEffect(() => {
@@ -75,7 +79,7 @@ export function useChannelsController(): ChannelsController {
   );
 
   const channels = useMemo(
-    () => (data ? data.map(mapApiChannelToDisplay) : []),
+    () => (data ? data.filter((c) => c.active).map(mapApiChannelToDisplay) : []),
     [data],
   );
 
@@ -86,6 +90,15 @@ export function useChannelsController(): ChannelsController {
 
   const setSearchQuery = useCallback((value: string) => {
     setSearchQueryState(value);
+  }, []);
+
+  const enterSearchMode = useCallback(() => {
+    setIsSearchMode(true);
+  }, []);
+
+  const exitSearchMode = useCallback(() => {
+    setIsSearchMode(false);
+    setSearchQueryState('');
   }, []);
 
   const clearSearch = useCallback(() => {
@@ -102,6 +115,9 @@ export function useChannelsController(): ChannelsController {
   return {
     channels,
     displayChannels,
+    isSearchMode,
+    enterSearchMode,
+    exitSearchMode,
     searchQuery,
     setSearchQuery,
     clearSearch,

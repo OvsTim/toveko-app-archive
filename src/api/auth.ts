@@ -34,13 +34,8 @@ export async function login(loginValue: string, password: string): Promise<Login
 
 export async function refresh(refreshKey: string): Promise<RefreshResponse> {
   const body = refreshRequestSchema.parse({ refreshKey });
-  const oldAccessToken = authStore.accessToken;
   const config = {
     _isRefreshRequest: true,
-    headers: {
-      ...(oldAccessToken != null ? { Authorization: `Bearer ${oldAccessToken}` } : {}),
-      ...(authStore.accountId != null ? { 'X-Account-Id': String(authStore.accountId) } : {}),
-    },
   } as import('axios').AxiosRequestConfig &
     import('./client').ApiRequestConfig;
   const { data } = await apiClient.post<unknown>('/refresh', body, config);

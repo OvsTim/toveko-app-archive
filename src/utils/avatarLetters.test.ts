@@ -37,6 +37,14 @@ describe('getAvatarLetters', () => {
     expect(getAvatarLetters('A.B')).toBe('AB');
   });
 
+  it('parenthetical surname contributes letter, not bracket', () => {
+    expect(getAvatarLetters('Ресторан (Лифшиц)')).toBe('РЛ');
+  });
+
+  it('mixed punctuation still resolves to first two letter tokens', () => {
+    expect(getAvatarLetters('Test _ (Name)')).toBe('TN');
+  });
+
   it('name is all symbols falls back to first two chars', () => {
     expect(getAvatarLetters('- -')).toBe('- ');
   });

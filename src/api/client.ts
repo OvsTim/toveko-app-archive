@@ -77,7 +77,6 @@ apiClient.interceptors.response.use(
     }
     try {
       const oldAccessToken = authStore.accessToken;
-      const accountId = authStore.accountId;
       const requestAuthHeader = (originalConfig?.headers as { Authorization?: unknown } | undefined)
         ?.Authorization;
       console.warn('[auth][refresh] refreshKey:', refreshKey, 'exists?', Boolean(refreshKey));
@@ -85,13 +84,8 @@ apiClient.interceptors.response.use(
 
       if (!refreshInFlight) {
         refreshInFlight = (async () => {
-          const refreshConfig = {
-            _isRefreshRequest: true,
-            headers: {
-              ...(accountId != null ? { 'X-Account-Id': String(accountId) } : {}),
-              ...(oldAccessToken ? { Authorization: `Bearer ${oldAccessToken}` } : {}),
-            },
-          } as import('axios').AxiosRequestConfig & ApiRequestConfig;
+          const refreshConfig = { _isRefreshRequest: true } as
+            import('axios').AxiosRequestConfig & ApiRequestConfig;
 
           const { data } = await apiClient.post<unknown>('/refresh', { refreshKey }, refreshConfig);
           const parsed = refreshResponseSchema.safeParse(data);

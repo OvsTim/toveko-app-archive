@@ -28,6 +28,7 @@ export function useAuthController(): AuthController {
   const [passwordState, setPasswordInputState] = useState<InputState>('empty');
   const [emailError, setEmailError] = useState<string | undefined>();
   const [passwordError, setPasswordError] = useState<string | undefined>();
+  const [credentialsError, setCredentialsError] = useState<string | undefined>();
 
   const { mutate: login, isPending } = useLogin();
   const isLoginDisabled =
@@ -40,18 +41,43 @@ export function useAuthController(): AuthController {
 
   const setEmail = useCallback((text: string) => {
     setEmailState(text);
+    // If the previous submit failed with invalid credentials, the error is shared.
+    // Editing either field must clear the shared error state for BOTH inputs.
+    if (credentialsError) {
+      setCredentialsError(undefined);
+      setEmailError(undefined);
+      setPasswordError(undefined);
+      setEmailInputState(text ? 'completed' : 'empty');
+      setPasswordInputState(password.trim() ? 'completed' : 'empty');
+      return;
+    }
+
+    // Field-level errors (e.g. "Введите email") clear only for the edited field.
     setEmailError(undefined);
     setEmailInputState(text ? 'completed' : 'empty');
-  }, []);
+  }, [credentialsError, password]);
 
   const setPassword = useCallback((text: string) => {
     setPasswordState(text);
+    // If the previous submit failed with invalid credentials, the error is shared.
+    // Editing either field must clear the shared error state for BOTH inputs.
+    if (credentialsError) {
+      setCredentialsError(undefined);
+      setPasswordError(undefined);
+      setEmailError(undefined);
+      setPasswordInputState(text ? 'completed' : 'empty');
+      setEmailInputState(email.trim() ? 'completed' : 'empty');
+      return;
+    }
+
+    // Field-level errors (e.g. "Введите пароль") clear only for the edited field.
     setPasswordError(undefined);
     setPasswordInputState(text ? 'completed' : 'empty');
-  }, []);
+  }, [credentialsError, email]);
 
   const submit = useCallback(() => {
     let valid = true;
+    setCredentialsError(undefined);
     if (!email.trim()) {
       setEmailError('Введите email');
       setEmailInputState('error');
@@ -75,6 +101,7 @@ export function useAuthController(): AuthController {
       {
         onError: () => {
           const msg = 'Неверный логин или пароль';
+          setCredentialsError(msg);
           setEmailInputState('error');
           setPasswordError(msg);
           setPasswordInputState('error');
