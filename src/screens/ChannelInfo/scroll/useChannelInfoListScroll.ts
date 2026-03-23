@@ -3,14 +3,15 @@ import type { FlatList } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useAnimatedScrollHandler, useSharedValue, runOnJS } from 'react-native-reanimated';
 import { useChannelInfoScroll } from './ChannelInfoScrollContext';
+import { LOCK_EXPANDED_MIN, LOCK_EXPANDED_MAX } from './channelInfoScrollConstants';
 
 // Gives onMomentumScrollBegin time to arrive and cancel the deferred drag-end
 // snap. Android fires onScrollEndDrag before onMomentumScrollBegin.
 const DRAG_END_SNAP_DELAY_MS = 50;
 
-export function useChannelInfoListScroll(tabIndex: number) {
+export function useChannelInfoListScroll(tabIndex: number, itemCount: number) {
   const isFocused = useIsFocused();
-  const { scrollY, setFocusedTabIndex, expandedHeaderHeight } = useChannelInfoScroll();
+  const { scrollY, activeTabItemCount, setFocusedTabIndex, setActiveTabItemCount, expandedHeaderHeight } = useChannelInfoScroll();
 
   // Sync isFocused to a shared value so the UI-thread worklet can read it.
   const isFocusedSV = useSharedValue(isFocused);
@@ -36,9 +37,11 @@ export function useChannelInfoListScroll(tabIndex: number) {
     if (expandedHeaderHeight === 0) return;
     const offset = listOffsetRef.current;
     if (offset <= 0 || offset >= expandedHeaderHeight) return;
-    const target = offset < expandedHeaderHeight / 2 ? 0 : expandedHeaderHeight;
+    const count = activeTabItemCount.value;
+    const locked = count >= LOCK_EXPANDED_MIN && count <= LOCK_EXPANDED_MAX;
+    const target = locked || offset < expandedHeaderHeight / 2 ? 0 : expandedHeaderHeight;
     listRef.current?.scrollToOffset({ offset: target, animated: true });
-  }, [expandedHeaderHeight]);
+  }, [expandedHeaderHeight, activeTabItemCount]);
 
   const updateListOffset = useCallback((offset: number) => {
     listOffsetRef.current = offset;
@@ -55,10 +58,11 @@ export function useChannelInfoListScroll(tabIndex: number) {
   useEffect(() => {
     if (isFocused) {
       setFocusedTabIndex(tabIndex);
+      setActiveTabItemCount(itemCount);
       cancelDragEndTimer();
       listOffsetRef.current = 0;
     }
-  }, [isFocused, tabIndex, setFocusedTabIndex, cancelDragEndTimer]);
+  }, [isFocused, tabIndex, itemCount, setFocusedTabIndex, setActiveTabItemCount, cancelDragEndTimer]);
 
   useEffect(() => {
     return () => { cancelDragEndTimer(); };

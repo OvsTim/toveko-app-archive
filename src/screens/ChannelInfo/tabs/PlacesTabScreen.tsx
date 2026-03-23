@@ -15,7 +15,7 @@ const PLACES_TAB_INDEX = 1;
 export function PlacesTabScreen() {
   const insets = useSafeAreaInsets();
   const { places } = useChannelInfoData();
-  const { listRef, scrollHandler, scrollEventThrottle } = useChannelInfoListScroll(PLACES_TAB_INDEX);
+  const { listRef, scrollHandler, scrollEventThrottle } = useChannelInfoListScroll(PLACES_TAB_INDEX, places.length);
 
   return (
     <AnimatedFlatList

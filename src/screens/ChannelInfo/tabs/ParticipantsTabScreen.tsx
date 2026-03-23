@@ -15,7 +15,7 @@ const PARTICIPANTS_TAB_INDEX = 0;
 export function ParticipantsTabScreen() {
   const insets = useSafeAreaInsets();
   const { accounts } = useChannelInfoData();
-  const { listRef, scrollHandler, scrollEventThrottle } = useChannelInfoListScroll(PARTICIPANTS_TAB_INDEX);
+  const { listRef, scrollHandler, scrollEventThrottle } = useChannelInfoListScroll(PARTICIPANTS_TAB_INDEX, accounts.length);
 
   return (
     <AnimatedFlatList

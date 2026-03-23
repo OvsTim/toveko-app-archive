@@ -11,7 +11,9 @@ import type { SharedValue } from 'react-native-reanimated';
 
 type ScrollContextValue = {
   scrollY: SharedValue<number>;
+  activeTabItemCount: SharedValue<number>;
   setFocusedTabIndex: (index: number) => void;
+  setActiveTabItemCount: (count: number) => void;
   expandedHeaderHeight: number;
   setExpandedHeaderHeight: (height: number) => void;
 };
@@ -20,6 +22,7 @@ const ChannelInfoScrollContext = createContext<ScrollContextValue | null>(null);
 
 export function ChannelInfoScrollProvider({ children }: { children: React.ReactNode }) {
   const scrollY = useSharedValue(0);
+  const activeTabItemCount = useSharedValue(0);
   const [expandedHeaderHeight, setExpandedHeaderHeight] = useState(0);
 
   const setFocusedTabIndex = useCallback(
@@ -29,11 +32,18 @@ export function ChannelInfoScrollProvider({ children }: { children: React.ReactN
     [scrollY],
   );
 
+  const setActiveTabItemCount = useCallback(
+    (count: number) => {
+      activeTabItemCount.value = count;
+    },
+    [activeTabItemCount],
+  );
+
   const value = useMemo<ScrollContextValue>(
-    () => ({ scrollY, setFocusedTabIndex, expandedHeaderHeight, setExpandedHeaderHeight }),
-    // scrollY is a stable ref; expandedHeaderHeight triggers re-memos on change
+    () => ({ scrollY, activeTabItemCount, setFocusedTabIndex, setActiveTabItemCount, expandedHeaderHeight, setExpandedHeaderHeight }),
+    // scrollY and activeTabItemCount are stable refs; expandedHeaderHeight triggers re-memos on change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [setFocusedTabIndex, expandedHeaderHeight],
+    [setFocusedTabIndex, setActiveTabItemCount, expandedHeaderHeight],
   );
 
   return (
