@@ -9,8 +9,8 @@ export function ChannelDetailEmptyState() {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
-        <View style={styles.iconWrapper}>
-        <Image source={iconMessageSquareText} style={styles.icon} resizeMode="contain" />
+        <View style={[styles.iconWrapper, styles.iconBg]}>
+          <Image source={iconMessageSquareText} style={styles.icon} resizeMode="contain" />
         </View>
         <Text variant="title" style={[styles.title, { color: neutral[400] }]}>
           Нет отзывов по этой локации

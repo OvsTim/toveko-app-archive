@@ -34,6 +34,6 @@ export const reviewItemSchema = z.object({
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 
 export const reviewsResponseSchema = z.object({
-  reviews: z.array(reviewItemSchema),
+  reviews: z.array(reviewItemSchema).optional(),
 });
 export type ReviewsResponse = z.infer<typeof reviewsResponseSchema>;

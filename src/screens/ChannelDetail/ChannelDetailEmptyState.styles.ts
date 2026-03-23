@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { neutral, spacing } from '../../types/theme';
+import { spacing } from '../../types/theme';
 
 /** Figma 9877-39528: Wrapper > Container > Title+Text. Column center, gap 8px, padding 0 16px. */
 export const styles = StyleSheet.create({
@@ -25,8 +25,7 @@ export const styles = StyleSheet.create({
     width: 40,
     height: 40,
   },
-  iconPlaceholder: {
-    backgroundColor: neutral[300],
+  iconBg: {
     borderRadius: 8,
   },
   title: {

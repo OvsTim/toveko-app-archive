@@ -7,5 +7,5 @@ import {
 export async function reviewsByChannel(channelID: number): Promise<ReviewItem[]> {
   const { data } = await apiClient.get<unknown>(`/reviews/${channelID}`);
   const parsed = reviewsResponseSchema.parse(data);
-  return parsed.reviews;
+  return parsed.reviews ?? [];
 }
