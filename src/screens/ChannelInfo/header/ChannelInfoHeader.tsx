@@ -30,7 +30,6 @@ import type { ChannelItem } from '@api/types/channel';
 import { iconBack } from '@assets/icons';
 import { spacing } from '../../../types/theme';
 import { useChannelInfoScroll } from '../scroll/ChannelInfoScrollContext';
-import { LOCK_EXPANDED_MIN, LOCK_EXPANDED_MAX } from '../scroll/channelInfoScrollConstants';
 import { ChannelInfoExpandedContent } from './ChannelInfoExpandedContent';
 import { styles } from './ChannelInfoHeader.styles';
 
@@ -45,7 +44,7 @@ type Props = {
 
 export function ChannelInfoHeader({ channel, participantsCount, onBack }: Props) {
   const insets = useSafeAreaInsets();
-  const { scrollY, activeTabItemCount, setExpandedHeaderHeight } = useChannelInfoScroll();
+  const { scrollY, setExpandedHeaderHeight } = useChannelInfoScroll();
   const { width: windowWidth } = useWindowDimensions();
   const titleMinWidth = windowWidth * 0.7;
 
@@ -55,6 +54,10 @@ export function ChannelInfoHeader({ channel, participantsCount, onBack }: Props)
     (h: number) => {
       expandedHeightSV.value = h;
       setExpandedHeaderHeight(h);
+      if (__DEV__) {
+        // eslint-disable-next-line no-console
+        console.log('[ChannelInfo][Header] measured expanded height', { h });
+      }
     },
     [expandedHeightSV, setExpandedHeaderHeight],
   );
@@ -70,9 +73,6 @@ export function ChannelInfoHeader({ channel, participantsCount, onBack }: Props)
   const expandedStyle = useAnimatedStyle(() => {
     const h = expandedHeightSV.value;
     if (h === 0) return { opacity: 0 };
-    const count = activeTabItemCount.value;
-    const locked = count >= LOCK_EXPANDED_MIN && count <= LOCK_EXPANDED_MAX;
-    if (locked) return { height: h, opacity: 1, overflow: 'hidden' as const };
     return {
       height: interpolate(scrollY.value, [0, h], [h, 0], Extrapolation.CLAMP),
       opacity: interpolate(scrollY.value, [0, h * TITLE_FADE_START_RATIO], [1, 0], Extrapolation.CLAMP),
@@ -84,9 +84,6 @@ export function ChannelInfoHeader({ channel, participantsCount, onBack }: Props)
   const titleStyle = useAnimatedStyle(() => {
     const h = expandedHeightSV.value;
     if (h === 0) return { opacity: 0 };
-    const count = activeTabItemCount.value;
-    const locked = count >= LOCK_EXPANDED_MIN && count <= LOCK_EXPANDED_MAX;
-    if (locked) return { opacity: 0 };
     return {
       opacity: interpolate(
         scrollY.value,
@@ -101,9 +98,6 @@ export function ChannelInfoHeader({ channel, participantsCount, onBack }: Props)
   const idStyle = useAnimatedStyle(() => {
     const h = expandedHeightSV.value;
     if (h === 0) return { opacity: 0 };
-    const count = activeTabItemCount.value;
-    const locked = count >= LOCK_EXPANDED_MIN && count <= LOCK_EXPANDED_MAX;
-    if (locked) return { opacity: 1 };
     return {
       opacity: interpolate(
         scrollY.value,
