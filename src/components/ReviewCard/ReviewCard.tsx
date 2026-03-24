@@ -1,6 +1,6 @@
 /** Figma 9855-46990: review content card only (no buttons). */
-import React, { useState } from 'react';
-import { View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Linking, Pressable, View } from 'react-native';
 import dayjs from 'dayjs';
 import { spacing } from '../../types/theme';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
@@ -15,6 +15,23 @@ export interface ReviewCardProps {
 }
 
 const BACKEND_DATE_FORMAT = 'DD/MM/YYYY HH:mm';
+
+function getContactLink(rawContact: string): string | null {
+  const contact = rawContact.trim();
+  if (!contact) return null;
+
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+  if (isEmail) return `mailto:${contact}`;
+
+  const hasAtSymbol = contact.includes('@');
+  const isPhone = !hasAtSymbol && /^[0-9+\-()\s]+$/.test(contact);
+  if (!isPhone) return null;
+
+  const normalizedPhone = contact.replace(/[\s()-]/g, '');
+  if (!normalizedPhone || !/[0-9]/.test(normalizedPhone)) return null;
+
+  return `tel:${normalizedPhone}`;
+}
 
 function formatReviewDate(backendDate: string): { full: string; timeOnly: string } {
   const d = dayjs(backendDate, BACKEND_DATE_FORMAT);
@@ -39,6 +56,15 @@ export function ReviewCard({ review }: ReviewCardProps) {
   const providerName = review.providerName?.trim();
   const sourceDateText = [providerName, dateFull].filter(Boolean).join(', ');
   const reviewBody = review.reviewBody?.trim();
+  const contactValue = review.userUrl?.trim();
+  const contactLink = useMemo(
+    () => (contactValue ? getContactLink(contactValue) : null),
+    [contactValue],
+  );
+  const handleContactPress = useCallback(() => {
+    if (!contactLink) return;
+    Linking.openURL(contactLink);
+  }, [contactLink]);
 
   const textBlockMarginRight = dateTimeOnly ? timeWidth + spacing['2x'] : 0;
 
@@ -85,6 +111,22 @@ export function ReviewCard({ review }: ReviewCardProps) {
                 <Text style={styles.value} numberOfLines={1}>
                   {authorName}
                 </Text>
+              </View>
+            ) : null}
+            {contactValue ? (
+              <View style={styles.labelValueRow}>
+                <Text style={styles.label}>Контакт:</Text>
+                {contactLink ? (
+                  <Pressable onPress={handleContactPress} accessibilityRole="link">
+                    <Text style={styles.value} numberOfLines={1}>
+                      {contactValue}
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <Text style={styles.value} numberOfLines={1}>
+                    {contactValue}
+                  </Text>
+                )}
               </View>
             ) : null}
           </View>
