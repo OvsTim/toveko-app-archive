@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import { FlatList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
@@ -12,22 +12,37 @@ import { spacing } from '../../../types/theme';
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
 
 const PARTICIPANTS_TAB_INDEX = 0;
+const VIEWPORT_FIT_EPSILON_PX = 2;
 
 export function ParticipantsTabScreen() {
   const insets = useSafeAreaInsets();
   const { accounts } = useChannelInfoData();
   const { expandedHeaderHeight } = useChannelInfoScroll();
-  const isVeryShortList = accounts.length <= 2;
-  const { listRef, scrollHandler, scrollEventThrottle, onTouchMove } = useChannelInfoListScroll(
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
+  const baseBottomPadding = spacing['4x'] + insets.bottom + expandedHeaderHeight;
+  const shortListFooterHeight = expandedHeaderHeight + 1;
+  const effectiveContentHeight = Math.max(0, contentHeight - baseBottomPadding - shortListFooterHeight);
+  const isViewportKnown = viewportHeight > 0 && contentHeight > 0;
+  const availableScrollRange = Math.max(0, effectiveContentHeight - viewportHeight);
+  const isVeryShortList = isViewportKnown && availableScrollRange <= expandedHeaderHeight + VIEWPORT_FIT_EPSILON_PX;
+  const { listRef, scrollHandler, scrollEventThrottle, onTouchStart, onTouchMove } = useChannelInfoListScroll(
     PARTICIPANTS_TAB_INDEX,
-    isVeryShortList,
+    { collapseOnAnyPositiveScroll: isVeryShortList },
   );
+  const handleLayout = useCallback((event: { nativeEvent: { layout: { height: number } } }) => {
+    setViewportHeight(event.nativeEvent.layout.height);
+  }, []);
+
+  const handleContentSizeChange = useCallback((_w: number, h: number) => {
+    setContentHeight(h);
+  }, []);
 
   const contentContainerStyle = useMemo(
     () => ({
-      paddingBottom: spacing['4x'] + insets.bottom + expandedHeaderHeight,
+      paddingBottom: baseBottomPadding,
     }),
-    [expandedHeaderHeight, insets.bottom],
+    [baseBottomPadding],
   );
 
   return (
@@ -39,8 +54,11 @@ export function ParticipantsTabScreen() {
       bounces
       alwaysBounceVertical
       overScrollMode="always"
+      onLayout={handleLayout}
+      onContentSizeChange={handleContentSizeChange}
       contentContainerStyle={contentContainerStyle}
-      ListFooterComponent={isVeryShortList ? <View style={{ height: expandedHeaderHeight + 1 }} /> : null}
+      ListFooterComponent={<View style={{ height: shortListFooterHeight }} />}
+      onTouchStart={isVeryShortList ? onTouchStart : undefined}
       onTouchMove={isVeryShortList ? onTouchMove : undefined}
       scrollEventThrottle={scrollEventThrottle}
       onScroll={scrollHandler}

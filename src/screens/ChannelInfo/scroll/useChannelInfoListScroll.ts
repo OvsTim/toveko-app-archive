@@ -7,10 +7,20 @@ import { useChannelInfoScroll } from './ChannelInfoScrollContext';
 // Gives onMomentumScrollBegin time to arrive and cancel the deferred drag-end
 // snap. Android fires onScrollEndDrag before onMomentumScrollBegin.
 const DRAG_END_SNAP_DELAY_MS = 50;
+const TOP_RESET_EPSILON_PX = 2;
+const TOUCH_DIRECTION_THRESHOLD_PX = 6;
 
-export function useChannelInfoListScroll(tabIndex: number, collapseOnAnyPositiveScroll = false) {
+type UseChannelInfoListScrollOptions = {
+  collapseOnAnyPositiveScroll?: boolean;
+};
+
+export function useChannelInfoListScroll(
+  tabIndex: number,
+  options?: UseChannelInfoListScrollOptions,
+) {
   const isFocused = useIsFocused();
   const { scrollY, setFocusedTabIndex, expandedHeaderHeight } = useChannelInfoScroll();
+  const collapseOnAnyPositiveScroll = options?.collapseOnAnyPositiveScroll ?? false;
 
   // Sync isFocused to a shared value so the UI-thread worklet can read it.
   const isFocusedSV = useSharedValue(isFocused);
@@ -23,6 +33,9 @@ export function useChannelInfoListScroll(tabIndex: number, collapseOnAnyPositive
   // so header and list always agree.
   const listRef = useRef<FlatList<any>>(null);
   const listOffsetRef = useRef(0);
+  const dragStartOffsetRef = useRef(0);
+  const touchStartYRef = useRef<number | null>(null);
+  const touchGestureHandledRef = useRef(false);
   const dragEndSnapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const forcedCollapseAppliedRef = useRef(false);
 
@@ -39,25 +52,44 @@ export function useChannelInfoListScroll(tabIndex: number, collapseOnAnyPositive
     }
   }, []);
 
+  const resetForcedCollapse = useCallback((reason: 'top' | 'expanded' | 'focus' | 'momentum') => {
+    if (!forcedCollapseAppliedRef.current) return;
+    forcedCollapseAppliedRef.current = false;
+    debugLog('resetForcedCollapse', { reason });
+  }, [debugLog]);
+
   const snapHeader = useCallback(() => {
     if (expandedHeaderHeight === 0) return;
     const offset = listOffsetRef.current;
     if (offset <= 0 || offset >= expandedHeaderHeight) return;
-    const target = collapseOnAnyPositiveScroll || offset >= expandedHeaderHeight / 2
-      ? expandedHeaderHeight
-      : 0;
+
+    let target = 0;
+    if (collapseOnAnyPositiveScroll) {
+      const draggingDownToExpand = offset < dragStartOffsetRef.current;
+      target = draggingDownToExpand ? 0 : expandedHeaderHeight;
+      if (target === 0) {
+        resetForcedCollapse('expanded');
+      }
+    } else {
+      target = offset >= expandedHeaderHeight / 2 ? expandedHeaderHeight : 0;
+    }
+
     debugLog('snapHeader', {
       offset,
       target,
+      dragStartOffset: dragStartOffsetRef.current,
       collapseOnAnyPositiveScroll,
       expandedHeaderHeight,
     });
     listRef.current?.scrollToOffset({ offset: target, animated: true });
-  }, [collapseOnAnyPositiveScroll, expandedHeaderHeight, debugLog]);
+  }, [collapseOnAnyPositiveScroll, expandedHeaderHeight, debugLog, resetForcedCollapse]);
 
   const updateListOffset = useCallback((offset: number) => {
     listOffsetRef.current = offset;
-  }, []);
+    if (offset <= TOP_RESET_EPSILON_PX) {
+      resetForcedCollapse('top');
+    }
+  }, [resetForcedCollapse]);
 
   const maybeForceCollapseForShortList = useCallback(
     (offset: number) => {
@@ -73,11 +105,6 @@ export function useChannelInfoListScroll(tabIndex: number, collapseOnAnyPositive
     },
     [collapseOnAnyPositiveScroll, expandedHeaderHeight, debugLog],
   );
-
-  const resetForcedCollapse = useCallback(() => {
-    forcedCollapseAppliedRef.current = false;
-    debugLog('resetForcedCollapse');
-  }, [debugLog]);
 
   const forceCollapseImmediatelyForShortList = useCallback(() => {
     if (!collapseOnAnyPositiveScroll) {
@@ -110,13 +137,49 @@ export function useChannelInfoListScroll(tabIndex: number, collapseOnAnyPositive
     }, DRAG_END_SNAP_DELAY_MS);
   }, [cancelDragEndTimer, snapHeader]);
 
-  const onTouchMove = useCallback(() => {
+  const onTouchStart = useCallback((event: { nativeEvent: { pageY?: number; locationY?: number } }) => {
+    const y = event.nativeEvent.pageY ?? event.nativeEvent.locationY;
+    if (typeof y !== 'number') return;
+    touchStartYRef.current = y;
+    touchGestureHandledRef.current = false;
+  }, []);
+
+  const onTouchMove = useCallback((event: { nativeEvent: { pageY?: number; locationY?: number } }) => {
     debugLog('onTouchMove', {
       collapseOnAnyPositiveScroll,
       expandedHeaderHeight,
     });
-    forceCollapseImmediatelyForShortList();
-  }, [collapseOnAnyPositiveScroll, expandedHeaderHeight, debugLog, forceCollapseImmediatelyForShortList]);
+    if (!collapseOnAnyPositiveScroll || expandedHeaderHeight === 0) return;
+    const startY = touchStartYRef.current;
+    const currentY = event.nativeEvent.pageY ?? event.nativeEvent.locationY;
+    if (startY == null || typeof currentY !== 'number') {
+      forceCollapseImmediatelyForShortList();
+      return;
+    }
+
+    const dy = currentY - startY;
+    if (Math.abs(dy) < TOUCH_DIRECTION_THRESHOLD_PX) return;
+    if (touchGestureHandledRef.current) return;
+
+    if (dy > 0 && listOffsetRef.current >= expandedHeaderHeight - TOP_RESET_EPSILON_PX) {
+      debugLog('touch fallback -> expand');
+      touchGestureHandledRef.current = true;
+      listOffsetRef.current = 0;
+      scrollY.value = 0;
+      listRef.current?.scrollToOffset({ offset: 0, animated: true });
+      resetForcedCollapse('expanded');
+      return;
+    }
+
+    if (dy < 0 && listOffsetRef.current <= TOP_RESET_EPSILON_PX) {
+      touchGestureHandledRef.current = true;
+      forceCollapseImmediatelyForShortList();
+    }
+  }, [collapseOnAnyPositiveScroll, expandedHeaderHeight, debugLog, forceCollapseImmediatelyForShortList, resetForcedCollapse, scrollY]);
+
+  const markDragStartOffset = useCallback(() => {
+    dragStartOffsetRef.current = listOffsetRef.current;
+  }, []);
 
   useEffect(() => {
     if (isFocused) {
@@ -124,14 +187,17 @@ export function useChannelInfoListScroll(tabIndex: number, collapseOnAnyPositive
       cancelDragEndTimer();
       const currentOffset = Math.max(0, scrollY.value);
       listOffsetRef.current = currentOffset;
-      forcedCollapseAppliedRef.current = false;
+      if (currentOffset <= TOP_RESET_EPSILON_PX) {
+        forcedCollapseAppliedRef.current = false;
+      }
       debugLog('focused', {
         currentOffset,
         collapseOnAnyPositiveScroll,
         expandedHeaderHeight,
       });
+      resetForcedCollapse('focus');
     }
-  }, [isFocused, tabIndex, setFocusedTabIndex, cancelDragEndTimer, scrollY, debugLog, collapseOnAnyPositiveScroll, expandedHeaderHeight]);
+  }, [isFocused, tabIndex, setFocusedTabIndex, cancelDragEndTimer, scrollY, debugLog, collapseOnAnyPositiveScroll, expandedHeaderHeight, resetForcedCollapse]);
 
   useEffect(() => {
     return () => { cancelDragEndTimer(); };
@@ -162,6 +228,7 @@ export function useChannelInfoListScroll(tabIndex: number, collapseOnAnyPositive
         collapseOnAnyPositiveScroll,
         expandedHeaderHeight,
       });
+      runOnJS(markDragStartOffset)();
       runOnJS(cancelDragEndTimer)();
       runOnJS(forceCollapseImmediatelyForShortList)();
     },
@@ -178,8 +245,8 @@ export function useChannelInfoListScroll(tabIndex: number, collapseOnAnyPositive
     onMomentumEnd: () => {
       'worklet';
       runOnJS(debugLog)('onMomentumEnd');
+      runOnJS(resetForcedCollapse)('momentum');
       runOnJS(snapHeader)();
-      runOnJS(resetForcedCollapse)();
     },
   });
 
@@ -187,6 +254,7 @@ export function useChannelInfoListScroll(tabIndex: number, collapseOnAnyPositive
     listRef,
     scrollHandler,
     scrollEventThrottle: 16,
+    onTouchStart,
     onTouchMove,
   };
 }
