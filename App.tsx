@@ -183,6 +183,11 @@ function App() {
   const [rehydrated, setRehydrated] = useState(false);
 
   useEffect(() => {
+    if (!__DEV__) return;
+    (globalThis as any).__authStore = authStore;
+  }, []);
+
+  useEffect(() => {
     authStore.hydrationPromise.then(() => {
       setRehydrated(true);
       setTimeout(() => {

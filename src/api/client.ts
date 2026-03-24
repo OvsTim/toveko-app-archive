@@ -19,11 +19,16 @@ function is500ParseFailedAuthBody(error: { response?: { status?: number; data?: 
   if (response?.status !== 500) return false;
   const data = response.data;
   if (typeof data !== 'object' || data === null) return false;
+  const causeRaw = 'cause' in data ? (data as { cause?: unknown }).cause : undefined;
+  const errorRaw = 'error' in data ? (data as { error?: unknown }).error : undefined;
+  if (typeof causeRaw !== 'string' || typeof errorRaw !== 'string') return false;
+
+  const normalizedCause = causeRaw.trim().toLowerCase();
+  const normalizedError = errorRaw.trim().toLowerCase();
+
   return (
-    'cause' in data &&
-    'error' in data &&
-    (data as { cause: unknown; error: unknown }).cause === 'parse failed' &&
-    (data as { cause: unknown; error: unknown }).error === 'unathorized'
+    normalizedCause === 'parse failed' &&
+    (normalizedError === 'unathorized' || normalizedError === 'unauthorized')
   );
 }
 
@@ -44,17 +49,15 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   }
   const token = authStore.accessToken;
   const accountId = authStore.accountId;
-  console.warn('[api][request] auth', {
-    url: config.url,
-    bearer: token,
-    refreshKey: authStore.refreshKey,
-    accountId,
-  });
-  if (config.headers.Authorization == null && token != null) {
+  if (token != null) {
     config.headers.Authorization = `Bearer ${token}`;
+  } else {
+    delete config.headers.Authorization;
   }
   if (accountId != null) {
     config.headers['X-Account-Id'] = String(accountId);
+  } else {
+    delete config.headers['X-Account-Id'];
   }
   return config;
 });
@@ -76,12 +79,6 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
     try {
-      const oldAccessToken = authStore.accessToken;
-      const requestAuthHeader = (originalConfig?.headers as { Authorization?: unknown } | undefined)
-        ?.Authorization;
-      console.warn('[auth][refresh] refreshKey:', refreshKey, 'exists?', Boolean(refreshKey));
-      console.warn('[auth][refresh] bearer:', oldAccessToken, 'requestAuth:', requestAuthHeader);
-
       if (!refreshInFlight) {
         refreshInFlight = (async () => {
           const refreshConfig = { _isRefreshRequest: true } as

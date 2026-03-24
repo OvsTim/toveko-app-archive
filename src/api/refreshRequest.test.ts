@@ -62,6 +62,7 @@ jest.mock('@stores', () => {
 
 import type { RefreshResponse } from '@api';
 import { refresh } from '@api';
+import { authStore } from '@stores';
 
 const axiosMock = require('axios');
 const getInstance = axiosMock.__getInstance as () => any;
@@ -85,6 +86,9 @@ describe('refresh request contract', () => {
   beforeEach(() => {
     instance.post.mockReset();
     instance.mockClear();
+    authStore.accessToken = 'old-access';
+    authStore.refreshKey = 'old-refresh';
+    authStore.accountId = 123;
 
     // Reset mock axios response for each test.
     instance.post.mockResolvedValue({ data: refreshResponse });
@@ -115,6 +119,77 @@ describe('refresh request contract', () => {
     expect(refreshConfig?.headers).toBeUndefined();
 
     // Retry request still sets auth headers on the ORIGINAL failing request.
+    expect(originalConfig.headers.Authorization).toBe(`Bearer ${refreshResponse.token.accessKey}`);
+    expect(originalConfig.headers['X-Account-Id']).toBe(String(refreshResponse.token.id));
+  });
+
+  it('interceptor refresh-and-retry works for 500 parse failed + unauthorized body', async () => {
+    const onRejected = getResponseOnRejected();
+    if (!onRejected) throw new Error('Missing response interceptor onRejected handler');
+
+    const originalConfig: any = { headers: {}, _isRefreshRequest: false };
+    const error = {
+      response: { status: 500, data: { cause: 'parse failed', error: 'unauthorized' } },
+      config: originalConfig,
+    };
+
+    await onRejected(error);
+
+    const [, body, refreshConfig] = instance.post.mock.calls[0];
+    expect(body).toEqual({ refreshKey: 'old-refresh' });
+    expect(refreshConfig?._isRefreshRequest).toBe(true);
+    expect(originalConfig.headers.Authorization).toBe(`Bearer ${refreshResponse.token.accessKey}`);
+    expect(originalConfig.headers['X-Account-Id']).toBe(String(refreshResponse.token.id));
+  });
+
+  it('interceptor refresh-and-retry works for 500 parse failed + unathorized typo body', async () => {
+    const onRejected = getResponseOnRejected();
+    if (!onRejected) throw new Error('Missing response interceptor onRejected handler');
+
+    const originalConfig: any = { headers: {}, _isRefreshRequest: false };
+    const error = {
+      response: { status: 500, data: { cause: ' parse failed ', error: ' UNATHORIZED ' } },
+      config: originalConfig,
+    };
+
+    await onRejected(error);
+
+    const [, body, refreshConfig] = instance.post.mock.calls[0];
+    expect(body).toEqual({ refreshKey: 'old-refresh' });
+    expect(refreshConfig?._isRefreshRequest).toBe(true);
+    expect(originalConfig.headers.Authorization).toBe(`Bearer ${refreshResponse.token.accessKey}`);
+    expect(originalConfig.headers['X-Account-Id']).toBe(String(refreshResponse.token.id));
+  });
+
+  it('interceptor does not refresh for non-matching 500 body', async () => {
+    const onRejected = getResponseOnRejected();
+    if (!onRejected) throw new Error('Missing response interceptor onRejected handler');
+
+    const originalConfig: any = { headers: {}, _isRefreshRequest: false };
+    const error = {
+      response: { status: 500, data: { cause: 'internal error', error: 'unauthorized' } },
+      config: originalConfig,
+    };
+
+    await expect(onRejected(error)).rejects.toBe(error);
+    expect(instance.post).not.toHaveBeenCalled();
+  });
+
+  it('retry forces new Authorization when original request had old token header', async () => {
+    const onRejected = getResponseOnRejected();
+    if (!onRejected) throw new Error('Missing response interceptor onRejected handler');
+
+    const originalConfig: any = {
+      headers: { Authorization: 'Bearer stale-token', 'X-Account-Id': '111' },
+      _isRefreshRequest: false,
+    };
+    const error = {
+      response: { status: 500, data: { cause: 'parse failed', error: 'unauthorized' } },
+      config: originalConfig,
+    };
+
+    await onRejected(error);
+
     expect(originalConfig.headers.Authorization).toBe(`Bearer ${refreshResponse.token.accessKey}`);
     expect(originalConfig.headers['X-Account-Id']).toBe(String(refreshResponse.token.id));
   });
