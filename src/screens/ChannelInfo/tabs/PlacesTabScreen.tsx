@@ -51,9 +51,9 @@ export function PlacesTabScreen() {
       data={places}
       keyExtractor={item => String((item as any).id)}
       style={styles.tabScreen}
-      bounces
-      alwaysBounceVertical
-      overScrollMode="always"
+      bounces={!isVeryShortList}
+      alwaysBounceVertical={!isVeryShortList}
+      overScrollMode={isVeryShortList ? 'never' : 'always'}
       onLayout={handleLayout}
       onContentSizeChange={handleContentSizeChange}
       contentContainerStyle={contentContainerStyle}
