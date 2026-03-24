@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useCallback, useMemo, useState, useRef } from 'react';
-import { View, SectionList, ActivityIndicator, RefreshControl, Platform, PanResponder, Dimensions } from 'react-native';
+import { View, SectionList, ActivityIndicator, RefreshControl, Platform } from 'react-native';
 import { BlurView } from '@sbaiahmed1/react-native-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -55,17 +55,12 @@ export function ChannelDetailScreen({ route }: Props) {
     avatarBorderRadius: initialAvatarBorderRadius,
   });
 
-  const screenWidth = Dimensions.get('window').width;
-  const backSwipeEdgeWidth = Math.max(32, Math.round(screenWidth * 0.12));
-  const backSwipeMinDx = Math.max(28, Math.round(screenWidth / 4));
   const onBack = useCallback(() => navigation.goBack(), [navigation]);
 
   useLayoutEffect(() => {
     navigation.setOptions({
       headerShown: true,
       title: '',
-      gestureEnabled: true,
-      gestureResponseDistance: 60,
       headerShadowVisible: false,
       headerStyle: { backgroundColor: '#F5F5F5' },
       header: () => (
@@ -118,23 +113,6 @@ export function ChannelDetailScreen({ route }: Props) {
   const viewabilityConfig = useRef({
     itemVisiblePercentThreshold: 1,
   }).current;
-  const emptyStatePanResponder = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_evt, gestureState) => (
-        gestureState.x0 <= backSwipeEdgeWidth
-        && gestureState.dx > 8
-        && Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.5
-      ),
-      onPanResponderRelease: (_evt, gestureState) => {
-        const isRightSwipe = gestureState.x0 <= backSwipeEdgeWidth
-          && gestureState.dx >= backSwipeMinDx
-          && Math.abs(gestureState.dy) < 56;
-        if (isRightSwipe && navigation.canGoBack()) {
-          navigation.goBack();
-        }
-      },
-    }),
-  ).current;
 
   useEffect(() => {
     if (sectionsNewestFirst.length > 0 && stickyDateTitle === '') {
@@ -166,11 +144,6 @@ export function ChannelDetailScreen({ route }: Props) {
     return (
       <View style={styles.container}>
         <ChannelDetailEmptyState />
-        <View
-          style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
-          pointerEvents="auto"
-          {...emptyStatePanResponder.panHandlers}
-        />
       </View>
     );
   }

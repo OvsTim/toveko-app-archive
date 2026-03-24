@@ -1,5 +1,6 @@
 import React from 'react';
-import { createStackNavigator } from '@react-navigation/stack';
+import { Platform } from 'react-native';
+import { CardStyleInterpolators, createStackNavigator } from '@react-navigation/stack';
 import type { RootStackParamList } from '@navigation/types';
 import { AuthScreen } from '@screens/Auth';
 import { RegisterScreen, RegisterHeader } from '@screens/Register';
@@ -18,11 +19,14 @@ export type RootStackProps = {
 };
 
 export function RootStack({ initialRouteName, navigatorKey }: RootStackProps) {
+  const androidTransitionOptions =
+    Platform.OS === 'android' ? { cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS } : {};
+
   return (
     <Stack.Navigator
       key={navigatorKey}
       initialRouteName={initialRouteName}
-      screenOptions={{ headerShown: true, gestureEnabled: true }}
+      screenOptions={{ headerShown: true, gestureEnabled: true, ...androidTransitionOptions }}
     >
       <Stack.Screen name="Auth" component={AuthScreen} options={{ headerShown: false }} />
       <Stack.Screen
