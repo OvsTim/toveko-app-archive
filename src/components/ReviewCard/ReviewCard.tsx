@@ -113,7 +113,7 @@ export function ReviewCard({ review }: ReviewCardProps) {
                 </Text>
               </View>
             ) : null}
-            {contactValue ? (
+            {review.providerSign === 'TO' && contactValue ? (
               <View style={styles.labelValueRow}>
                 <Text style={styles.label}>Контакт:</Text>
                 {contactLink ? (

@@ -41,6 +41,7 @@ export function ReviewRow({ review }: ReviewRowProps) {
               userUrl: review.userUrl,
               reviewUrl: review.reviewUrl,
               answerUrl: review.answerUrl,
+              providerSign: review.providerSign,
             }}
           />
         </View>

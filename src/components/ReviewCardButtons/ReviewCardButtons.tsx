@@ -11,6 +11,7 @@ export interface ReportUrls {
   userUrl?: string | null;
   reviewUrl?: string | null;
   answerUrl?: string | null;
+  providerSign?: string | null;
 }
 
 export interface ReviewCardButtonsProps {
@@ -29,9 +30,11 @@ const CONFIRM_TITLES: Record<NonNullable<ReviewConfirmModalKind>, string> = {
 export function ReviewCardButtons({ report }: ReviewCardButtonsProps) {
   const [confirmModal, setConfirmModal] = useState<ReviewConfirmModalKind>(null);
 
+  const showToAuthor = report.providerSign !== 'TO' && hasUrl(report.userUrl);
   const showToReview = hasUrl(report.reviewUrl);
   const showAnswer = hasUrl(report.answerUrl);
 
+  const openToAuthorModal = useCallback(() => setConfirmModal('toAuthor'), []);
   const openToReviewModal = useCallback(() => setConfirmModal('toReview'), []);
   const closeModal = useCallback(() => setConfirmModal(null), []);
 
@@ -55,6 +58,12 @@ export function ReviewCardButtons({ report }: ReviewCardButtonsProps) {
     <>
       <View style={styles.container}>
         <View style={styles.row}>
+          {showToAuthor && (
+            <Pressable style={styles.button} onPress={openToAuthorModal} accessibilityRole="button">
+              <Text style={styles.buttonText}>К автору</Text>
+              <Image source={iconArrowUpRight} style={styles.buttonArrow} resizeMode="contain" />
+            </Pressable>
+          )}
           {showToReview && (
             <Pressable style={styles.button} onPress={openToReviewModal} accessibilityRole="button">
               <Text style={styles.buttonText}>К отзыву</Text>
