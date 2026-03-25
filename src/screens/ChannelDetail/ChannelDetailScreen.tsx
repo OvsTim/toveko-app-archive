@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useCallback, useMemo, useState, useRef } from 'react';
-import { View, SectionList, ActivityIndicator, RefreshControl, Platform } from 'react-native';
+import { View, SectionList, ActivityIndicator, RefreshControl, Platform, ScrollView } from 'react-native';
 import { BlurView } from '@sbaiahmed1/react-native-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -142,9 +142,15 @@ export function ChannelDetailScreen({ route }: Props) {
   const noReviews = !c.reviewsLoading && !c.reviewsError && c.reviews.length === 0;
   if (noReviews) {
     return (
-      <View style={styles.container}>
+      <ScrollView 
+        style={styles.container}
+        contentContainerStyle={{ flex: 1 }}
+        refreshControl={
+          <RefreshControl refreshing={c.reviewsRefetching} onRefresh={c.refetch} />
+        }
+      >
         <ChannelDetailEmptyState />
-      </View>
+      </ScrollView>
     );
   }
 

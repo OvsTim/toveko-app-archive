@@ -7,7 +7,7 @@ export const iconMessageSquareText = require('../../assets/icons/message-square-
 /** Figma 9877-39528: icon 40×40 (message-square-text) + single line "Нет отзывов по этой локации" (Heading/Section, #A3A3A3). */
 export function ChannelDetailEmptyState() {
   return (
-    <View style={styles.container} pointerEvents="box-none">
+    <View style={styles.container}>
       <View style={styles.content}>
         <View style={[styles.iconWrapper, styles.iconBg]}>
           <Image source={iconMessageSquareText} style={styles.icon} resizeMode="contain" />

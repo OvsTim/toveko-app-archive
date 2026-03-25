@@ -1,9 +1,10 @@
 import { StyleSheet } from 'react-native';
-import { neutral, typography } from '../../types/theme';
+import { colors, neutral, typography } from '../../types/theme';
 
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: colors.background.bg,
   },
   listContent: {
     paddingHorizontal: 16,
