@@ -1,6 +1,6 @@
 /** Figma 9812-3681 (Участники), 9831-2178 (Локации). Tab bar stays visible during scroll. */
 import React, { useCallback, useMemo } from 'react';
-import { View } from 'react-native';
+import { View, Platform } from 'react-native';
 import type { RouteProp } from '@react-navigation/native';
 import { useNavigation } from '@react-navigation/native';
 import { createMaterialTopTabNavigator } from '@react-navigation/material-top-tabs';
@@ -131,24 +131,40 @@ function ChannelInfoTabsContent() {
         onBack={onBack}
       />
       {showTwoTabs ? (
-        <Tab.Navigator
-          screenOptions={{
-            tabBarScrollEnabled: false,
-            ...tabBarOptions,
-            sceneContainerStyle: { backgroundColor: '#FFFFFF' },
-          }}
-        >
-          <Tab.Screen
-            name="Participants"
-            component={ParticipantsTabScreen}
-            options={{ tabBarLabel: 'Участники' }}
-          />
-          <Tab.Screen
-            name="Places"
-            component={PlacesTabScreen}
-            options={{ tabBarLabel: 'Локации' }}
-          />
-        </Tab.Navigator>
+        <View style={{ flex: 1 }}>
+          <Tab.Navigator
+            screenOptions={{
+              tabBarScrollEnabled: false,
+              ...tabBarOptions,
+              sceneContainerStyle: { backgroundColor: '#FFFFFF' },
+            }}
+          >
+            <Tab.Screen
+              name="Participants"
+              component={ParticipantsTabScreen}
+              options={{ tabBarLabel: 'Участники' }}
+            />
+            <Tab.Screen
+              name="Places"
+              component={PlacesTabScreen}
+              options={{ tabBarLabel: 'Локации' }}
+            />
+          </Tab.Navigator>
+          {Platform.OS === 'ios' && (
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 40,
+                backgroundColor: 'transparent',
+                zIndex: 999,
+              }}
+              pointerEvents="auto"
+            />
+          )}
+        </View>
       ) : (
         <View style={styles.singleTabContainer}>
           <ParticipantsTabScreen />
