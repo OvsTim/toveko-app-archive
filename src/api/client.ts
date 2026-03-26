@@ -2,7 +2,7 @@ import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axio
 import { authStore } from '@stores';
 import { refreshResponseSchema } from './types/auth';
 
-const BASE_URL = 'https://dev.app.toweco.ru/api/v1/app';
+const BASE_URL = 'https://app.toweco.ru/api/v1/app';
 
 export interface ApiRequestConfig {
   skipAuth?: boolean;
