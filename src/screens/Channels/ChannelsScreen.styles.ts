@@ -9,6 +9,9 @@ export const styles = StyleSheet.create({
   listContent: {
     paddingBottom: spacing.xl,
   },
+  emptyListContent: {
+    flex: 1,
+  },
   emptyState: {
     flex: 1,
     justifyContent: 'center',

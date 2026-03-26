@@ -1,0 +1,33 @@
+import { StyleSheet } from 'react-native';
+import { spacing } from '../../types/theme';
+
+export const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'stretch',
+    paddingHorizontal: spacing['4x'],
+    gap: spacing['2x'],
+  },
+  content: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing['0.5x'],
+  },
+  iconWrapper: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  icon: {
+    width: 40,
+    height: 40,
+  },
+  iconBg: {
+    borderRadius: 8,
+  },
+  title: {
+    textAlign: 'center',
+  },
+});

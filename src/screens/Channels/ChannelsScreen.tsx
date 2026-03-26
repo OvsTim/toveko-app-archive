@@ -16,6 +16,7 @@ import { spacing } from '../../types/theme';
 import { ChannelsHeader } from './ChannelsHeader';
 import { useChannelsController, type DisplayChannelItem } from './useChannelsController';
 import { styles } from './ChannelsScreen.styles';
+import { ChannelsEmptyState } from './ChannelsEmptyState';
 
 type ChannelsNavProp = NativeStackNavigationProp<RootStackParamList, 'Channels'>;
 
@@ -98,38 +99,46 @@ export function ChannelsScreen() {
     !c.channelsError &&
     c.channels.length === 0;
 
+  const renderEmptyComponent = () => {
+    if (showEmptyFilterState) {
+      return (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyText}>Результатов нет</Text>
+        </View>
+      );
+    }
+    if (showNoChannelsState) {
+      return <ChannelsEmptyState />;
+    }
+    return null;
+  };
+
   return (
     <View style={styles.container}>
-      {showEmptyFilterState || showNoChannelsState ? (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyText}>
-            {showEmptyFilterState ? 'Результатов нет' : 'Каналов пока нет'}
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={c.displayChannels}
-          refreshControl={
-            <RefreshControl refreshing={c.channelsLoading} onRefresh={c.refetchChannels} />
-          }
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={[
-            styles.listContent,
-            { paddingBottom: spacing.xl + safeBottomInset },
-          ]}
-          renderItem={({ item }) => (
-            <ChannelCard
-              channelName={item.channelName}
-              variant={item.variant}
-              avatarBorderRadius={item.avatarBorderRadius}
-              unreadCount={item.unreadCount}
-              onPress={() => handleOpenChannel(item)}
-              onAvatarPress={() => handleOpenChannel(item)}
-              avatarLoading={false}
-            />
-          )}
-        />
-      )}
+      <FlatList
+        data={c.displayChannels}
+        refreshControl={
+          <RefreshControl refreshing={c.channelsLoading} onRefresh={c.refetchChannels} />
+        }
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: spacing.xl + safeBottomInset },
+          c.displayChannels.length === 0 && styles.emptyListContent,
+        ]}
+        ListEmptyComponent={renderEmptyComponent}
+        renderItem={({ item }) => (
+          <ChannelCard
+            channelName={item.channelName}
+            variant={item.variant}
+            avatarBorderRadius={item.avatarBorderRadius}
+            unreadCount={item.unreadCount}
+            onPress={() => handleOpenChannel(item)}
+            onAvatarPress={() => handleOpenChannel(item)}
+            avatarLoading={false}
+          />
+        )}
+      />
     </View>
   );
 }

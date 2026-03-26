@@ -73,6 +73,8 @@ export function ChannelsHeader({
                 ]}
                 placeholder="Поиск по названию"
                 placeholderTextColor={SEARCH_PLACEHOLDER_COLOR}
+                selectionColor="#A0A0A0"
+                cursorColor="#A0A0A0"
                 value={searchQuery}
                 onChangeText={setSearchQuery}
                 returnKeyType="search"
