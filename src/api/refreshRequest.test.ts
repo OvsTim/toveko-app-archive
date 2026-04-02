@@ -60,6 +60,13 @@ jest.mock('@stores', () => {
   };
 });
 
+jest.mock('react-native-config', () => ({
+  __esModule: true,
+  default: {
+    API_URL: 'https://app.toweco.ru/api/v1/app',
+  },
+}));
+
 import type { RefreshResponse } from '@api';
 import { refresh } from '@api';
 import { authStore } from '@stores';

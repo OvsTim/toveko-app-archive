@@ -80,3 +80,7 @@ agent-transcripts/
 *.ai.md
 *.ai.txt
 .ai/
+
+# Environment files (react-native-config etc.)
+.env
+.env.*

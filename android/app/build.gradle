@@ -3,6 +3,15 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 apply plugin: "com.google.gms.google-services"
 apply plugin: 'com.google.firebase.crashlytics'
+
+// react-native-config: choose which .env file to bundle for each Android variant.
+project.ext.envConfigFiles = [
+    prodDebug: ".env.prod",
+    prodRelease: ".env.prod",
+    devDebug: ".env.dev",
+    devRelease: ".env.dev",
+]
+apply from: project(':react-native-config').projectDir.getPath() + "/dotenv.gradle"
 /**
  * This is the configuration block to customize your React Native Android app.
  * By default you don't need to apply any configuration, just uncomment the lines you need.
@@ -52,6 +61,8 @@ react {
     // hermesFlags = ["-O", "-output-source-map"]
 
     /* Autolinking */
+    // With product flavors, specify which variants are debuggable so RN can skip JS bundling appropriately.
+    debuggableVariants = ["prodDebug", "devDebug"]
     autolinkLibrariesWithApp()
 }
 
@@ -81,6 +92,8 @@ android {
     namespace "app.toweco"
     defaultConfig {
         applicationId "app.toweco"
+        // Package used by react-native-config to generate BuildConfig constants.
+        resValue "string", "build_config_package", "app.toweco"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 26
@@ -104,7 +117,21 @@ android {
     }
     applicationVariants.all { variant ->
         variant.outputs.all { output ->
-            output.outputFileName = "toveco-${variant.versionName}-${variant.versionCode}.apk"
+            output.outputFileName = "toveco-${variant.name}-${variant.versionCode}.apk"
+        }
+    }
+
+    flavorDimensions "env"
+    productFlavors {
+        prod {
+            dimension "env"
+            applicationId "app.toweco"
+            resValue "string", "app_name", "Товеко"
+        }
+        dev {
+            dimension "env"
+            applicationId "dev.app.toweco"
+            resValue "string", "app_name", "Товеко DEV"
         }
     }
     buildTypes {

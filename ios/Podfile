@@ -32,5 +32,18 @@ target 'Toweco' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    # TowecoDEV is a custom Xcode configuration, so CocoaPods treats it like Release
+    # (-DNDEBUG). React Native sets RCT_DEV from the DEBUG macro; without it the dev
+    # menu, shake shortcut, and packager tools stay disabled while Metro still loads JS.
+    toweco_dev = File.join(installer.sandbox.root, 'Target Support Files', 'Pods-Toweco', 'Pods-Toweco.towecodev.xcconfig')
+    if File.exist?(toweco_dev)
+      xc = File.read(toweco_dev)
+      unless xc =~ /DEBUG=1/
+        xc.sub!(/^(GCC_PREPROCESSOR_DEFINITIONS = .+)$/, "\\1 DEBUG=1")
+      end
+      xc.gsub!(' -DNDEBUG', '')
+      File.write(toweco_dev, xc)
+    end
   end
 end

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "692631876613",
+    "project_id": "toweco-e0531",
+    "storage_bucket": "toweco-e0531.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:692631876613:android:180ec6ee71e98e01f2986c",
+        "android_client_info": {
+          "package_name": "app.toweco"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_tjGvMN-z8GnlXAwZS-diCQdSYZsGm1I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:692631876613:android:67a9c95ff1b7d01af2986c",
+        "android_client_info": {
+          "package_name": "dev.app.toweco"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_tjGvMN-z8GnlXAwZS-diCQdSYZsGm1I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

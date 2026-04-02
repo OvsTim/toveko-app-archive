@@ -1,8 +1,9 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
+import Config from 'react-native-config';
 import { authStore } from '@stores';
 import { refreshResponseSchema } from './types/auth';
 
-const BASE_URL = 'https://app.toweco.ru/api/v1/app';
+const BASE_URL = Config.API_URL ?? 'https://app.toweco.ru/api/v1/app';
 
 export interface ApiRequestConfig {
   skipAuth?: boolean;
