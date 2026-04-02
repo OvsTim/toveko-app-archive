@@ -7,7 +7,7 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>ru</string>
 	<key>CFBundleDisplayName</key>
 	<string>Товеко</string>
 	<key>CFBundleExecutable</key>
@@ -37,8 +37,8 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
-		<key>NSPhotoLibraryUsageDescription</key>
-		<string>Нам нужен доступ к вашей медиатеке, чтобы вы могли сохранять контент из общего доступа через системное меню "Поделиться".</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Нам нужен доступ к вашей медиатеке, чтобы вы могли сохранять контент из общего доступа через системное меню &quot;Поделиться&quot;.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIAppFonts</key>

@@ -1,0 +1,61 @@
+schema: spec-driven
+
+# Project context - shown to AI when creating artifacts
+context: |
+  ## Tech Stack
+  - React Native 0.83.2, React 19.2.0, TypeScript 5.8+
+  - Node >= 20
+  - React Native CLI, Metro bundler
+  - Build: Gradle (Android), CocoaPods (iOS)
+  - Tools: VS Code, Xcode, Android Studio
+  - Linting: ESLint (@react-native), Prettier (singleQuote, arrowParens: avoid, trailingComma: all)
+
+  ## Code Organization
+  - Feature-based structure: src/components/, src/screens/, src/navigation/, src/services/, src/utils/, src/types/
+  - PascalCase for components (HomeScreen.tsx), camelCase for functions/variables (useUserData.ts)
+  - Use .styles.ts for styles, .test.tsx for tests
+  - Absolute imports and module aliases (@components/, @screens/, etc.) - configure in tsconfig.json
+
+  ## Component Architecture
+  - Small, reusable components with single responsibility
+  - Composition over inheritance
+  - Consider React Native Paper or NativeBase for pre-built components
+  - Use React.lazy and Suspense for lazy loading; FlatList/SectionList for long lists
+
+  ## State & Data
+  - React Context for simple state; Redux/Zustand/Jotai for complex state
+  - Service layer for API calls (axios or fetch)
+  - React Navigation for navigation
+  - Keep state minimal; derive values; use selectors and memoization
+
+  ## Patterns
+  - Custom hooks for logic encapsulation
+  - HOCs for cross-cutting concerns (auth, logging)
+  - try/catch for errors; global error handler; log to monitoring
+  - React.memo, useCallback, useMemo for performance
+  - Debounce/throttle where appropriate
+
+  ## Anti-patterns to Avoid
+  - No direct state mutation; no inline styles; no global styles
+  - Avoid long component files, deep nesting, unnecessary re-renders
+  - Test on both iOS and Android; handle orientation, network issues, different screen sizes
+
+  ## Security
+  - Sanitize input (XSS); parameterized queries (SQL injection)
+  - OAuth 2.0 or JWT; RBAC for sensitive resources
+  - HTTPS; secure storage for secrets; validate API responses
+
+  ## App Location
+  - Main app source lives in tovecoApp/ (React Native project root)
+
+# Per-artifact rules
+rules:
+  proposal:
+    - Keep proposals focused; include Non-goals when scope is broad
+    - Capabilities section drives spec files - list each capability explicitly
+  specs:
+    - One spec per capability; use capability name for spec directory
+    - Structure: requirements, scenarios, acceptance criteria
+  tasks:
+    - Break tasks into chunks of max 2 hours
+    - Tasks must be implementable; reference specs/design

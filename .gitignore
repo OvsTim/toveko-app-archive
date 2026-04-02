@@ -80,5 +80,3 @@ agent-transcripts/
 *.ai.md
 *.ai.txt
 .ai/
-openspec/
-AGENTS.md
