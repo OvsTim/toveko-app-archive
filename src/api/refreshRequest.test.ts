@@ -64,6 +64,7 @@ jest.mock('react-native-config', () => ({
   __esModule: true,
   default: {
     API_URL: 'https://app.toweco.ru/api/v1/app',
+    APP_ENV: 'production',
   },
 }));
 

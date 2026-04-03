@@ -25,6 +25,7 @@ import {
 } from '@navigation';
 import { QueryProvider, queryClient } from '@query';
 import { hideSplash } from 'react-native-splash-view';
+import { logRuntimeEnvDiagnostic } from './src/diagnostics/runtimeEnvDiagnostic';
 import { Text } from '@components/Text';
 import { Button } from '@components/Button';
 import { FcmProvider, useFcmContext } from '@contexts/FcmContext';
@@ -200,6 +201,11 @@ function App() {
   useEffect(() => {
     logEvent(getAnalytics(), 'app_open');
   }, []);
+
+  useEffect(() => {
+    if (!rehydrated) return;
+    logRuntimeEnvDiagnostic();
+  }, [rehydrated]);
 
   return (
     <>

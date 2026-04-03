@@ -33,6 +33,16 @@ target 'Toweco' do
       # :ccache_enabled => true
     )
 
+    # react-native-config codegen reads env during every build (including Archive).
+    # Scheme Run env vars do not apply to that script; map Xcode configuration here.
+    installer.pods_project.targets.each do |target|
+      next unless target.name == 'react-native-config'
+      target.build_configurations.each do |cfg|
+        cfg.build_settings['ENVFILE'] =
+          cfg.name == 'TowecoDEV' ? '$(PODS_ROOT)/../../.env.dev' : '$(PODS_ROOT)/../../.env.prod'
+      end
+    end
+
     # TowecoDEV is a custom Xcode configuration, so CocoaPods treats it like Release
     # (-DNDEBUG). React Native sets RCT_DEV from the DEBUG macro; without it the dev
     # menu, shake shortcut, and packager tools stay disabled while Metro still loads JS.
