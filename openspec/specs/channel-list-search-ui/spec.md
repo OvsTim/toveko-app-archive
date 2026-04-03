@@ -42,21 +42,21 @@ The ChannelList search input SHALL use matching vertical alignment for placehold
 - **WHEN** the search input renders with placeholder text
 - **THEN** the search icon tint color matches the placeholder text color
 
-### Requirement: No-channels empty-state typography and alignment
+### Requirement: No-channels empty-state layout and copy (Figma Channels / No)
 
-When ChannelList has no channels to show, the empty-state placeholder SHALL be center-aligned within the screen, use a lighter text color than before, and use the same font style as the search input.
+When the Channels list has no channels to show (success path, no active search query, empty list after filtering inactive), the empty state SHALL match Figma frame `12735:4382`: centered column with the unplugged-connection pictogram (`icon-channels-empty`, 40×40), heading «Каналы не подключены», supporting line «Обратитесь к вашему менеджеру», typography and `#A3A3A3` text color per that frame, 8px between icon and text block and 2px between the two lines.
 
 #### Scenario: No channels available
 
-- **WHEN** the ChannelList data set is empty and the empty state is rendered
-- **THEN** the placeholder text is centered within the screen container
+- **WHEN** the ChannelList data set is empty and the user is not searching
+- **THEN** the placeholder shows the unplugged-connection icon and both lines, centered in the list empty area
 
-#### Scenario: Empty-state typography consistency
+#### Scenario: Search mode unchanged
 
-- **WHEN** the no-channels placeholder text is displayed
-- **THEN** its font style matches the search input text style
+- **WHEN** the user has a non-empty search query and the filtered list is empty
+- **THEN** the search “no results” placeholder is shown instead of the no-channels Figma empty state
 
-#### Scenario: Empty-state color adjustment
+#### Scenario: Empty-state hierarchy
 
-- **WHEN** the no-channels placeholder text is displayed
-- **THEN** its color is lighter than the previous ChannelList empty-state color
+- **WHEN** the no-channels placeholder is displayed
+- **THEN** the heading uses section-scale emphasis and the subtitle uses smaller body-secondary scale, both centered

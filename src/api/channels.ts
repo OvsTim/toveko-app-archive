@@ -8,7 +8,14 @@ import {
   type ChannelPlaceItem,
 } from './types/channel';
 
+/** `__DEV__` only — set to `true` to preview empty Channels UI without calling the API. */
+const MOCK_EMPTY_CHANNELS_LIST = __DEV__ && false;
+
 export async function channelsList(): Promise<ChannelItem[]> {
+  if (MOCK_EMPTY_CHANNELS_LIST) {
+    return [];
+  }
+
   const { data } = await apiClient.get<unknown>('/channels');
   const parsed = channelsListResponseSchema.parse(data);
   return parsed.result;

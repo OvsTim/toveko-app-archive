@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+function channelListResultToArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
 export const channelItemSchema = z.object({
   id: z.number(),
   createdAt: z.string(),
@@ -13,7 +17,7 @@ export const channelItemSchema = z.object({
 export type ChannelItem = z.infer<typeof channelItemSchema>;
 
 export const channelsListResponseSchema = z.object({
-  result: z.array(channelItemSchema),
+  result: z.preprocess(channelListResultToArray, z.array(channelItemSchema)),
 });
 export type ChannelsListResponse = z.infer<typeof channelsListResponseSchema>;
 

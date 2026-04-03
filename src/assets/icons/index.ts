@@ -10,3 +10,4 @@ export const iconAvatarReporting = require('./icon-avatar-reporting.png');
 export const iconArrowUpRight = require('./arrow-up-right.png');
 export const iconShare = require('./share.png');
 export const iconInfo = require('./info.png');
+export const iconChannelsEmpty = require('./icon-channels-empty.png');

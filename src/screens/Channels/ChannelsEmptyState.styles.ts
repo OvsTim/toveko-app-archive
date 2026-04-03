@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { spacing } from '../../types/theme';
+import { neutral, spacing, typography } from '../../types/theme';
 
 export const styles = StyleSheet.create({
   container: {
@@ -7,12 +7,11 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'stretch',
     paddingHorizontal: spacing['4x'],
-    gap: spacing['2x'],
   },
   content: {
     justifyContent: 'center',
     alignItems: 'center',
-    gap: spacing['0.5x'],
+    gap: spacing['2x'],
   },
   iconWrapper: {
     width: 40,
@@ -24,10 +23,20 @@ export const styles = StyleSheet.create({
     width: 40,
     height: 40,
   },
-  iconBg: {
-    borderRadius: 8,
+  textBlock: {
+    alignItems: 'center',
+    gap: spacing['0.5x'],
   },
   title: {
     textAlign: 'center',
+    color: neutral[400],
+    fontSize: typography.fontSize.lg,
+    lineHeight: 24,
+  },
+  subtitle: {
+    textAlign: 'center',
+    color: neutral[400],
+    fontSize: 13,
+    lineHeight: 20,
   },
 });

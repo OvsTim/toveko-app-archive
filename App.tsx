@@ -135,6 +135,7 @@ function parseChannelIdFromNotification(message: { data?: Record<string, unknown
 
 const FcmEffects = observer(function FcmEffects() {
   const { token, setForegroundHandler, setNotificationOpenedHandler } = useFcmContext();
+  const isAuthenticated = authStore.isAuthenticated;
 
   useEffect(() => {
     setNotificationOpenedHandler((message) => {
@@ -162,7 +163,7 @@ const FcmEffects = observer(function FcmEffects() {
   }, [setNotificationOpenedHandler, setForegroundHandler]);
 
   useEffect(() => {
-    if (!authStore.isAuthenticated || !token) return;
+    if (!isAuthenticated || !token) return;
     const platform = Platform.OS === 'ios' ? 'ios' : 'android';
     const deviceId = authStore.deviceId;
     if (deviceId != null) {
@@ -174,7 +175,7 @@ const FcmEffects = observer(function FcmEffects() {
         })
         .catch(() => {});
     }
-  }, [token]);
+  }, [token, isAuthenticated]);
 
   return null;
 });

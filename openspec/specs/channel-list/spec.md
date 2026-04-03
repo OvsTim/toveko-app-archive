@@ -30,7 +30,7 @@ The channel list SHALL navigate to channel detail when the user presses the chan
 
 ### Requirement: Channels list shows only active channels
 
-On the Channels list screen, the app SHALL show only channels where `active` is true. Channels with `active` false SHALL NOT appear as rows in the list. Search filtering SHALL apply only to this active subset. The empty state when there are no channels SHALL reflect “no active channels to show” (same user-facing copy as today when the filtered set is empty).
+On the Channels list screen, the app SHALL show only channels where `active` is true. Channels with `active` false SHALL NOT appear as rows in the list. Search filtering SHALL apply only to this active subset. The empty state when there are no channels to display SHALL match the Channels / No layout in Figma (`12735:4382`).
 
 #### Scenario: Mixed active and inactive in API response
 

@@ -41,6 +41,6 @@ export async function deviceUpdate(
 
 export async function deviceDelete(deviceID: number): Promise<void> {
   await apiClient.delete(`/device/${deviceID}`, {
-    validateStatus: (s) => s === 204,
+    validateStatus: (s) => s === 200 || s === 204,
   });
 }
