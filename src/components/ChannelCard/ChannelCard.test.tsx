@@ -40,4 +40,27 @@ describe('ChannelCard', () => {
 
     expect(tree!.root.findByProps({ children: '99+' })).toBeTruthy();
   });
+
+  test('long title with unread still shows counter', async () => {
+    const longName = 'A'.repeat(80);
+    let tree: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(() => {
+      tree = ReactTestRenderer.create(
+        <ChannelCard channelName={longName} unreadCount={3} variant="simple" />,
+      );
+    });
+
+    expect(tree!.root.findByProps({ children: longName })).toBeTruthy();
+    expect(tree!.root.findByProps({ children: '3' })).toBeTruthy();
+  });
+
+  test('hides unread badge when unreadCount is undefined', async () => {
+    let tree: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(() => {
+      tree = ReactTestRenderer.create(<ChannelCard channelName="No badge" variant="simple" />);
+    });
+
+    expect(() => tree!.root.findByProps({ children: '1' })).toThrow();
+    expect(() => tree!.root.findByProps({ children: '99+' })).toThrow();
+  });
 });

@@ -1,0 +1,89 @@
+## ADDED Requirements
+
+### Requirement: Channels list passes API unread count into each row
+
+The Channels list SHALL set each displayed row’s unread presentation from the corresponding channel list API item’s `unreadCount` field. When `unreadCount` is `0`, the row SHALL behave the same as when the count is absent (no unread indicator). When `unreadCount` is greater than zero, the row SHALL pass that numeric value into the shared channel row component used for the list.
+
+#### Scenario: Channel with positive unread count
+
+- **WHEN** the API returns a channel with `unreadCount` greater than zero
+- **THEN** that row shows the unread indicator with the same integer value (subject to display caps defined in the unread badge requirement)
+
+#### Scenario: Channel with zero unread
+
+- **WHEN** the API returns a channel with `unreadCount` equal to zero
+- **THEN** that row does not show the unread indicator
+
+### Requirement: Unread badge matches Figma channel card indicator
+
+When the unread indicator is shown, its structure SHALL match Figma node `11189:5317` (and list context `11189:4822`): a pill-shaped dark badge with centered label and a soft white glow layer behind the pill (white fill, rounded rect, blur ~5.2, positioned behind the pill as in the file). The pill SHALL use fill `#262626`, height `20`, horizontal padding `6`, and fully rounded ends (`borderRadius` equivalent to `9999`). Label typography SHALL match **UI Label/Medium**: Inter medium (500), `13`px size, line height ~`18`px, label color `#FFFFFF`. For values greater than `99`, the label MAY show `99+` while preserving legibility inside the pill.
+
+#### Scenario: Glow and pill stack
+
+- **WHEN** a row renders the unread indicator
+- **THEN** the glow layer sits visually behind the pill without clipping the counter text
+
+#### Scenario: Large unread values
+
+- **WHEN** `unreadCount` is greater than `99`
+- **THEN** the badge shows `99+` (or equivalent) without ellipsis on partial digits and remains readable
+
+### Requirement: Title area does not overlap the unread column
+
+The channel name SHALL truncate within the title region reserved in the message row so that glyphs do not render on top of the unread pill or its glow. On the `360` reference layout, the title frame width SHALL align with Figma (`248` for the title region alongside a `26`-wide trailing column). On other widths, the layout SHALL preserve the same separation intent (fixed trailing column width for alignment plus a flexing or capped title region that ends before the pill stack).
+
+#### Scenario: Long channel name with unread indicator
+
+- **WHEN** the channel name exceeds the available title width and unread is shown
+- **THEN** the name ellipsizes without overlapping the unread pill
+
+#### Scenario: Long channel name without unread indicator
+
+- **WHEN** the channel name exceeds the available width and unread is not shown
+- **THEN** the name uses the expanded horizontal space appropriately and still ellipsizes at one line as today
+
+## MODIFIED Requirements
+
+### Requirement: Channel item structure is unified across list and search
+
+The system SHALL use the same channel item visual structure in the main channels list and in channel search results.  
+Each item SHALL render a single-row layout composed of avatar, channel name area, and optional unread counter area.  
+The item row layout SHALL match Figma node `11189:6959` spacing rules, updated to include trailing-column dimensions from node `11189:5317` where they refine the same structure:
+- outer row: horizontal gap `6px`, left padding `16px`, fixed width `360` at design reference,
+- avatar wrapper: vertical padding `8px`,
+- message/content container: padding `8px 16px 8px 4px`,
+- title row: horizontal gap `10px` where applicable between title block and right column,
+- right column: fixed width `26px`, bottom padding `2px`, trailing alignment for the unread stack.
+The item SHALL NOT render a description/subtitle line in either surface.
+
+#### Scenario: Main channels list renders updated item structure
+
+- **WHEN** the user opens the channels screen
+- **THEN** each channel row uses the updated single-row structure with no description/subtitle text
+
+#### Scenario: Channel search renders updated item structure
+
+- **WHEN** the user searches channels and result rows are shown
+- **THEN** each result row uses the same updated single-row structure with no description/subtitle text
+
+### Requirement: Unread counter badge follows updated variant behavior
+
+The system SHALL render unread counter styling, placement, and sizing according to Figma nodes `11189:5317` and `11189:4822` (see **Unread badge matches Figma channel card indicator** for full token list).  
+When unread count is greater than zero, the item SHALL show the right-side unread stack (glow + pill) with centered counter text.  
+The unread badge SHALL keep counter digits fully visible for one-digit and two-digit values, and SHALL NOT replace visible digits with ellipsis for those ranges.  
+When unread count is zero or absent, the unread badge SHALL NOT be rendered.
+
+#### Scenario: Channel row with unread messages
+
+- **WHEN** a channel row is rendered with a positive unread count
+- **THEN** the row shows the unread stack in the right column with centered counter text and spacing that matches the referenced Figma nodes
+
+#### Scenario: One to three digits remain readable
+
+- **WHEN** unread counters with one-digit and two-digit values are rendered
+- **THEN** badge text shows full numeric values without ellipsis in both channels list and channel search rows
+
+#### Scenario: Channel row without unread messages
+
+- **WHEN** a channel row is rendered with unread count equal to zero or missing
+- **THEN** the row does not show the unread badge and keeps stable row alignment

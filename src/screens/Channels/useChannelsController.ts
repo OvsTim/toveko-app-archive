@@ -39,7 +39,7 @@ function mapApiChannelToDisplay(c: ChannelItem): DisplayChannelItem {
     time: formatChannelTime(c.updatedAt ?? ''),
     variant: channelTypeToVariant(c.channelType),
     avatarBorderRadius: avatarBorderRadiusForChannelType(c.channelType),
-    unreadCount: undefined,
+    unreadCount: c.unreadCount,
     isSelected: false,
   };
 }
