@@ -216,7 +216,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\n\n# react-native-xcode.sh only enables Metro workflow when CONFIGURATION matches *Debug*.\nif [ \"$CONFIGURATION\" = \"TowecoDEV\" ]; then\n  export CONFIGURATION=\"Debug\"\nfi\n\nWITH_ENVIRONMENT=\"$REACT_NATIVE_PATH/scripts/xcode/with-environment.sh\"\nREACT_NATIVE_XCODE=\"$REACT_NATIVE_PATH/scripts/react-native-xcode.sh\"\n\n/bin/sh -c \"\\\"$WITH_ENVIRONMENT\\\" \\\"$REACT_NATIVE_XCODE\\\"\"\n";
+			shellScript = "set -e\n\n# react-native-xcode.sh only enables Metro workflow when CONFIGURATION matches *Debug*.\n# Do not remap during Organizer/archive builds — TestFlight needs release JS bundling.\nif [ \"$CONFIGURATION\" = \"TowecoDEV\" ]; then\n  archive_build=0\n  case \"$CONFIGURATION_BUILD_DIR\" in *ArchiveIntermediates*) archive_build=1 ;; esac\n  case \"${TARGET_BUILD_DIR:-}\" in *ArchiveIntermediates*) archive_build=1 ;; esac\n  if [ \"$archive_build\" = \"0\" ]; then\n    export CONFIGURATION=\"Debug\"\n  fi\nfi\n\nWITH_ENVIRONMENT=\"$REACT_NATIVE_PATH/scripts/xcode/with-environment.sh\"\nREACT_NATIVE_XCODE=\"$REACT_NATIVE_PATH/scripts/react-native-xcode.sh\"\n\n/bin/sh -c \"\\\"$WITH_ENVIRONMENT\\\" \\\"$REACT_NATIVE_XCODE\\\"\"\n";
 		};
 		00EEFC60759A1932668264C0 /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -351,7 +351,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Toweco/Toweco.entitlements;
-				CURRENT_PROJECT_VERSION = 32;
+				CURRENT_PROJECT_VERSION = 33;
 				DEVELOPMENT_TEAM = 58L36UL6ZW;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Toweco/Info.plist;
@@ -381,7 +381,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Toweco/Toweco.entitlements;
-				CURRENT_PROJECT_VERSION = 32;
+				CURRENT_PROJECT_VERSION = 33;
 				DEVELOPMENT_TEAM = 58L36UL6ZW;
 				INFOPLIST_FILE = Toweco/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
@@ -581,7 +581,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Toweco/Toweco.entitlements;
-				CURRENT_PROJECT_VERSION = 32;
+				CURRENT_PROJECT_VERSION = 33;
 				DEVELOPMENT_TEAM = 58L36UL6ZW;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Toweco/Info.plist;

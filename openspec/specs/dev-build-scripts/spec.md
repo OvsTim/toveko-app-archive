@@ -58,11 +58,22 @@ The project SHALL provide DEV build scripts in `package.json` that run/build the
 - **THEN** the **project**-level configuration list SHALL also include a matching `TowecoDEV` entry
 - **AND** CocoaPods/`CONFIGURATION` SHALL stay consistent so Swift and pods resolve modules for that configuration
 
-#### Scenario: Bundle script treats TowecoDEV like Debug for Metro
+#### Scenario: Bundle script maps TowecoDEV to Debug only for non-archive builds
 
-- **WHEN** Xcode runs the “Bundle React Native code and images” phase with `CONFIGURATION` `TowecoDEV`
+- **WHEN** Xcode runs the “Bundle React Native code and images” phase with `CONFIGURATION` `TowecoDEV` **and** the build is **not** an Archive (e.g. intermediate output paths do not indicate an Xcode Organizer archive)
 - **THEN** that phase SHALL invoke `react-native-xcode.sh` with a configuration name that matches `*Debug*` for that script only (e.g. map `TowecoDEV` → `Debug` in the shell wrapper)
 - **AND** simulator builds SHALL skip embedding a release-style bundle when Metro is used, and device flows SHALL retain Metro host discovery where applicable
+
+#### Scenario: TowecoDEV Archive uses release JS bundling for TestFlight
+
+- **WHEN** the user creates a local **Archive** with the `TowecoDEV` scheme (Xcode Organizer or `xcodebuild archive`) and uploads it to TestFlight
+- **THEN** the “Bundle React Native code and images” phase SHALL **not** force `react-native-xcode.sh` onto its `*Debug*` configuration via the `TowecoDEV` → `Debug` wrapper
+- **AND** the embedded JavaScript SHALL be produced with release bundling semantics (equivalent to the React Native script’s non-Debug path, e.g. `--dev false` for the bundle step)
+
+#### Scenario: Toweco Archive keeps release JS bundling for TestFlight
+
+- **WHEN** the user creates a local **Archive** with the `Toweco` scheme using the production Release configuration and uploads it to TestFlight
+- **THEN** the “Bundle React Native code and images” phase SHALL produce release-style JavaScript bundling (no regression versus Release configuration archives)
 
 #### Scenario: TowecoDEV pods enable React Native dev tooling
 
