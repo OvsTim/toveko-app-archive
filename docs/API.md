@@ -253,7 +253,7 @@ HTTP/1.1 204 No Content
 - __**Request:**__
 
   ```
-  curl 'https://api-v5.toweco.ru/api/v1/app/channels' -H 'Authorization: Bearer Token' -H 'X-Account-Id: 12345'
+  curl 'https://name.service.ru/api/v1/app/channels' -H 'Authorization: Bearer Token' -H 'X-Account-Id: 12345'
   ```
 
 **Заголовки:**
@@ -272,9 +272,10 @@ HTTP/1.1 204 No Content
       "description": "Описание канала",
       "logo": "https://example.com/logo.png",
       "active": true,
-      "includedIn": "2024-01-10T08:00:00Z",
-      "turnedOffIn": null,
-      "channelType": 1
+      "channelType": 1,
+      "unreadCount": 0,
+      "lastSeenTimeCreated": 1763479709,
+      "lastSeenReviewID": 7465966
     },
     {
       "id": 2,
@@ -284,9 +285,10 @@ HTTP/1.1 204 No Content
       "description": "Второй канал",
       "logo": "https://example.com/logo2.png",
       "active": true,
-      "includedIn": "2024-01-12T09:00:00Z",
-      "turnedOffIn": null,
-      "channelType": 2
+      "channelType": 2,
+      "unreadCount": 5,
+      "lastSeenTimeCreated": 1763470000,
+      "lastSeenReviewID": 7465000
     }
   ]
 }
@@ -302,10 +304,18 @@ HTTP/1.1 204 No Content
 | result[].description | String | Описание канала                             | 
 | result[].logo     | String   | Ссылка на логотип канала                    | 
 | result[].active   | Boolean  | Статус активности канала                    | 
-| result[].includedIn | String | Дата включения канала (ISO 8601, может быть null) |
-| result[].turnedOffIn | String | Дата отключения канала (ISO 8601, может быть null) |
 | result[].channelType | Integer | Тип канала                                  | 
+| result[].unreadCount | Integer | Количество непрочитанных отзывов в канале (после курсора; для `channelType = 3` всегда 0) |
+| result[].lastSeenTimeCreated | Integer | Курсор: время (`time_created`) последнего просмотренного отзыва (Unix timestamp; для `channelType = 3` всегда 0) |
+| result[].lastSeenReviewID | Integer | Курсор: ID последнего просмотренного отзыва (для `channelType = 3` всегда 0) |
 
+#### 3.1.1 Счётчик непрочитанных и курсор просмотра (для каналов отзывов)
+
+Правила:
+- Курсор хранится на связке **аккаунт+канал** (таблица `account_channel_seen`) и **двигается только вперёд**.
+- Курсор **читается только из ответа `GET /channels`** (отдельной ручки “получить курсор” нет).
+- При **первом** запросе `GET /channels` для каналов отзывов, где ещё нет курсора, на бэке создаётся baseline-запись (с текущим временем БД). Это означает, что при первом входе `unreadCount` будет **0**, и дальше начнёт расти только на новые отзывы.
+- Для каналов отчётов (`channelType = 3`) `unreadCount = 0` и `lastSeen* = 0` (логика отзывов не применяется).
 ---
 
 ### 3.2 Получение всех аккаунтов, имеющих доступ к каналу.
@@ -563,6 +573,46 @@ HTTP/1.1 204 No Content
 | reviews[].message | String   | Форматированное сообщение отзыва             | 
 | reviews[].answerUrl | String   | URL для ответа на отзыв                     | 
 
+---
+
+### 5.2 Обновление курсора просмотра отзывов в канале (счётчик непрочитанных)
+
+- **POST /api/v1/app/reviews/:channelID/seen**
+
+Описание: обновляет курсор последнего просмотренного отзыва для связки **аккаунт+канал**. Курсор **двигается только вперёд**: если отправить более старое значение, оно будет проигнорировано.
+
+Контракт:
+- `accountID` берётся из заголовка `X-Account-Id` (не передаётся в теле).
+- `channelID` берётся из path (`/reviews/:channelID/seen`).
+- Тело запроса содержит курсор **последнего просмотренного** отзыва: `timeCreated` + `reviewID`.
+- Сервер применяет обновление только если новый курсор строго больше старого: \(newTime > oldTime\) или \(newTime == oldTime \ \&\& \ newID > oldID\).
+
+**Заголовки:**
+- `X-Account-Id` (Integer) - идентификатор аккаунта
+- `Authorization` (String) - Bearer токен
+- `Content-Type: application/json`
+
+**Request:**
+
+```
+curl 'https://name.service.ru/api/v1/app/reviews/30/seen' \
+  -X POST \
+  -H 'Authorization: Bearer <access_token>' \
+  -H 'X-Account-Id: 12345' \
+  -H 'Content-Type: application/json' \
+  -d '{"reviewID":7465966,"timeCreated":1763479709}'
+```
+
+| Параметр | Тип | Описание |
+| :------- | :-- | :------- |
+| reviewID | Integer | ID отзыва, который считается последним просмотренным |
+| timeCreated | Integer | `time_created` этого отзыва (Unix timestamp) |
+
+**Response:**
+
+```
+HTTP/1.1 204 No Content
+```
 ---
 
 ## 6. Отчёты (Reports)

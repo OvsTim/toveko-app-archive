@@ -8,7 +8,7 @@ export {
 } from './devices';
 export { channelsList, channelAccounts, channelPlaces } from './channels';
 export { userInfo } from './user';
-export { reviewsByChannel } from './reviews';
+export { reviewsByChannel, reviewsMarkSeen } from './reviews';
 export { reportStandardXlsx } from './reports';
 
 export type {
@@ -34,4 +34,4 @@ export type {
   ChannelPlacesResponse,
 } from './types/channel';
 export type { UserInfo, UserInfoResponse } from './types/user';
-export type { ReviewItem, ReviewsResponse } from './types/review';
+export type { ReviewItem, ReviewsResponse, ReviewsSeenBody } from './types/review';

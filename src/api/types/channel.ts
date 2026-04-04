@@ -13,6 +13,9 @@ export const channelItemSchema = z.object({
   logo: z.string(),
   active: z.boolean(),
   channelType: z.number(),
+  unreadCount: z.number(),
+  lastSeenTimeCreated: z.number(),
+  lastSeenReviewID: z.number(),
 });
 export type ChannelItem = z.infer<typeof channelItemSchema>;
 
