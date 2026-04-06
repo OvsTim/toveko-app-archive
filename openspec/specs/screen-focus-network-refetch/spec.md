@@ -17,7 +17,7 @@ When a screen that displays data from one or more TanStack Query queries gains f
 #### Scenario: User navigates to Channel Detail screen
 
 - **WHEN** the Channel Detail screen gains focus
-- **THEN** the queries used for that screen's primary data (e.g. reviews, and any channel accounts/places used on the screen) are refetched from the network
+- **THEN** channel **accounts** (e.g. `useChannelAccounts` for that channel) are refetched from the network via the screen controller’s `useFocusEffect`. The **reviews** query is **not** refetched on focus (see `channel-detail-reviews-network-and-seen`); reviews still load on first subscribe and on pull-to-refresh.
 
 #### Scenario: Refetch uses network
 
@@ -31,4 +31,4 @@ Every screen that uses query data for its primary content SHALL use the same pat
 #### Scenario: New screen with query data
 
 - **WHEN** a new screen is added that displays data from a `useQuery` hook
-- **THEN** that screen's controller SHALL trigger refetch of that query when the screen gains focus, following the same pattern as existing screens
+- **THEN** that screen's controller SHALL trigger refetch of that query when the screen gains focus, following the same pattern as existing screens, unless a capability spec documents an exception (e.g. Channel Detail reviews per `channel-detail-reviews-network-and-seen`)

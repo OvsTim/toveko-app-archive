@@ -4,7 +4,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { SectionList, ViewToken, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
 import { InteractionManager } from 'react-native';
 import type { RefObject } from 'react';
-import { useChannelsList, useReviewsByChannel, useChannelAccounts } from '@query';
+import { useChannelsList, useReviewsByChannel, useChannelAccounts, queryClient, queryKeys } from '@query';
+import { reviewsMarkSeen } from '@api';
 import type { ChannelItem } from '@api/types/channel';
 import type { ReviewItem } from '@api/types/review';
 import type { RootStackParamList } from '@navigation/types';
@@ -36,6 +37,13 @@ const SECTION_LIST_DATA_ITEM_SCROLL_INDEX_OFFSET = 1;
 const FIRST_UNREAD_SCROLL_VIEW_POSITION = 0.52;
 
 const MAX_UNREAD_SCROLL_INDEX_FAILURE_ATTEMPTS = 3;
+
+/** Same cap as small-unread batch: few rows → one `seen` after mount, not per viewability. */
+const SHORT_REVIEW_LIST_MAX = MAX_AUTO_CONSUME_UNREAD_AFTER_INITIAL_SCROLL;
+
+const SEEN_DEBOUNCE_MS = 450;
+const SEEN_MIN_INTERVAL_MS = 1800;
+const SHORT_LIST_SEEN_AFTER_MOUNT_MS = 600;
 
 export type ChannelDetailScrollToIndexFailedInfo = {
   index: number;
@@ -84,6 +92,31 @@ function reviewTimeMs(review: ReviewItem): number {
   return review.time_created_raw != null ? review.time_created_raw * 1000 : new Date(review.createdAt).getTime();
 }
 
+function reviewSeenTimeCreated(review: ReviewItem): number {
+  if (review.time_created_raw != null && review.time_created_raw > 0) return review.time_created_raw;
+  return Math.floor(reviewTimeMs(review) / 1000);
+}
+
+/** Updates list cache only; do not `invalidateQueries(['channels'])` — that prefix-matches accounts/places too. */
+function patchChannelSeenInListCache(
+  channelId: number,
+  lastSeenReviewID: number,
+  lastSeenTimeCreated: number,
+  unreadCountPatch: { type: 'zero' } | { type: 'subtract'; n: number },
+) {
+  queryClient.setQueryData<ChannelItem[]>(queryKeys.channels.all, (prev) => {
+    if (prev == null) return prev;
+    return prev.map((c) => {
+      if (c.id !== channelId) return c;
+      const unreadCount =
+        unreadCountPatch.type === 'zero'
+          ? 0
+          : Math.max(0, c.unreadCount - unreadCountPatch.n);
+      return { ...c, lastSeenReviewID, lastSeenTimeCreated, unreadCount };
+    });
+  });
+}
+
 export type ChannelDetailInitialParams = {
   avatarBorderRadius?: number;
 };
@@ -117,6 +150,20 @@ export function useChannelDetailController(
   const unreadDisplayCountRef = useRef(0);
   const effectiveUnreadTotalRef = useRef(0);
   const unreadScrollIndexFailAttemptsRef = useRef(0);
+  const reviewsLengthRef = useRef(0);
+  const seenDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const seenThrottleWaitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const seenMergeBestRef = useRef<ReviewItem | null>(null);
+  const seenMergeCountRef = useRef(0);
+  const lastSeenNetworkAtRef = useRef(0);
+  const shortListSeenSentRef = useRef(false);
+  const shortListSeenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flushMergedSeenRef = useRef(() => {});
+
+  const refetchAccountsRef = useRef(refetchAccounts);
+  useEffect(() => {
+    refetchAccountsRef.current = refetchAccounts;
+  }, [refetchAccounts]);
 
   const [unreadDisplayCount, setUnreadDisplayCount] = useState(0);
   const [atNewestListEdge, setAtNewestListEdge] = useState(true);
@@ -124,9 +171,8 @@ export function useChannelDetailController(
 
   useFocusEffect(
     useCallback(() => {
-      refetch();
-      refetchAccounts();
-    }, [refetch, refetchAccounts]),
+      refetchAccountsRef.current();
+    }, []),
   );
 
   const channel = useMemo(() => {
@@ -153,6 +199,72 @@ export function useChannelDetailController(
   useEffect(() => {
     effectiveUnreadTotalRef.current = effectiveUnreadTotal;
   }, [effectiveUnreadTotal]);
+
+  useEffect(() => {
+    reviewsLengthRef.current = reviews.length;
+  }, [reviews.length]);
+
+  const reviewsRef = useRef(reviews);
+  useEffect(() => {
+    reviewsRef.current = reviews;
+  }, [reviews]);
+
+  const cancelPendingSeenMerge = useCallback(() => {
+    if (seenDebounceTimerRef.current != null) {
+      clearTimeout(seenDebounceTimerRef.current);
+      seenDebounceTimerRef.current = null;
+    }
+    if (seenThrottleWaitTimerRef.current != null) {
+      clearTimeout(seenThrottleWaitTimerRef.current);
+      seenThrottleWaitTimerRef.current = null;
+    }
+    seenMergeBestRef.current = null;
+    seenMergeCountRef.current = 0;
+  }, []);
+
+  const flushMergedSeen = useCallback(() => {
+    const best = seenMergeBestRef.current;
+    const n = seenMergeCountRef.current;
+    if (best == null || n <= 0) return;
+
+    const now = Date.now();
+    const since = now - lastSeenNetworkAtRef.current;
+    if (lastSeenNetworkAtRef.current > 0 && since < SEEN_MIN_INTERVAL_MS) {
+      seenThrottleWaitTimerRef.current = setTimeout(() => {
+        seenThrottleWaitTimerRef.current = null;
+        flushMergedSeenRef.current();
+      }, SEEN_MIN_INTERVAL_MS - since);
+      return;
+    }
+
+    seenMergeBestRef.current = null;
+    seenMergeCountRef.current = 0;
+
+    lastSeenNetworkAtRef.current = Date.now();
+    const timeCreated = reviewSeenTimeCreated(best);
+    void reviewsMarkSeen(channelIdNum, { reviewID: best.reviewID, timeCreated }).then(() => {
+      patchChannelSeenInListCache(channelIdNum, best.reviewID, timeCreated, { type: 'subtract', n });
+    });
+  }, [channelIdNum]);
+
+  flushMergedSeenRef.current = flushMergedSeen;
+
+  const scheduleMergedSeen = useCallback(
+    (review: ReviewItem) => {
+      seenMergeCountRef.current += 1;
+      if (!seenMergeBestRef.current || review.reviewID > seenMergeBestRef.current.reviewID) {
+        seenMergeBestRef.current = review;
+      }
+      if (seenDebounceTimerRef.current != null) {
+        clearTimeout(seenDebounceTimerRef.current);
+      }
+      seenDebounceTimerRef.current = setTimeout(() => {
+        seenDebounceTimerRef.current = null;
+        flushMergedSeenRef.current();
+      }, SEEN_DEBOUNCE_MS);
+    },
+    [],
+  );
 
   const autoConsumeSmallUnreadBatch = useCallback(() => {
     const n = effectiveUnreadTotalRef.current;
@@ -183,9 +295,15 @@ export function useChannelDetailController(
       towardNewestRef.current = false;
       hasUserScrolledRef.current = false;
       programmaticScrollRef.current = false;
+      cancelPendingSeenMerge();
+      shortListSeenSentRef.current = false;
+      if (shortListSeenTimerRef.current != null) {
+        clearTimeout(shortListSeenTimerRef.current);
+        shortListSeenTimerRef.current = null;
+      }
       setUnreadStripDismissedAfterNewest(false);
       applyServerUnreadBaseline();
-    }, [applyServerUnreadBaseline]),
+    }, [applyServerUnreadBaseline, cancelPendingSeenMerge]),
   );
 
   // Only channel/cursor/unread baseline changes reset consumption; `reviews` refetch alone must not.
@@ -219,11 +337,65 @@ export function useChannelDetailController(
     unreadScrollIndexFailAttemptsRef.current = 0;
     initialUnreadScrollFinishedRef.current = false;
     initialUnreadScrollConsumedRef.current = false;
+    cancelPendingSeenMerge();
+    shortListSeenSentRef.current = false;
+    if (shortListSeenTimerRef.current != null) {
+      clearTimeout(shortListSeenTimerRef.current);
+      shortListSeenTimerRef.current = null;
+    }
     if (initialUnreadScrollCompleteTimeoutRef.current != null) {
       clearTimeout(initialUnreadScrollCompleteTimeoutRef.current);
       initialUnreadScrollCompleteTimeoutRef.current = null;
     }
-  }, [channelId]);
+  }, [channelId, cancelPendingSeenMerge]);
+
+  useEffect(() => {
+    if (reviewsLoading) return;
+    if (reviews.length > SHORT_REVIEW_LIST_MAX) return;
+    if (effectiveUnreadTotal <= 0) return;
+    if (shortListSeenSentRef.current) return;
+
+    shortListSeenTimerRef.current = setTimeout(() => {
+      shortListSeenTimerRef.current = null;
+      if (shortListSeenSentRef.current) return;
+      const ids = unreadIdsRef.current;
+      if (ids.size === 0) return;
+      const list = reviewsRef.current;
+      let best: ReviewItem | null = null;
+      for (const r of list) {
+        if (ids.has(r.reviewID) && (best == null || r.reviewID > best.reviewID)) {
+          best = r;
+        }
+      }
+      if (best == null) return;
+      shortListSeenSentRef.current = true;
+
+      const send = () => {
+        lastSeenNetworkAtRef.current = Date.now();
+        const timeCreated = reviewSeenTimeCreated(best!);
+        void reviewsMarkSeen(channelIdNum, { reviewID: best!.reviewID, timeCreated }).then(() => {
+          patchChannelSeenInListCache(channelIdNum, best!.reviewID, timeCreated, { type: 'zero' });
+        });
+      };
+      const now = Date.now();
+      const since = now - lastSeenNetworkAtRef.current;
+      if (lastSeenNetworkAtRef.current > 0 && since < SEEN_MIN_INTERVAL_MS) {
+        seenThrottleWaitTimerRef.current = setTimeout(() => {
+          seenThrottleWaitTimerRef.current = null;
+          send();
+        }, SEEN_MIN_INTERVAL_MS - since);
+      } else {
+        send();
+      }
+    }, SHORT_LIST_SEEN_AFTER_MOUNT_MS);
+
+    return () => {
+      if (shortListSeenTimerRef.current != null) {
+        clearTimeout(shortListSeenTimerRef.current);
+        shortListSeenTimerRef.current = null;
+      }
+    };
+  }, [reviewsLoading, reviews.length, effectiveUnreadTotal, channelIdNum]);
 
   useEffect(() => {
     return () => {
@@ -264,14 +436,12 @@ export function useChannelDetailController(
       if (consumedUnreadIdsRef.current.has(review.reviewID)) return;
       consumedUnreadIdsRef.current.add(review.reviewID);
       setUnreadDisplayCount((c) => Math.max(0, c - 1));
-      // TODO: POST /reviews/:channelID/seen — wire when product confirms timing.
-      console.log('[reviews-seen TODO]', {
-        channelId,
-        reviewID: review.reviewID,
-        time_created_raw: review.time_created_raw,
-      });
+
+      if (reviewsLengthRef.current <= SHORT_REVIEW_LIST_MAX) return;
+
+      scheduleMergedSeen(review);
     },
-    [channel, channelId],
+    [channel, scheduleMergedSeen],
   );
 
   const onViewableForUnread = useCallback((viewableItems: ViewToken<ReviewItem>[]) => {
@@ -363,9 +533,31 @@ export function useChannelDetailController(
     }
     hasUserScrolledRef.current = true;
     towardNewestRef.current = true;
-    // TODO: POST /reviews/:channelID/seen when jumping to latest — batch with seen endpoint.
-    console.log('[reviews-seen TODO]', { channelId, scrollToLatest: true });
-  }, [channelId]);
+    const newest = reviews[0];
+    if (channel != null && newest != null) {
+      cancelPendingSeenMerge();
+      const timeCreated = reviewSeenTimeCreated(newest);
+      const send = () => {
+        lastSeenNetworkAtRef.current = Date.now();
+        void reviewsMarkSeen(channelIdNum, {
+          reviewID: newest.reviewID,
+          timeCreated,
+        }).then(() => {
+          patchChannelSeenInListCache(channelIdNum, newest.reviewID, timeCreated, { type: 'zero' });
+        });
+      };
+      const now = Date.now();
+      const since = now - lastSeenNetworkAtRef.current;
+      if (lastSeenNetworkAtRef.current > 0 && since < SEEN_MIN_INTERVAL_MS) {
+        seenThrottleWaitTimerRef.current = setTimeout(() => {
+          seenThrottleWaitTimerRef.current = null;
+          send();
+        }, SEEN_MIN_INTERVAL_MS - since);
+      } else {
+        send();
+      }
+    }
+  }, [cancelPendingSeenMerge, channel, channelIdNum, reviews]);
 
   const markInitialUnreadScrollFinished = useCallback(() => {
     initialUnreadScrollFinishedRef.current = true;

@@ -93,14 +93,19 @@ The app SHALL NOT navigate to the Channel Detail screen when the user selects a 
 - **WHEN** the user taps a channel that has `channelType` 1 or 2
 - **THEN** the app navigates to the Channel Detail screen with that channel's id
 
-### Requirement: No pagination
+### Requirement: Single non-paged reviews GET (no scroll-driven refetch)
 
-The Channel Detail screen SHALL display all reviews returned by the API in a single list. The system SHALL NOT implement pagination, cursor-based loading, or "load more" in this change. A virtualized list (e.g. FlatList) SHALL be used for performance when rendering many items.
+The Channel Detail screen SHALL display all reviews from the latest successful **non-paged** `GET /api/v1/app/reviews/:channelID` response. The client SHALL NOT add pagination or cursor query parameters. The system SHALL NOT trigger supplemental reviews **GET** requests from list scroll; optional reviews refetch policy (focus, reconnect, pull-to-refresh) is defined in **`channel-detail-reviews-network-and-seen`**. A virtualized list (`SectionList` / `FlatList`) SHALL be used when many items are present.
 
-#### Scenario: Full list without load more
+#### Scenario: Full list from response
 
 - **WHEN** the API returns N reviews for the channel
-- **THEN** the screen displays all N reviews in one list with no pagination or "load more" control
+- **THEN** the screen displays the full set from that response in one list with no "load more" pages on the wire
+
+#### Scenario: Scroll alone does not refetch reviews
+
+- **WHEN** the user scrolls the reviews list without pull-to-refresh
+- **THEN** that interaction alone does not cause an extra reviews GET beyond the query behavior in `channel-detail-reviews-network-and-seen`
 
 ### Requirement: Collapsed header reduced spacing
 When the Channel Detail header is in collapsed state, the vertical spacing between the channel name and the participants count (subtitle) SHALL be reduced (e.g. 2px or 0 instead of 4px).
@@ -214,25 +219,11 @@ When `findFirstUnreadScrollIndices` finds an unread row for the channel cursor (
 - **WHEN** the virtualized list has not yet mounted the first-unread cell when `scrollToLocation` runs
 - **THEN** the app retries through `onScrollToIndexFailed` (or equivalent) within a bounded limit so the scroll can succeed after more cells render
 
-### Requirement: Screen-controller holds unread and scroll behavior
+### Requirement: Screen-controller holds unread, scroll, and seen
 
-`useChannelDetailController` SHALL own unread display count, derivation of unread rows, callbacks for list viewability / scroll-to-latest, and `TODO` + `console.log` stubs for future `seen` updates. `ChannelDetailScreen` SHALL remain presentational: no `useState` for unread count or scroll orchestration except where required for React Navigation/list ref wiring that cannot live in the controller without breaking hook rules; prefer keeping state in the controller.
+`useChannelDetailController` SHALL own unread display count, derivation of unread rows, callbacks for list viewability / scroll-to-latest, and **`POST /reviews/:channelID/seen`** via `reviewsMarkSeen`, including batching/throttling rules in **`channel-detail-reviews-network-and-seen`**. `ChannelDetailScreen` SHALL remain presentational: no `useState` for unread count or scroll orchestration except where required for React Navigation/list ref wiring that cannot live in the controller without breaking hook rules; prefer keeping state in the controller.
 
 #### Scenario: Controller exposes unread API
 
 - **WHEN** `useChannelDetailController` is used
 - **THEN** it exposes values and callbacks sufficient to render banner, counter, and scrolling without the screen fetching channel cursor fields directly
-
-### Requirement: Reviews seen network deferred
-
-The Channel Detail screen implementation SHALL NOT call `POST /reviews/:channelID/seen` for this capability. Where a future implementation would record reviews as seen, the code SHALL emit a `console.log` with a clear prefix (e.g. `[reviews-seen TODO]`) including `channelId`, `reviewID`, and `time_created_raw`, and SHALL include a `TODO` comment naming the deferred seen request.
-
-#### Scenario: No seen request
-
-- **WHEN** the user reads reviews under this behavior
-- **THEN** no `seen` HTTP request is performed
-
-#### Scenario: Observable stub
-
-- **WHEN** implementation reaches a milestone where `seen` would fire
-- **THEN** a log line and `TODO` are present at that code path
