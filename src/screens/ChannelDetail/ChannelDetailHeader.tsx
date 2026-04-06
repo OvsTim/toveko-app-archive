@@ -2,7 +2,7 @@
 import React from 'react';
 import { View, Pressable, Image, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text } from '@components/Text';
+import { Text as UIText } from '@components/Text';
 import { Avatar, type AvatarVariant } from '@components/Avatar';
 import type { ChannelItem } from '@api/types/channel';
 import { iconBack } from '@assets/icons';
@@ -60,21 +60,21 @@ export function ChannelDetailHeader({
             accessibilityLabel="Информация о канале"
             hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
           >
-            <Text style={styles.title} numberOfLines={1} pointerEvents="none">
+            <UIText style={styles.title} numberOfLines={1} pointerEvents="none">
               {channel?.name ?? '—'}
-            </Text>
-            <Text style={styles.subtitle} numberOfLines={1} pointerEvents="none">
+            </UIText>
+            <UIText style={styles.subtitle} numberOfLines={1} pointerEvents="none">
               {subtitle}
-            </Text>
+            </UIText>
           </TouchableOpacity>
         ) : (
           <View style={styles.titleBlock}>
-            <Text style={styles.title} numberOfLines={1}>
+            <UIText style={styles.title} numberOfLines={1}>
               {channel?.name ?? '—'}
-            </Text>
-            <Text style={styles.subtitle} numberOfLines={1}>
+            </UIText>
+            <UIText style={styles.subtitle} numberOfLines={1}>
               {subtitle}
-            </Text>
+            </UIText>
           </View>
         )}
         <View style={styles.avatarWrap}>

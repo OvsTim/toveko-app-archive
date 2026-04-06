@@ -1,9 +1,30 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Platform } from 'react-native';
 import { neutral, typography } from '../../types/theme';
 
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  listOuter: {
+    flex: 1,
+    position: 'relative',
+  },
+  sectionList: {
+    flex: 1,
+  },
+  unreadBanner: {
+    backgroundColor: '#000000',
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unreadBannerText: {
+    color: '#FFFFFF',
+    fontSize: typography.fontSize.xs,
+    fontFamily: typography.fontFamily.default,
+    lineHeight: Math.round(typography.fontSize.xs * 1.45),
+    includeFontPadding: false,
   },
   listContent: {
     paddingHorizontal: 16,
@@ -11,7 +32,6 @@ export const styles = StyleSheet.create({
   },
   listItemWrap: {
     alignSelf: 'stretch',
-    flex: 1,
   },
   loadingCenter: {
     flex: 1,
@@ -33,7 +53,7 @@ export const styles = StyleSheet.create({
   },
   stickyPillWrap: {
     position: 'absolute',
-    top: 0,
+    top: 8,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -55,5 +75,72 @@ export const styles = StyleSheet.create({
     width: '100%',
     paddingVertical: 8,
     alignItems: 'center',
+  },
+  fabWrap: {
+    position: 'absolute',
+    right: 16,
+    bottom: 0,
+    zIndex: 2,
+    alignItems: 'center',
+  },
+  fabColumn: {
+    alignItems: 'center',
+  },
+  /** Figma: count pill above circular control (frame y offset ≈ −7 vs 32×32). */
+  fabBadgeAbove: {
+    marginBottom: -7,
+    zIndex: 1,
+    backgroundColor: neutral[800],
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    minWidth: 24,
+    minHeight: 22,
+    borderRadius: 9999,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  fabButton: {
+    padding: 7,
+    borderRadius: 9999,
+    backgroundColor: '#F5F5F5',
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 30,
+    height: 30,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#171717',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.05,
+        shadowRadius: 2,
+      },
+      default: {
+        elevation: 2,
+      },
+    }),
+  },
+  fabButtonPressed: {
+    opacity: 0.85,
+  },
+  /** `back.png` points left; −90° → chevron-down for scroll-to-latest. */
+  fabScrollIconRotate: {
+    width: 16,
+    height: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    transform: [{ rotate: '-90deg' }],
+  },
+  fabScrollIconImg: {
+    width: 16,
+    height: 16,
+  },
+  /** Channel list pill tokens: UI Label/Medium 13 / 500 — readable counts. */
+  fabBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontFamily: typography.fontFamily.medium,
+    lineHeight: 18,
+    textAlign: 'center',
+    includeFontPadding: false,
   },
 });

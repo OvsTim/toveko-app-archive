@@ -9,7 +9,6 @@ export const styles = StyleSheet.create({
     flexDirection: 'column',
     gap: 4,
     alignSelf: 'stretch',
-    flex: 1,
     paddingBottom: 8,
   },
   cardRow: {
@@ -17,7 +16,6 @@ export const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: 0,
     alignSelf: 'stretch',
-    flex: 1,
   },
   cardWrap: {
     flex: 1,
@@ -40,7 +38,6 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 0,
     alignSelf: 'stretch',
-    flex: 1,
   },
   buttonsWrap: {
     flex: 1,

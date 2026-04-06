@@ -1,5 +1,15 @@
 import React, { useEffect, useLayoutEffect, useCallback, useMemo, useState, useRef } from 'react';
-import { View, SectionList, ActivityIndicator, RefreshControl, Platform, ScrollView } from 'react-native';
+import {
+  View,
+  SectionList,
+  ActivityIndicator,
+  RefreshControl,
+  Platform,
+  ScrollView,
+  Pressable,
+  Image,
+} from 'react-native';
+import type { ViewToken } from 'react-native';
 import { BlurView } from '@sbaiahmed1/react-native-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -7,10 +17,19 @@ import type { RouteProp } from '@react-navigation/native';
 import { Text } from '@components/Text';
 import type { RootStackParamList } from '@navigation/types';
 import type { ReviewItem } from '@api/types/review';
-import { useChannelDetailController } from './useChannelDetailController';
+import {
+  useChannelDetailController,
+  findFirstUnreadScrollIndices,
+  estimatedFlatCellCount,
+  flatListIndexForSectionDataCell,
+  buildChannelDetailListLayoutTables,
+  CHANNEL_DETAIL_GET_ITEM_LAYOUT_ROW_MIN,
+  type ChannelDetailSection,
+} from './useChannelDetailController';
 import { ChannelDetailHeader } from './ChannelDetailHeader';
 import { ChannelDetailEmptyState } from './ChannelDetailEmptyState';
 import { ReviewRow } from '@components/ReviewRow';
+import { iconBack } from '@assets/icons';
 import { styles } from './ChannelDetailScreen.styles';
 
 function getReviewTimeMs(review: ReviewItem): number {
@@ -39,8 +58,6 @@ function formatDateLabel(dateKey: string): string {
   return `${day} ${months[m - 1]}`;
 }
 
-type ReviewSection = { title: string; data: ReviewItem[] };
-
 type ChannelDetailRouteProp = RouteProp<RootStackParamList, 'ChannelDetail'>;
 
 type Props = {
@@ -51,7 +68,28 @@ export function ChannelDetailScreen({ route }: Props) {
   const { channelId, avatarBorderRadius: initialAvatarBorderRadius } = route.params;
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const c = useChannelDetailController(channelId, {
+  const {
+    channel,
+    reviews,
+    reviewsLoading,
+    reviewsRefetching,
+    reviewsError,
+    refetch,
+    participantsCount,
+    avatarVariant,
+    avatarBorderRadius,
+    onOpenChannelInfo,
+    unreadDisplayCount,
+    atNewestListEdge,
+    sectionListRef,
+    onViewableForUnread,
+    onUnreadListScroll,
+    onPressScrollToLatest,
+    runInitialUnreadScrollIfNeeded,
+    onScrollToFirstUnreadFailed,
+    syncFirstUnreadTargetRef,
+    showUnreadStripBanner,
+  } = useChannelDetailController(channelId, {
     avatarBorderRadius: initialAvatarBorderRadius,
   });
 
@@ -65,21 +103,21 @@ export function ChannelDetailScreen({ route }: Props) {
       headerStyle: { backgroundColor: '#F5F5F5' },
       header: () => (
         <ChannelDetailHeader
-          channel={c.channel}
-          participantsCount={c.participantsCount}
+          channel={channel}
+          participantsCount={participantsCount}
           onBack={onBack}
-          onAvatarPress={c.onOpenChannelInfo}
-          onCenterPress={c.onOpenChannelInfo}
-          avatarVariant={c.avatarVariant}
-          avatarBorderRadius={c.avatarBorderRadius}
+          onAvatarPress={onOpenChannelInfo}
+          onCenterPress={onOpenChannelInfo}
+          avatarVariant={avatarVariant}
+          avatarBorderRadius={avatarBorderRadius}
         />
       ),
     });
-  }, [navigation, onBack, c.channel, c.participantsCount, c.avatarVariant, c.avatarBorderRadius, c.onOpenChannelInfo]);
+  }, [navigation, onBack, channel, participantsCount, avatarVariant, avatarBorderRadius, onOpenChannelInfo]);
 
-  const sections = useMemo((): ReviewSection[] => {
+  const sections = useMemo((): ChannelDetailSection[] => {
     const byDate = new Map<string, ReviewItem[]>();
-    for (const r of c.reviews) {
+    for (const r of reviews) {
       const key = getReviewDateKey(r);
       if (!byDate.has(key)) byDate.set(key, []);
       byDate.get(key)!.push(r);
@@ -90,37 +128,100 @@ export function ChannelDetailScreen({ route }: Props) {
       const sorted = [...items].sort((a, b) => getReviewTimeMs(b) - getReviewTimeMs(a));
       return { title: formatDateLabel(key), data: sorted };
     });
-  }, [c.reviews]);
+  }, [reviews]);
 
   const sectionsNewestFirst = useMemo(() => [...sections].reverse(), [sections]);
+
+  const firstUnreadScrollTarget = useMemo(() => {
+    if (!channel) return null;
+    return findFirstUnreadScrollIndices(
+      sectionsNewestFirst,
+      channel.lastSeenReviewID,
+      channel.lastSeenTimeCreated,
+    );
+  }, [channel, sectionsNewestFirst]);
+
+  const firstUnreadScrollFlag = firstUnreadScrollTarget != null ? 1 : 0;
+
+  useEffect(() => {
+    syncFirstUnreadTargetRef(firstUnreadScrollTarget);
+  }, [syncFirstUnreadTargetRef, firstUnreadScrollTarget, channelId]);
 
   const [stickyDateTitle, setStickyDateTitle] = useState<string>('');
 
   const onViewableItemsChanged = useCallback(
-    ({ viewableItems }: { viewableItems: Array<{ item: ReviewItem; section?: ReviewSection }> }) => {
+    ({ viewableItems }: { viewableItems: Array<ViewToken<ReviewItem>> }) => {
       if (viewableItems.length === 0) return;
       const indices = viewableItems
-        .map((v) => v.section && sectionsNewestFirst.indexOf(v.section))
+        .map((v) => v.section && sectionsNewestFirst.indexOf(v.section as ChannelDetailSection))
         .filter((i): i is number => i !== undefined && i >= 0);
-      if (indices.length === 0) return;
-      const topSectionIndex = Math.max(...indices);
-      const title = sectionsNewestFirst[topSectionIndex]?.title;
-      if (title != null) setStickyDateTitle(title);
+      if (indices.length > 0) {
+        const topSectionIndex = Math.max(...indices);
+        const title = sectionsNewestFirst[topSectionIndex]?.title;
+        if (title != null) setStickyDateTitle(title);
+      }
+
+      onViewableForUnread(viewableItems);
     },
-    [sectionsNewestFirst],
+    [sectionsNewestFirst, onViewableForUnread],
   );
 
   const viewabilityConfig = useRef({
-    itemVisiblePercentThreshold: 1,
+    itemVisiblePercentThreshold: 50,
+    minimumViewTime: 180,
   }).current;
 
   useEffect(() => {
     if (sectionsNewestFirst.length > 0 && stickyDateTitle === '') {
-      setStickyDateTitle(sectionsNewestFirst[0].title);
+      setStickyDateTitle(sectionsNewestFirst[0]!.title);
     }
   }, [sectionsNewestFirst, stickyDateTitle]);
 
-  if (c.reviewsLoading && c.reviews.length === 0) {
+  useEffect(() => {
+    if (reviewsLoading) return;
+    runInitialUnreadScrollIfNeeded(firstUnreadScrollTarget, firstUnreadScrollFlag);
+  }, [
+    reviewsLoading,
+    runInitialUnreadScrollIfNeeded,
+    firstUnreadScrollTarget,
+    firstUnreadScrollFlag,
+    sectionsNewestFirst.length,
+  ]);
+
+  const listInitialRenderCount = useMemo(() => {
+    const base = Math.min(48, Math.max(14, estimatedFlatCellCount(sectionsNewestFirst)));
+    if (firstUnreadScrollTarget == null) return base;
+    const need =
+      flatListIndexForSectionDataCell(
+        sectionsNewestFirst,
+        firstUnreadScrollTarget.sectionIndex,
+        firstUnreadScrollTarget.itemIndex,
+      ) + 24;
+    return Math.min(220, Math.max(base, need));
+  }, [sectionsNewestFirst, firstUnreadScrollTarget]);
+
+  const listLayoutTables = useMemo(
+    () => buildChannelDetailListLayoutTables(sectionsNewestFirst),
+    [sectionsNewestFirst],
+  );
+
+  const getItemLayout = useCallback(
+    (_data: ChannelDetailSection[] | null, index: number) => {
+      if (index < 0 || index >= listLayoutTables.cellCount) {
+        return { length: CHANNEL_DETAIL_GET_ITEM_LAYOUT_ROW_MIN, offset: 0, index };
+      }
+      return {
+        length: listLayoutTables.lengths[index]!,
+        offset: listLayoutTables.offsets[index]!,
+        index,
+      };
+    },
+    [listLayoutTables],
+  );
+
+  const listWindowSize = firstUnreadScrollTarget != null ? 27 : 21;
+
+  if (reviewsLoading && reviews.length === 0) {
     return (
       <View style={[styles.container, styles.loadingCenter]}>
         <ActivityIndicator size="large" />
@@ -128,25 +229,25 @@ export function ChannelDetailScreen({ route }: Props) {
     );
   }
 
-  if (c.reviewsError && c.reviews.length === 0) {
+  if (reviewsError && reviews.length === 0) {
     return (
       <View style={[styles.container, styles.errorCenter]}>
-        <Text variant="body" style={styles.errorMessage}>{c.reviewsError.message}</Text>
-        <Text variant="body" onPress={c.refetch} style={styles.retryLink}>
+        <Text variant="body" style={styles.errorMessage}>{reviewsError.message}</Text>
+        <Text variant="body" onPress={refetch} style={styles.retryLink}>
           Повторить
         </Text>
       </View>
     );
   }
 
-  const noReviews = !c.reviewsLoading && !c.reviewsError && c.reviews.length === 0;
+  const noReviews = !reviewsLoading && !reviewsError && reviews.length === 0;
   if (noReviews) {
     return (
-      <ScrollView 
+      <ScrollView
         style={styles.container}
         contentContainerStyle={{ flex: 1 }}
         refreshControl={
-          <RefreshControl refreshing={c.reviewsRefetching} onRefresh={c.refetch} />
+          <RefreshControl refreshing={reviewsRefetching} onRefresh={refetch} />
         }
       >
         <ChannelDetailEmptyState />
@@ -154,49 +255,93 @@ export function ChannelDetailScreen({ route }: Props) {
     );
   }
 
+  const showUnreadBanner = showUnreadStripBanner;
+  const fabLabel =
+    unreadDisplayCount > 99 ? '99+' : unreadDisplayCount > 0 ? String(unreadDisplayCount) : '';
+  const showScrollFab = !atNewestListEdge;
+
   return (
     <View style={styles.container}>
-      <View style={[styles.stickyPillWrap, { paddingTop: 8 }]} pointerEvents="none">
-        <BlurView
-          blurAmount={100}
-          overlayColor={Platform.select({ ios: '#00000026', default: '#0000000A' })}
-          blurType="light"
-          style={styles.datePill}
-        >
-          <Text style={styles.datePillText}>{stickyDateTitle}</Text>
-        </BlurView>
+      {showUnreadBanner ? (
+        <View style={styles.unreadBanner}>
+          <Text style={styles.unreadBannerText}>Непросмотренные отзывы</Text>
+        </View>
+      ) : null}
+      <View style={styles.listOuter}>
+        <View style={styles.stickyPillWrap} pointerEvents="none">
+          <BlurView
+            blurAmount={100}
+            overlayColor={Platform.select({ ios: '#00000026', default: '#0000000A' })}
+            blurType="light"
+            style={styles.datePill}
+          >
+            <Text style={styles.datePillText}>{stickyDateTitle}</Text>
+          </BlurView>
+        </View>
+        <SectionList
+          ref={sectionListRef}
+          style={styles.sectionList}
+          sections={sectionsNewestFirst}
+          getItemLayout={getItemLayout}
+          keyExtractor={(item, index) => `${item.reviewID}-${index}`}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingTop: 16 + insets.bottom, paddingBottom: 48 },
+          ]}
+          inverted
+          removeClippedSubviews={false}
+          stickySectionHeadersEnabled={false}
+          initialNumToRender={listInitialRenderCount}
+          maxToRenderPerBatch={32}
+          windowSize={listWindowSize}
+          refreshControl={
+            <RefreshControl refreshing={reviewsRefetching} onRefresh={refetch} />
+          }
+          onScroll={onUnreadListScroll}
+          scrollEventThrottle={16}
+          onViewableItemsChanged={onViewableItemsChanged}
+          viewabilityConfig={viewabilityConfig}
+          onScrollToIndexFailed={onScrollToFirstUnreadFailed}
+          renderSectionFooter={({ section }) => (
+            <View style={styles.sectionHeaderSpacer}>
+              <BlurView
+                blurAmount={100}
+                overlayColor={Platform.select({ ios: '#00000026', default: '#0000000A' })}
+                blurType="light"
+                style={styles.datePill}
+              >
+                <Text style={styles.datePillText}>{section.title}</Text>
+              </BlurView>
+            </View>
+          )}
+          renderItem={({ item }) => (
+            <View style={styles.listItemWrap}>
+              <ReviewRow review={item} />
+            </View>
+          )}
+        />
+        {showScrollFab ? (
+          <View style={[styles.fabWrap, { paddingBottom: 16 + insets.bottom }]} pointerEvents="box-none">
+            <View style={styles.fabColumn}>
+              {fabLabel ? (
+                <View style={styles.fabBadgeAbove} pointerEvents="none">
+                  <Text style={styles.fabBadgeText}>{fabLabel}</Text>
+                </View>
+              ) : null}
+              <Pressable
+                onPress={onPressScrollToLatest}
+                style={({ pressed }) => [styles.fabButton, pressed && styles.fabButtonPressed]}
+                accessibilityRole="button"
+                accessibilityLabel="Прокрутить к последним отзывам"
+              >
+                <View style={styles.fabScrollIconRotate}>
+                  <Image source={iconBack} style={styles.fabScrollIconImg} resizeMode="contain" />
+                </View>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
       </View>
-      <SectionList
-        sections={sectionsNewestFirst}
-        keyExtractor={(item, index) => `${item.reviewID}-${index}`}
-        contentContainerStyle={[
-          styles.listContent,
-          { paddingTop: 16 + insets.bottom, paddingBottom: 48 },
-        ]}
-        inverted
-        refreshControl={
-          <RefreshControl refreshing={c.reviewsRefetching} onRefresh={c.refetch} />
-        }
-        onViewableItemsChanged={onViewableItemsChanged}
-        viewabilityConfig={viewabilityConfig}
-        renderSectionFooter={({ section }) => (
-          <View style={styles.sectionHeaderSpacer}>
-            <BlurView
-              blurAmount={100}
-              overlayColor={Platform.select({ ios: '#00000026', default: '#0000000A' })}
-              blurType="light"
-              style={styles.datePill}
-            >
-              <Text style={styles.datePillText}>{section.title}</Text>
-            </BlurView>
-          </View>
-        )}
-        renderItem={({ item }) => (
-          <View style={styles.listItemWrap}>
-            <ReviewRow review={item} />
-          </View>
-        )}
-      />
     </View>
   );
 }
