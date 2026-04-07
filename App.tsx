@@ -135,8 +135,20 @@ function parseChannelIdFromNotification(message: { data?: Record<string, unknown
 }
 
 const FcmEffects = observer(function FcmEffects() {
-  const { token, setForegroundHandler, setNotificationOpenedHandler } = useFcmContext();
+  const {
+    token,
+    setForegroundHandler,
+    setNotificationOpenedHandler,
+    requestPermission,
+    permissionStatus,
+  } = useFcmContext();
   const isAuthenticated = authStore.isAuthenticated;
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios' || !isAuthenticated) return;
+    if (permissionStatus !== 'not-determined') return;
+    requestPermission().catch(() => {});
+  }, [isAuthenticated, permissionStatus, requestPermission]);
 
   useEffect(() => {
     setNotificationOpenedHandler((message) => {

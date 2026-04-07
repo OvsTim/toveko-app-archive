@@ -96,7 +96,7 @@ android {
         resValue "string", "build_config_package", "app.toweco"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 27
+        versionCode 28
         versionName "1.0"
     }
     signingConfigs {
@@ -117,7 +117,7 @@ android {
     }
     applicationVariants.all { variant ->
         variant.outputs.all { output ->
-            output.outputFileName = "toveco-${variant.name}-${variant.versionCode}.apk"
+            output.outputFileName = "toweco-${variant.name}-${variant.versionCode}.apk"
         }
     }
 

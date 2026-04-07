@@ -194,6 +194,29 @@ export function useFcm(): UseFcmReturn {
     };
   }, []);
 
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const ok =
+      permissionStatus === 'authorized' ||
+      permissionStatus === 'provisional' ||
+      permissionStatus === 'ephemeral';
+    if (!ok || token != null) return;
+    let cancelled = false;
+    (async () => {
+      const t = await resolveToken();
+      if (!cancelled && t != null) setToken(t);
+    })().catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [permissionStatus, token]);
+
+  useEffect(() => {
+    if (token != null) {
+      console.log('[FCM] token', token);
+    }
+  }, [token]);
+
   return {
     token,
     permissionStatus,
