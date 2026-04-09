@@ -137,8 +137,7 @@ export function useReportsChannelDetailController(): ReportsChannelDetailControl
     setUploading(true);
     produceReportFile()
       .then(({ uri }) => viewDocument({ uri, mimeType: XLSX_MIME }))
-      .catch((e) => {
-        console.error(e);
+      .catch(() => {
         setNoViewerAppModalVisible(true);
       })
       .finally(() => setUploading(false));
@@ -156,9 +155,8 @@ export function useReportsChannelDetailController(): ReportsChannelDetailControl
           filename,
         }),
       )
-      .catch((e) => {
+      .catch(() => {
         // user cancel also lands here; keep screen usable
-        console.error(e);
       })
       .finally(() => setUploading(false));
   }, [produceReportFile, uploading]);

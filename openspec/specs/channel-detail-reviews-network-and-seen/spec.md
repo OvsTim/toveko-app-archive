@@ -36,6 +36,7 @@ The controller SHALL limit `seen` traffic:
 - **Scroll-to-latest** control: sends `seen` for the newest list row, cancels pending merge timers, and respects the same minimum interval.
 
 Unread counter presentation in Channel Detail SHALL decrement one review at a time as unread reviews are consumed in view order, even if network `seen` payloads are merged.
+Local unread consumption SHALL NOT start during programmatic initial unread positioning; before initial alignment settles, the unread counter keeps entry baseline and starts decrementing only after alignment is complete.
 
 #### Scenario: Small channel does not send one seen per visible row
 
@@ -61,3 +62,10 @@ Unread counter presentation in Channel Detail SHALL decrement one review at a ti
 - **GIVEN** Channel Detail opened with unread reviews
 - **WHEN** the first unread review is visible on screen
 - **THEN** the app can consume it for seen progression without waiting for an initial manual scroll
+
+#### Scenario: Initial programmatic scroll does not consume unread
+
+- **GIVEN** Channel Detail opens with unread reviews
+- **WHEN** the screen performs programmatic initial scroll to the first unread item
+- **THEN** visible-row callbacks during that positioning do not decrement unread counter
+- **AND** unread decrement starts only after initial positioning completes

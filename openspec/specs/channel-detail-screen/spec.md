@@ -173,6 +173,12 @@ Whenever the **inverted** reviews list is not scrolled to the **latest** edge (s
 - **WHEN** the scroll position is at the latest edge
 - **THEN** the floating control is not shown
 
+#### Scenario: FAB count does not return after full unread consume
+
+- **GIVEN** unread display count reached zero in current channel visit
+- **WHEN** the user scrolls away from latest edge and back
+- **THEN** the right-side FAB count does not reappear in that visit
+
 ### Requirement: Unread display count tracks server, scroll, and small-batch auto-clear
 
 On entering the screen (or when channel + reviews become available for the channel), the **unread display count** SHALL initialize from `min(channel unreadCount, local unread row count)` per the cursor rule.
@@ -218,6 +224,12 @@ When `findFirstUnreadScrollIndices` finds an unread row for the channel cursor (
 
 - **WHEN** the virtualized list has not yet mounted the first-unread cell when `scrollToLocation` runs
 - **THEN** the app retries through `onScrollToIndexFailed` (or equivalent) within a bounded limit so the scroll can succeed after more cells render
+
+#### Scenario: Divider and first unread are both visible on entry
+
+- **GIVEN** the channel has unread reviews
+- **WHEN** Channel Detail opens
+- **THEN** the inline unread divider and the first unread review are both visible without manual corrective scroll
 
 ### Requirement: Screen-controller holds unread, scroll, and seen
 

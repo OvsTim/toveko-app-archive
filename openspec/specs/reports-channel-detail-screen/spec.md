@@ -27,6 +27,7 @@ The “upload/download” button row SHALL not be vertically stretched; it SHALL
   - the upload/download button aligned naturally directly under the card (no vertical stretching)
 ### Requirement: Header matches channel header typography and interactions
 The Reports channel detail header SHALL match the existing channel detail header typography and colors (same as other channel headers) and SHALL use the Figma back button sizing (32×32 touch target, chevron icon sizing per asset). Pressing the avatar SHALL navigate to `ChannelInfo` for the current channel.
+Reporting avatar/icon rendering for this header and channel list SHALL use the same asset and visual style on iOS and Android.
 
 #### Scenario: Avatar press opens ChannelInfo
 - **WHEN** the user presses the header avatar on the Reports channel detail screen

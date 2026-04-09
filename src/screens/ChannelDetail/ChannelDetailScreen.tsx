@@ -81,12 +81,15 @@ export function ChannelDetailScreen({ route }: Props) {
     onOpenChannelInfo,
     unreadDisplayCount,
     atNewestListEdge,
+    showUnreadFabBadge,
     sectionListRef,
     onViewableForUnread,
     onUnreadListScrollBeginDrag,
     onUnreadListScroll,
+    onUnreadListMomentumEnd,
     onPressScrollToLatest,
     onScrollToFirstUnreadFailed,
+    runInitialUnreadScrollIfNeeded,
     syncFirstUnreadTargetRef,
   } = useChannelDetailController(channelId, {
     avatarBorderRadius: initialAvatarBorderRadius,
@@ -173,6 +176,10 @@ export function ChannelDetailScreen({ route }: Props) {
     syncFirstUnreadTargetRef(firstUnreadScrollTarget);
   }, [syncFirstUnreadTargetRef, firstUnreadScrollTarget, channelId]);
 
+  useEffect(() => {
+    runInitialUnreadScrollIfNeeded(firstUnreadScrollTarget, firstUnreadScrollTarget != null ? 1 : 0);
+  }, [runInitialUnreadScrollIfNeeded, firstUnreadScrollTarget]);
+
   const [stickyDateTitle, setStickyDateTitle] = useState<string>('');
 
   const onViewableItemsChanged = useCallback(
@@ -193,8 +200,8 @@ export function ChannelDetailScreen({ route }: Props) {
   );
 
   const viewabilityConfig = useRef({
-    itemVisiblePercentThreshold: 50,
-    minimumViewTime: 180,
+    itemVisiblePercentThreshold: 40,
+    minimumViewTime: 120,
   }).current;
 
   useEffect(() => {
@@ -279,7 +286,11 @@ export function ChannelDetailScreen({ route }: Props) {
   }
 
   const fabLabel =
-    unreadDisplayCount > 99 ? '99+' : unreadDisplayCount > 0 ? String(unreadDisplayCount) : '';
+    showUnreadFabBadge && unreadDisplayCount > 0
+      ? unreadDisplayCount > 99
+        ? '99+'
+        : String(unreadDisplayCount)
+      : '';
   const showScrollFab = !atNewestListEdge;
   const showInlineUnreadMarker = initialUnreadReviewId != null;
 
@@ -318,6 +329,7 @@ export function ChannelDetailScreen({ route }: Props) {
           }
           onScroll={onUnreadListScroll}
           onScrollBeginDrag={onUnreadListScrollBeginDrag}
+          onMomentumScrollEnd={onUnreadListMomentumEnd}
           scrollEventThrottle={16}
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={viewabilityConfig}
