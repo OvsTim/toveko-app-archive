@@ -1,8 +1,12 @@
-## ADDED Requirements
+## Purpose
 
-### Requirement: iOS Firebase plist matches bundle identifier on every build
+Keep iOS Firebase configuration deterministic between DEV and PROD variants, and keep FCM token registration reliable after authentication.
 
-The iOS application MUST bundle a `GoogleService-Info.plist` whose `BUNDLE_ID` matches `PRODUCT_BUNDLE_IDENTIFIER` for that build ( `dev.app.toweco` for DEV, `app.toweco` for PROD ). The build MUST NOT rely on incremental build caching that could leave a plist from a prior variant when switching Xcode scheme or configuration without a clean.
+## Requirements
+
+### Requirement: iOS Firebase plist in bundle matches active variant
+
+The iOS application MUST bundle a `GoogleService-Info.plist` whose `BUNDLE_ID` matches `PRODUCT_BUNDLE_IDENTIFIER` for that build ( `dev.app.toweco` for DEV, `app.toweco` for PROD ). The build script MUST copy the selected plist to the app bundle resources path and MUST NOT rewrite a tracked repository plist file during normal builds.
 
 #### Scenario: Developer switches scheme without clean
 

@@ -15,13 +15,13 @@ The iOS target copies `Toweco/Firebase/dev/GoogleService-Info.plist` or `.../pro
 
 ## Decisions
 
-### 1. Mark Firebase plist run script always out of date
+### 1. Copy variant plist straight into app bundle
 
-**Decision:** Set `alwaysOutOfDate = 1` on the “Copy Firebase config (DEV/PROD)” `PBXShellScriptBuildPhase`.
+**Decision:** Keep DEV and PROD plist files in `Toweco/Firebase/dev` and `Toweco/Firebase/prod`, and copy the selected variant directly to `$(BUILT_PRODUCTS_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist` during build.
 
-**Rationale:** Guarantees the script runs every build so the merged plist matches the current configuration without requiring `clean`.
+**Rationale:** Avoids mutating `Toweco/GoogleService-Info.plist` in the repository and guarantees each built app bundle gets the matching Firebase config for its bundle id.
 
-**Alternatives:** Touch a derived output keyed by bundle id (more moving parts); document “clean when switching schemes” only (error-prone).
+**Alternatives:** Keep copying into `Toweco/GoogleService-Info.plist` and force `alwaysOutOfDate` (works but rewrites tracked files and creates noisy diffs); document “clean when switching schemes” only (error-prone).
 
 ### 2. Request permission on iOS when authenticated
 
@@ -39,7 +39,7 @@ The iOS target copies `Toweco/Firebase/dev/GoogleService-Info.plist` or `.../pro
 
 | Risk | Mitigation |
 |------|------------|
-| Script always runs → slightly slower builds | Cost is one `cp`; acceptable for correctness. |
+| Script output path mismatch in unusual build layouts | Use Xcode-provided `BUILT_PRODUCTS_DIR` + `UNLOCALIZED_RESOURCES_FOLDER_PATH` and fail build on missing plist. |
 | Double permission prompt | `not-determined` only; OS shows one sheet. |
 | Repo cannot enforce Firebase Console | Checklist in `tasks.md` for QA. |
 

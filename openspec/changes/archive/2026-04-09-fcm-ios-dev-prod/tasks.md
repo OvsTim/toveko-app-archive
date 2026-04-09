@@ -5,8 +5,8 @@
 
 ## 2. iOS build reliability
 
-- [x] 2.1 Set `alwaysOutOfDate = 1` on Run Script “Copy Firebase config (DEV/PROD)” in `ios/Toweco.xcodeproj/project.pbxproj`
-- [ ] 2.2 Manual: build PROD then DEV without clean; confirm bundled `GoogleService-Info.plist` `BUNDLE_ID` matches installed app (Xcode Devices / container inspection or temporary log)
+- [x] 2.1 Update Run Script “Copy Firebase config (DEV/PROD)” to copy DEV/PROD plist directly into `$(BUILT_PRODUCTS_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist` (no rewrite of `Toweco/GoogleService-Info.plist`)
+- [x] 2.2 Manual: build PROD then DEV without clean; confirm bundled `GoogleService-Info.plist` `BUNDLE_ID` matches installed app (Xcode Devices / container inspection or temporary log)
 
 ## 3. Client behavior
 

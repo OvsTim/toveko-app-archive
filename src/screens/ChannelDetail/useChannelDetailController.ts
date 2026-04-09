@@ -2,7 +2,7 @@ import { useMemo, useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { SectionList, ViewToken, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
-import { InteractionManager } from 'react-native';
+import { InteractionManager, Platform } from 'react-native';
 import type { RefObject } from 'react';
 import { useChannelsList, useReviewsByChannel, useChannelAccounts, queryClient, queryKeys } from '@query';
 import { reviewsMarkSeen } from '@api';
@@ -118,6 +118,27 @@ function patchChannelSeenInListCache(
       return { ...c, lastSeenReviewID, lastSeenTimeCreated, unreadCount };
     });
   });
+}
+
+function isAtNewestEdgeForInvertedList(args: {
+  y: number;
+  maxY: number;
+  layoutH: number;
+  contentH: number;
+  insetTop: number;
+  towardNewest: boolean;
+}): boolean {
+  const { y, maxY, layoutH, contentH, insetTop, towardNewest } = args;
+  if (layoutH >= contentH - 8 || maxY <= 8) return true;
+
+  const iosLikeNewest = y <= AT_NEWEST_EDGE_PX + insetTop;
+  if (iosLikeNewest) return true;
+
+  // Android inverted lists can report newest-edge proximity from the opposite side.
+  if (Platform.OS === 'android' && towardNewest) {
+    return maxY - y <= AT_NEWEST_EDGE_PX;
+  }
+  return false;
 }
 
 export type ChannelDetailInitialParams = {
@@ -422,36 +443,6 @@ export function useChannelDetailController(
     [channel, channelIdNum, scheduleMergedSeen],
   );
 
-  const onViewableForUnread = useCallback((viewableItems: ViewToken<ReviewItem>[]) => {
-      const newestId = reviews[0]?.reviewID;
-      const newestVisible =
-        newestId != null &&
-        viewableItems.some((t) => t.isViewable && t.item != null && t.item.reviewID === newestId);
-      if (newestVisible && hasUserScrolledRef.current && unreadDisplayCountRef.current > 0) {
-        setAtNewestListEdge(true);
-        setUnreadStripDismissedAfterNewest(true);
-        setUnreadFabBadgeDismissedAfterNewest(true);
-        finalizeUnreadAtNewestEdge();
-      }
-
-      if (!initialUnreadScrollFinishedRef.current) return;
-      if (programmaticScrollRef.current) return;
-      const visibleUnread = viewableItems.filter(
-        (t) => t.isViewable && t.item != null && unreadIdsRef.current.has(t.item.reviewID),
-      );
-      debugLog('viewable', {
-        visibleUnreadIds: visibleUnread.map((t) => t.item?.reviewID).filter((id): id is number => id != null),
-        totalViewable: viewableItems.length,
-        hasUserScrolled: hasUserScrolledRef.current,
-        lastOffsetY: lastOffsetYRef.current,
-      });
-
-      const candidate = getFirstVisibleUnread(viewableItems);
-      if (candidate == null) return;
-      markUnreadRowConsumed(candidate);
-
-    }, [debugLog, finalizeUnreadAtNewestEdge, markUnreadRowConsumed, reviews]);
-
   const finalizeUnreadAtNewestEdge = useCallback(() => {
     if (!ENABLE_SEEN_UPDATES) return;
     if (unreadDisplayCountRef.current <= 0) return;
@@ -484,6 +475,36 @@ export function useChannelDetailController(
     }
   }, [cancelPendingSeenMerge, channel, channelIdNum, reviews]);
 
+  const onViewableForUnread = useCallback((viewableItems: ViewToken<ReviewItem>[]) => {
+      const newestId = reviews[0]?.reviewID;
+      const newestVisible =
+        newestId != null &&
+        viewableItems.some((t) => t.isViewable && t.item != null && t.item.reviewID === newestId);
+      if (newestVisible && hasUserScrolledRef.current && unreadDisplayCountRef.current > 0) {
+        setAtNewestListEdge(true);
+        setUnreadStripDismissedAfterNewest(true);
+        setUnreadFabBadgeDismissedAfterNewest(true);
+        finalizeUnreadAtNewestEdge();
+      }
+
+      if (!initialUnreadScrollFinishedRef.current) return;
+      if (programmaticScrollRef.current) return;
+      const visibleUnread = viewableItems.filter(
+        (t) => t.isViewable && t.item != null && unreadIdsRef.current.has(t.item.reviewID),
+      );
+      debugLog('viewable', {
+        visibleUnreadIds: visibleUnread.map((t) => t.item?.reviewID).filter((id): id is number => id != null),
+        totalViewable: viewableItems.length,
+        hasUserScrolled: hasUserScrolledRef.current,
+        lastOffsetY: lastOffsetYRef.current,
+      });
+
+      const candidate = getFirstVisibleUnread(viewableItems);
+      if (candidate == null) return;
+      markUnreadRowConsumed(candidate);
+
+    }, [debugLog, finalizeUnreadAtNewestEdge, markUnreadRowConsumed, reviews]);
+
   const onUnreadListScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement, contentInset } = e.nativeEvent;
     const y = contentOffset.y;
@@ -491,8 +512,14 @@ export function useChannelDetailController(
     const contentH = contentSize.height;
     const maxY = Math.max(0, contentH - layoutH);
     const insetTop = contentInset?.top ?? 0;
-    const nextAtNewest =
-      layoutH >= contentH - 8 || maxY <= 8 ? true : y <= AT_NEWEST_EDGE_PX + insetTop;
+    const nextAtNewest = isAtNewestEdgeForInvertedList({
+      y,
+      maxY,
+      layoutH,
+      contentH,
+      insetTop,
+      towardNewest: towardNewestRef.current,
+    });
 
     if (programmaticScrollRef.current) {
       programmaticScrollRef.current = false;
@@ -531,7 +558,14 @@ export function useChannelDetailController(
     const contentH = contentSize.height;
     const maxY = Math.max(0, contentH - layoutH);
     const insetTop = contentInset?.top ?? 0;
-    const atNewest = layoutH >= contentH - 8 || maxY <= 8 ? true : y <= AT_NEWEST_EDGE_PX + insetTop;
+    const atNewest = isAtNewestEdgeForInvertedList({
+      y,
+      maxY,
+      layoutH,
+      contentH,
+      insetTop,
+      towardNewest: towardNewestRef.current,
+    });
     setAtNewestListEdge(atNewest);
     if (atNewest && unreadDisplayCountRef.current > 0) {
       setUnreadStripDismissedAfterNewest(true);
@@ -850,9 +884,27 @@ export const CHANNEL_DETAIL_GET_ITEM_LAYOUT_FOOTER_HEIGHT = 24;
 export const CHANNEL_DETAIL_GET_ITEM_LAYOUT_ROW_MIN = 72;
 
 const CHANNEL_DETAIL_ROW_LINE_HEIGHT = 20;
-const CHANNEL_DETAIL_ROW_CHARS_PER_LINE = 38;
-const CHANNEL_DETAIL_ROW_BASE = 88;
-const CHANNEL_DETAIL_ROW_MAX_ESTIMATE = 400;
+const CHANNEL_DETAIL_ROW_TITLE_LINE_HEIGHT = 16;
+const CHANNEL_DETAIL_ROW_META_LINE_HEIGHT = 18;
+const CHANNEL_DETAIL_ROW_PLACE_LINE_HEIGHT = 16;
+const CHANNEL_DETAIL_ROW_INFO_LINE_HEIGHT = 18;
+const CHANNEL_DETAIL_ROW_BODY_LINE_HEIGHT = 18;
+const CHANNEL_DETAIL_ROW_CARD_BASE_VERTICAL = 16; // card padding top+bottom
+const CHANNEL_DETAIL_ROW_CONTENT_GAP = 8;
+const CHANNEL_DETAIL_ROW_TEXTBLOCK_GAP = 8;
+const CHANNEL_DETAIL_ROW_TOP_GAP = 4;
+const CHANNEL_DETAIL_ROW_TITLE_GAP = 1;
+const CHANNEL_DETAIL_ROW_INFO_GAP = 2;
+const CHANNEL_DETAIL_ROW_TITLE_CHARS_PER_LINE = 34;
+const CHANNEL_DETAIL_ROW_SOURCE_DATE_CHARS_PER_LINE = 42;
+const CHANNEL_DETAIL_ROW_PLACE_CHARS_PER_LINE = 48;
+const CHANNEL_DETAIL_ROW_INFO_VALUE_CHARS_PER_LINE = 30;
+const CHANNEL_DETAIL_ROW_BODY_CHARS_PER_LINE = 42;
+const CHANNEL_DETAIL_ROW_BUTTON_HEIGHT = 40;
+const CHANNEL_DETAIL_ROW_CARD_TO_BUTTONS_GAP = 4;
+const CHANNEL_DETAIL_ROW_BUTTON_ROWS_GAP = 4;
+const CHANNEL_DETAIL_ROW_WRAPPER_PADDING_BOTTOM = 8;
+const CHANNEL_DETAIL_ROW_MAX_ESTIMATE = 560;
 
 function getFirstVisibleUnread(viewableItems: ViewToken<ReviewItem>[]): ReviewItem | null {
   let best: ReviewItem | null = null;
@@ -872,13 +924,104 @@ function stripReviewPlainText(message: string): string {
   return message.replace(/<[^>]*>/g, '').trim();
 }
 
+function estimateTextLines(text: string | null | undefined, charsPerLine: number, maxLines?: number): number {
+  const value = (text ?? '').trim();
+  if (!value) return 0;
+  const rough = Math.max(1, Math.ceil(value.length / charsPerLine));
+  return maxLines != null ? Math.min(maxLines, rough) : rough;
+}
+
+function hasNonEmptyUrl(url: string | null | undefined): boolean {
+  return url != null && String(url).trim() !== '';
+}
+
+function reviewActionButtonRows(review: ReviewItem): 0 | 1 | 2 {
+  const showToAuthor = review.providerSign !== 'TO' && hasNonEmptyUrl(review.userUrl);
+  const showToReview = hasNonEmptyUrl(review.reviewUrl);
+  const showAnswer = hasNonEmptyUrl(review.answerUrl);
+  const topRowVisible = showToAuthor || showToReview;
+  if (!topRowVisible && !showAnswer) return 0;
+  if (topRowVisible && showAnswer) return 2;
+  return 1;
+}
+
+function estimateReviewRowActionChromeHeight(review: ReviewItem): number {
+  const rows = reviewActionButtonRows(review);
+  if (rows === 0) {
+    return CHANNEL_DETAIL_ROW_WRAPPER_PADDING_BOTTOM;
+  }
+  const rowsHeight =
+    rows * CHANNEL_DETAIL_ROW_BUTTON_HEIGHT +
+    (rows > 1 ? CHANNEL_DETAIL_ROW_BUTTON_ROWS_GAP : 0);
+  return CHANNEL_DETAIL_ROW_CARD_TO_BUTTONS_GAP + rowsHeight + CHANNEL_DETAIL_ROW_WRAPPER_PADDING_BOTTOM;
+}
+
+function estimateReviewCardContentHeight(review: ReviewItem): number {
+  const locationName = review.locationName?.trim() ?? '';
+  const ratingText = review.ratingView?.trim() ?? (review.rating != null ? String(review.rating) : '');
+  const providerName = review.providerName?.trim() ?? '';
+  const dateText = review.createdAt?.trim() ?? '';
+  const sourceDateText = [providerName, dateText].filter(Boolean).join(', ');
+  const placeText = [review.locationName, review.locationAddress].filter(Boolean).join(', ');
+  const authorName = review.userName?.trim() ?? '';
+  const contactValue = review.userUrl?.trim() ?? '';
+  const showContact = review.providerSign === 'TO' && contactValue.length > 0;
+  const bodyText = stripReviewPlainText((review.reviewBody ?? review.message ?? '').trim());
+
+  const titleLines = estimateTextLines(locationName, CHANNEL_DETAIL_ROW_TITLE_CHARS_PER_LINE, 1);
+  const ratingLines = estimateTextLines(ratingText, CHANNEL_DETAIL_ROW_TITLE_CHARS_PER_LINE, 1);
+  const sourceDateLines = estimateTextLines(sourceDateText, CHANNEL_DETAIL_ROW_SOURCE_DATE_CHARS_PER_LINE, 1);
+  const placeLines = estimateTextLines(placeText, CHANNEL_DETAIL_ROW_PLACE_CHARS_PER_LINE, 2);
+  const authorLines = estimateTextLines(authorName, CHANNEL_DETAIL_ROW_INFO_VALUE_CHARS_PER_LINE, 1);
+  const contactLines = showContact
+    ? estimateTextLines(contactValue, CHANNEL_DETAIL_ROW_INFO_VALUE_CHARS_PER_LINE, 1)
+    : 0;
+  const bodyLines = estimateTextLines(bodyText, CHANNEL_DETAIL_ROW_BODY_CHARS_PER_LINE, 4);
+
+  let topHeight = 0;
+  if (titleLines > 0) topHeight += titleLines * CHANNEL_DETAIL_ROW_TITLE_LINE_HEIGHT;
+  if (ratingLines > 0) {
+    if (topHeight > 0) topHeight += CHANNEL_DETAIL_ROW_TITLE_GAP;
+    topHeight += ratingLines * CHANNEL_DETAIL_ROW_TITLE_LINE_HEIGHT;
+  }
+  if (sourceDateLines > 0) {
+    if (topHeight > 0) topHeight += CHANNEL_DETAIL_ROW_TOP_GAP;
+    topHeight += sourceDateLines * CHANNEL_DETAIL_ROW_META_LINE_HEIGHT;
+  }
+
+  let infoHeight = 0;
+  if (placeLines > 0) infoHeight += placeLines * CHANNEL_DETAIL_ROW_PLACE_LINE_HEIGHT;
+  if (authorLines > 0) {
+    if (infoHeight > 0) infoHeight += CHANNEL_DETAIL_ROW_INFO_GAP;
+    infoHeight += authorLines * CHANNEL_DETAIL_ROW_INFO_LINE_HEIGHT;
+  }
+  if (contactLines > 0) {
+    if (infoHeight > 0) infoHeight += CHANNEL_DETAIL_ROW_INFO_GAP;
+    infoHeight += contactLines * CHANNEL_DETAIL_ROW_INFO_LINE_HEIGHT;
+  }
+
+  let textBlockHeight = 0;
+  if (topHeight > 0) textBlockHeight += topHeight;
+  if (infoHeight > 0) {
+    if (textBlockHeight > 0) textBlockHeight += CHANNEL_DETAIL_ROW_TEXTBLOCK_GAP;
+    textBlockHeight += infoHeight;
+  }
+  if (bodyLines > 0) {
+    if (textBlockHeight > 0) textBlockHeight += CHANNEL_DETAIL_ROW_TEXTBLOCK_GAP;
+    textBlockHeight += bodyLines * CHANNEL_DETAIL_ROW_BODY_LINE_HEIGHT;
+  }
+
+  // Date-time chip is absolutely positioned and does not increase card height.
+  return CHANNEL_DETAIL_ROW_CARD_BASE_VERTICAL + textBlockHeight + CHANNEL_DETAIL_ROW_CONTENT_GAP;
+}
+
 /** Height hint for `getItemLayout` from review body + chrome (card, buttons strip). */
 export function estimateChannelDetailReviewRowHeight(review: ReviewItem): number {
-  const len = stripReviewPlainText(review.message ?? '').length;
-  const lines = Math.max(1, Math.ceil(len / CHANNEL_DETAIL_ROW_CHARS_PER_LINE));
+  const estimateByCard = estimateReviewCardContentHeight(review);
+  const estimateByLayout = estimateByCard + estimateReviewRowActionChromeHeight(review);
   return Math.min(
     CHANNEL_DETAIL_ROW_MAX_ESTIMATE,
-    CHANNEL_DETAIL_ROW_BASE + lines * CHANNEL_DETAIL_ROW_LINE_HEIGHT,
+    estimateByLayout,
   );
 }
 
