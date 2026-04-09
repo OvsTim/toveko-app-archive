@@ -9,7 +9,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>dev.app.toweco</string>
+	<string>app.toweco</string>
 	<key>PROJECT_ID</key>
 	<string>toweco-e0531</string>
 	<key>STORAGE_BUCKET</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:692631876613:ios:574883c41448bde5f2986c</string>
+	<string>1:692631876613:ios:4393df27a838f72af2986c</string>
 </dict>
 </plist>

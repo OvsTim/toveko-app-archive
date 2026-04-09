@@ -19,9 +19,14 @@ When a screen that displays data from one or more TanStack Query queries gains f
 - **WHEN** the Channel Detail screen gains focus
 - **THEN** channel **accounts** (e.g. `useChannelAccounts` for that channel) are refetched from the network via the screen controller’s `useFocusEffect`. The **reviews** query is **not** refetched on focus (see `channel-detail-reviews-network-and-seen`); reviews still load on first subscribe and on pull-to-refresh.
 
+#### Scenario: App returns to foreground on Channels screen
+
+- **WHEN** the app transitions from `background` or `inactive` to `active` while the Channels screen controller is mounted
+- **THEN** the channels list query is refetched from the network without requiring manual pull-to-refresh
+
 #### Scenario: Refetch uses network
 
-- **WHEN** a refetch is triggered by screen focus
+- **WHEN** a refetch is triggered by screen focus or app foreground activation
 - **THEN** the request is sent over the network (not satisfied by returning cached data without a new request)
 
 ### Requirement: Focus-triggered refetch is consistent across screens

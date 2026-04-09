@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useChannelsList } from '@query';
 import { useFcmContext } from '@contexts/FcmContext';
@@ -65,6 +66,7 @@ export function useChannelsController(): ChannelsController {
   const { requestPermission, permissionStatus } = useFcmContext();
   const [isSearchMode, setIsSearchMode] = useState(false);
   const [searchQuery, setSearchQueryState] = useState('');
+  const previousStateRef = useRef<AppStateStatus>(AppState.currentState);
 
   useEffect(() => {
     if (permissionStatus === 'not-determined') {
@@ -77,6 +79,22 @@ export function useChannelsController(): ChannelsController {
       refetch();
     }, [refetch])
   );
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      const previousState = previousStateRef.current;
+      const becameActive =
+        (previousState === 'background' || previousState === 'inactive') &&
+        nextState === 'active';
+
+      previousStateRef.current = nextState;
+      if (becameActive) {
+        refetch();
+      }
+    });
+
+    return () => subscription.remove();
+  }, [refetch]);
 
   const channels = useMemo(
     () => (data ? data.filter((c) => c.active).map(mapApiChannelToDisplay) : []),

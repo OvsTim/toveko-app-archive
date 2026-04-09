@@ -26,6 +26,15 @@ export const styles = StyleSheet.create({
     lineHeight: Math.round(typography.fontSize.xs * 1.45),
     includeFontPadding: false,
   },
+  unreadBannerInline: {
+    backgroundColor: '#000000',
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+    marginHorizontal: -16,
+  },
   listContent: {
     paddingHorizontal: 16,
     paddingBottom: 16,

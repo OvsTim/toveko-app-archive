@@ -31,12 +31,33 @@ When recording progress to the server, the app SHALL call `POST /reviews/:channe
 
 The controller SHALL limit `seen` traffic:
 
-- **Short list** (loaded review count ≤ small-unread threshold, same integer as the small-batch unread constant, currently 5): at most **one** `seen` per visit, scheduled shortly after mount when there is effective unread, using the cursor for the **maximum** `reviewID` among current server-unread rows; channels cache patch sets unread to **zero** for that channel row after success.
-- **Long list**: merge row-level consumption into **debounced** sends (~450 ms) with a **minimum interval** (~1800 ms) between network `seen` calls; each payload uses the **highest** `reviewID` in the merged window; the channels cache subtracts the merged count from `unreadCount` after success.
+- **Short list** (loaded review count ≤ small-unread threshold, same integer as the small-batch unread constant, currently 5): at most **one** `seen` per visit, sent after unread progression reaches the last unread in that short set, using the cursor for the **maximum** `reviewID` among consumed server-unread rows; channels cache patch sets unread to **zero** for that channel row after success.
+- **Long list**: merge row-level consumption into **debounced** sends (~250 ms) with a **minimum interval** (~900 ms) between network `seen` calls; each payload uses the **highest** `reviewID` in the merged window; the channels cache subtracts the merged count from `unreadCount` after success.
 - **Scroll-to-latest** control: sends `seen` for the newest list row, cancels pending merge timers, and respects the same minimum interval.
+
+Unread counter presentation in Channel Detail SHALL decrement one review at a time as unread reviews are consumed in view order, even if network `seen` payloads are merged.
 
 #### Scenario: Small channel does not send one seen per visible row
 
 - **GIVEN** at most five reviews loaded and unreads present
 - **WHEN** multiple unread rows become viewable at once
 - **THEN** the app issues at most one `seen` request from the short-list path for that visit (not one per row)
+
+#### Scenario: Counter decrements by one on gradual scroll
+
+- **GIVEN** multiple unread reviews are visible over time while user scrolls
+- **WHEN** each next unread review is consumed
+- **THEN** the unread counter in the top-right decreases by exactly one per consumed review
+- **AND** it does not jump by 3-4 items in a single visual update for that same progression
+
+#### Scenario: Batched request does not force batched UI decrement
+
+- **GIVEN** long-list path merges several consumed unread reviews into one `seen` request
+- **WHEN** that merged request is sent or acknowledged
+- **THEN** UI unread progression remains per-review (one-by-one), while transport remains batched
+
+#### Scenario: First visible unread can be seen without pre-scroll gate
+
+- **GIVEN** Channel Detail opened with unread reviews
+- **WHEN** the first unread review is visible on screen
+- **THEN** the app can consume it for seen progression without waiting for an initial manual scroll

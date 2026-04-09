@@ -83,12 +83,11 @@ export function ChannelDetailScreen({ route }: Props) {
     atNewestListEdge,
     sectionListRef,
     onViewableForUnread,
+    onUnreadListScrollBeginDrag,
     onUnreadListScroll,
     onPressScrollToLatest,
-    runInitialUnreadScrollIfNeeded,
     onScrollToFirstUnreadFailed,
     syncFirstUnreadTargetRef,
-    showUnreadStripBanner,
   } = useChannelDetailController(channelId, {
     avatarBorderRadius: initialAvatarBorderRadius,
   });
@@ -132,7 +131,7 @@ export function ChannelDetailScreen({ route }: Props) {
 
   const sectionsNewestFirst = useMemo(() => [...sections].reverse(), [sections]);
 
-  const firstUnreadScrollTarget = useMemo(() => {
+  const firstUnreadScrollTargetRaw = useMemo(() => {
     if (!channel) return null;
     return findFirstUnreadScrollIndices(
       sectionsNewestFirst,
@@ -141,7 +140,34 @@ export function ChannelDetailScreen({ route }: Props) {
     );
   }, [channel, sectionsNewestFirst]);
 
-  const firstUnreadScrollFlag = firstUnreadScrollTarget != null ? 1 : 0;
+  const [initialUnreadScrollTarget, setInitialUnreadScrollTarget] = useState<{
+    sectionIndex: number;
+    itemIndex: number;
+  } | null>(null);
+  const [initialUnreadReviewId, setInitialUnreadReviewId] = useState<number | null>(null);
+
+  useEffect(() => {
+    setInitialUnreadScrollTarget(null);
+    setInitialUnreadReviewId(null);
+  }, [channelId]);
+
+  useEffect(() => {
+    if (initialUnreadScrollTarget != null) return;
+    if (firstUnreadScrollTargetRaw == null) return;
+    const reviewId =
+      sectionsNewestFirst[firstUnreadScrollTargetRaw.sectionIndex]?.data[firstUnreadScrollTargetRaw.itemIndex]?.reviewID ?? null;
+    setInitialUnreadScrollTarget(firstUnreadScrollTargetRaw);
+    setInitialUnreadReviewId(reviewId);
+  }, [initialUnreadScrollTarget, firstUnreadScrollTargetRaw, sectionsNewestFirst]);
+
+  const firstUnreadScrollTarget = useMemo(() => {
+    if (initialUnreadReviewId == null) return null;
+    for (let si = 0; si < sectionsNewestFirst.length; si++) {
+      const ii = sectionsNewestFirst[si]!.data.findIndex(item => item.reviewID === initialUnreadReviewId);
+      if (ii >= 0) return { sectionIndex: si, itemIndex: ii };
+    }
+    return null;
+  }, [initialUnreadReviewId, sectionsNewestFirst]);
 
   useEffect(() => {
     syncFirstUnreadTargetRef(firstUnreadScrollTarget);
@@ -177,17 +203,6 @@ export function ChannelDetailScreen({ route }: Props) {
     }
   }, [sectionsNewestFirst, stickyDateTitle]);
 
-  useEffect(() => {
-    if (reviewsLoading) return;
-    runInitialUnreadScrollIfNeeded(firstUnreadScrollTarget, firstUnreadScrollFlag);
-  }, [
-    reviewsLoading,
-    runInitialUnreadScrollIfNeeded,
-    firstUnreadScrollTarget,
-    firstUnreadScrollFlag,
-    sectionsNewestFirst.length,
-  ]);
-
   const listInitialRenderCount = useMemo(() => {
     const base = Math.min(48, Math.max(14, estimatedFlatCellCount(sectionsNewestFirst)));
     if (firstUnreadScrollTarget == null) return base;
@@ -204,6 +219,14 @@ export function ChannelDetailScreen({ route }: Props) {
     () => buildChannelDetailListLayoutTables(sectionsNewestFirst),
     [sectionsNewestFirst],
   );
+  const initialFlatIndex = useMemo(() => {
+    if (firstUnreadScrollTarget == null) return undefined;
+    return flatListIndexForSectionDataCell(
+      sectionsNewestFirst,
+      firstUnreadScrollTarget.sectionIndex,
+      firstUnreadScrollTarget.itemIndex,
+    );
+  }, [sectionsNewestFirst, firstUnreadScrollTarget]);
 
   const getItemLayout = useCallback(
     (_data: ChannelDetailSection[] | null, index: number) => {
@@ -255,18 +278,13 @@ export function ChannelDetailScreen({ route }: Props) {
     );
   }
 
-  const showUnreadBanner = showUnreadStripBanner;
   const fabLabel =
     unreadDisplayCount > 99 ? '99+' : unreadDisplayCount > 0 ? String(unreadDisplayCount) : '';
   const showScrollFab = !atNewestListEdge;
+  const showInlineUnreadMarker = initialUnreadReviewId != null;
 
   return (
     <View style={styles.container}>
-      {showUnreadBanner ? (
-        <View style={styles.unreadBanner}>
-          <Text style={styles.unreadBannerText}>Непросмотренные отзывы</Text>
-        </View>
-      ) : null}
       <View style={styles.listOuter}>
         <View style={styles.stickyPillWrap} pointerEvents="none">
           <BlurView
@@ -291,6 +309,7 @@ export function ChannelDetailScreen({ route }: Props) {
           inverted
           removeClippedSubviews={false}
           stickySectionHeadersEnabled={false}
+          initialScrollIndex={initialFlatIndex}
           initialNumToRender={listInitialRenderCount}
           maxToRenderPerBatch={32}
           windowSize={listWindowSize}
@@ -298,6 +317,7 @@ export function ChannelDetailScreen({ route }: Props) {
             <RefreshControl refreshing={reviewsRefetching} onRefresh={refetch} />
           }
           onScroll={onUnreadListScroll}
+          onScrollBeginDrag={onUnreadListScrollBeginDrag}
           scrollEventThrottle={16}
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={viewabilityConfig}
@@ -316,6 +336,11 @@ export function ChannelDetailScreen({ route }: Props) {
           )}
           renderItem={({ item }) => (
             <View style={styles.listItemWrap}>
+              {showInlineUnreadMarker && item.reviewID === initialUnreadReviewId ? (
+                <View style={styles.unreadBannerInline}>
+                  <Text style={styles.unreadBannerText}>Непросмотренные отзывы</Text>
+                </View>
+              ) : null}
               <ReviewRow review={item} />
             </View>
           )}
