@@ -100,6 +100,34 @@ function reviewSeenTimeCreated(review: ReviewItem): number {
   return Math.floor(reviewTimeMs(review) / 1000);
 }
 
+function getLatestLoadedReview(reviews: ReviewItem[]): ReviewItem | null {
+  if (reviews.length === 0) return null;
+  let latest = reviews[0]!;
+  for (const review of reviews) {
+    const reviewTime = reviewSeenTimeCreated(review);
+    const latestTime = reviewSeenTimeCreated(latest);
+    if (
+      reviewTime > latestTime ||
+      (reviewTime === latestTime && review.reviewID > latest.reviewID)
+    ) {
+      latest = review;
+    }
+  }
+  return latest;
+}
+
+function isReviewAfterSeenCursor(
+  review: ReviewItem,
+  lastSeenReviewID: number,
+  lastSeenTimeCreated: number,
+): boolean {
+  if (lastSeenTimeCreated > 0) {
+    const reviewTime = reviewSeenTimeCreated(review);
+    return reviewTime > lastSeenTimeCreated || (reviewTime === lastSeenTimeCreated && review.reviewID > lastSeenReviewID);
+  }
+  return review.reviewID > lastSeenReviewID;
+}
+
 /** Updates list cache only; do not `invalidateQueries(['channels'])` — that prefix-matches accounts/places too. */
 function patchChannelSeenInListCache(
   channelId: number,
@@ -222,8 +250,9 @@ export function useChannelDetailController(
       unreadIdsRef.current = new Set();
       return 0;
     }
-    const lastSeen = channel.lastSeenReviewID;
-    const localUnread = reviews.filter((r) => r.reviewID > lastSeen);
+    const localUnread = reviews.filter((r) =>
+      isReviewAfterSeenCursor(r, channel.lastSeenReviewID, channel.lastSeenTimeCreated),
+    );
     unreadIdsRef.current = new Set(localUnread.map((r) => r.reviewID));
     return Math.min(channel.unreadCount, localUnread.length);
   }, [channel, reviews]);
@@ -402,8 +431,9 @@ export function useChannelDetailController(
     (review: ReviewItem) => {
       if (!ENABLE_SEEN_UPDATES) return;
       if (!channel) return;
+      const isUnreadByCursor = unreadIdsRef.current.has(review.reviewID);
       if (unreadDisplayCountRef.current <= 0) return;
-      if (!unreadIdsRef.current.has(review.reviewID)) return;
+      if (!isUnreadByCursor) return;
       if (consumedUnreadIdsRef.current.has(review.reviewID)) return;
       const prevUnread = unreadDisplayCountRef.current;
       consumedUnreadIdsRef.current.add(review.reviewID);
@@ -446,7 +476,7 @@ export function useChannelDetailController(
   const finalizeUnreadAtNewestEdge = useCallback(() => {
     if (!ENABLE_SEEN_UPDATES) return;
     if (unreadDisplayCountRef.current <= 0) return;
-    const newest = reviews[0];
+    const newest = getLatestLoadedReview(reviews);
     if (channel == null || newest == null) return;
     consumedUnreadIdsRef.current = new Set(unreadIdsRef.current);
     unreadLockedZeroRef.current = true;
@@ -476,7 +506,7 @@ export function useChannelDetailController(
   }, [cancelPendingSeenMerge, channel, channelIdNum, reviews]);
 
   const onViewableForUnread = useCallback((viewableItems: ViewToken<ReviewItem>[]) => {
-      const newestId = reviews[0]?.reviewID;
+      const newestId = getLatestLoadedReview(reviews)?.reviewID;
       const newestVisible =
         newestId != null &&
         viewableItems.some((t) => t.isViewable && t.item != null && t.item.reviewID === newestId);
@@ -499,7 +529,11 @@ export function useChannelDetailController(
         lastOffsetY: lastOffsetYRef.current,
       });
 
-      const candidate = getFirstVisibleUnread(viewableItems);
+      const candidate = getFirstVisibleUnread(
+        viewableItems,
+        consumedUnreadIdsRef.current,
+        unreadIdsRef.current,
+      );
       if (candidate == null) return;
       markUnreadRowConsumed(candidate);
 
@@ -627,7 +661,7 @@ export function useChannelDetailController(
     }
     hasUserScrolledRef.current = true;
     towardNewestRef.current = true;
-    const newest = reviews[0];
+    const newest = getLatestLoadedReview(reviews);
     if (ENABLE_SEEN_UPDATES && channel != null && newest != null) {
       cancelPendingSeenMerge();
       const timeCreated = reviewSeenTimeCreated(newest);
@@ -668,7 +702,10 @@ export function useChannelDetailController(
 
   const runInitialUnreadScrollIfNeeded = useCallback(
     (target: { sectionIndex: number; itemIndex: number } | null, hasUnreadAnchor: number) => {
-      if (target == null || hasUnreadAnchor <= 0) return;
+      if (target == null || hasUnreadAnchor <= 0) {
+        initialUnreadScrollFinishedRef.current = true;
+        return;
+      }
       if (initialUnreadScrollFinishedRef.current) return;
       if (initialUnreadScrollConsumedRef.current) return;
       debugLog('initial scroll requested', { target, hasUnreadAnchor });
@@ -818,31 +855,22 @@ export function useChannelDetailController(
   };
 }
 
-/** Oldest row strictly after `(lastSeenTimeCreated, lastSeenReviewID)` when time is set; else ID-unread set. */
+/** Oldest row after seen cursor `(lastSeenTimeCreated, lastSeenReviewID)`. */
 export function findFirstUnreadScrollIndices(
   sections: ChannelDetailSection[],
   lastSeenReviewID: number,
   lastSeenTimeCreated: number,
 ): { sectionIndex: number; itemIndex: number } | null {
-  const byIdUnread: ReviewItem[] = [];
+  const unreadRows: ReviewItem[] = [];
   for (const s of sections) {
     for (const r of s.data) {
-      if (r.reviewID > lastSeenReviewID) byIdUnread.push(r);
+      if (isReviewAfterSeenCursor(r, lastSeenReviewID, lastSeenTimeCreated)) unreadRows.push(r);
     }
   }
-  if (byIdUnread.length === 0) return null;
+  if (unreadRows.length === 0) return null;
 
-  const afterSeenCursor = (r: ReviewItem) => {
-    if (lastSeenTimeCreated <= 0) return true;
-    const t = r.time_created_raw ?? 0;
-    return t > lastSeenTimeCreated || (t === lastSeenTimeCreated && r.reviewID > lastSeenReviewID);
-  };
-
-  const strict = byIdUnread.filter(afterSeenCursor);
-  const pool = strict.length > 0 ? strict : byIdUnread;
-
-  let oldest = pool[0]!;
-  for (const r of pool) {
+  let oldest = unreadRows[0]!;
+  for (const r of unreadRows) {
     if (
       reviewTimeMs(r) < reviewTimeMs(oldest) ||
       (reviewTimeMs(r) === reviewTimeMs(oldest) && r.reviewID < oldest.reviewID)
@@ -906,11 +934,17 @@ const CHANNEL_DETAIL_ROW_BUTTON_ROWS_GAP = 4;
 const CHANNEL_DETAIL_ROW_WRAPPER_PADDING_BOTTOM = 8;
 const CHANNEL_DETAIL_ROW_MAX_ESTIMATE = 560;
 
-function getFirstVisibleUnread(viewableItems: ViewToken<ReviewItem>[]): ReviewItem | null {
+function getFirstVisibleUnread(
+  viewableItems: ViewToken<ReviewItem>[],
+  consumedUnreadIds: Set<number>,
+  unreadIds: Set<number>,
+): ReviewItem | null {
   let best: ReviewItem | null = null;
   let bestIndex = Number.POSITIVE_INFINITY;
   for (const t of viewableItems) {
     if (!t.isViewable || t.item == null) continue;
+    if (!unreadIds.has(t.item.reviewID)) continue;
+    if (consumedUnreadIds.has(t.item.reviewID)) continue;
     const idx = typeof t.index === 'number' ? t.index : Number.POSITIVE_INFINITY;
     if (idx < bestIndex) {
       best = t.item;

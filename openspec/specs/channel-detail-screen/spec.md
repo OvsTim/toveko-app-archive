@@ -142,12 +142,12 @@ The strip SHALL use fill `#000000`, horizontal padding `8px`, vertical padding `
 
 ### Requirement: Unread definition from channel cursor
 
-For a resolved `ChannelItem` matching the screen `channelId`, a review row SHALL be treated as **unread** for scroll and counter logic when `review.reviewID > ChannelItem.lastSeenReviewID`. When no channel row is found (null channel as today), the screen SHALL treat **localUnreadRowCount** as zero for banner and counter initialization and SHALL NOT run “scroll to first unread”.
+For a resolved `ChannelItem` matching the screen `channelId`, a review row SHALL be treated as **unread** for scroll and counter logic when it is strictly after the seen cursor `(ChannelItem.lastSeenTimeCreated, ChannelItem.lastSeenReviewID)`: greater `timeCreated`, or equal `timeCreated` with greater `reviewID`. If `lastSeenTimeCreated` is not set or non-positive, the fallback rule MAY use `review.reviewID > ChannelItem.lastSeenReviewID`. When no channel row is found (null channel as today), the screen SHALL treat **localUnreadRowCount** as zero for banner and counter initialization and SHALL NOT run “scroll to first unread”.
 
 #### Scenario: Unread rows match cursor
 
 - **WHEN** the channel exists in the channels list and reviews are rendered
-- **THEN** unread membership for UI uses `lastSeenReviewID` on that channel as specified
+- **THEN** unread membership for UI uses the seen cursor `(lastSeenTimeCreated, lastSeenReviewID)` on that channel as specified
 
 #### Scenario: Missing channel row
 
@@ -213,7 +213,7 @@ The display count SHALL NOT increase while channel id, server cursor fields, and
 
 ### Requirement: Initial scroll to first unread below chrome
 
-When `findFirstUnreadScrollIndices` finds an unread row for the channel cursor (`reviewID > lastSeenReviewID`), the screen SHALL after layout scroll so that **first unread** (minimum `time_created_raw`, tie-break lower `reviewID`) has its **top** aligned immediately below the navigation header and below the unread banner when the banner is shown. This SHALL run whenever that target exists, not only when `unreadCount` from the API is non-zero (handles skew between list metadata and local row set). When no such row exists, no special initial scroll applies. Implementation SHALL pass the correct `SectionList` cell index to `scrollToLocation` (VirtualizedSectionList reserves one leading cell per section for the section header slot even when `renderSectionHeader` is omitted) so the scroll targets the review row, not the empty header cell.
+When `findFirstUnreadScrollIndices` finds an unread row for the channel cursor `(lastSeenTimeCreated, lastSeenReviewID)`, the screen SHALL after layout scroll so that **first unread** (minimum `time_created_raw`, tie-break lower `reviewID`) has its **top** aligned immediately below the navigation header and below the unread banner when the banner is shown. This SHALL run whenever that target exists, not only when `unreadCount` from the API is non-zero (handles skew between list metadata and local row set). When no such row exists, no special initial scroll applies. Implementation SHALL pass the correct `SectionList` cell index to `scrollToLocation` (VirtualizedSectionList reserves one leading cell per section for the section header slot even when `renderSectionHeader` is omitted) so the scroll targets the review row, not the empty header cell.
 
 #### Scenario: Open with unread
 
