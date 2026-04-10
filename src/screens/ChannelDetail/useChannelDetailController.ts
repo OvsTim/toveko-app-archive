@@ -38,7 +38,9 @@ const FIRST_UNREAD_SCROLL_EDGE_OFFSET = 0;
 const ENABLE_SEEN_UPDATES = true;
 const ENABLE_UNREAD_DEBUG_LOGS = false;
 
-const MAX_UNREAD_SCROLL_INDEX_FAILURE_ATTEMPTS = 3;
+const MAX_UNREAD_SCROLL_INDEX_FAILURE_ATTEMPTS = 8;
+const UNREAD_SCROLL_RETRY_BASE_DELAY_MS = 60;
+const UNREAD_SCROLL_RETRY_MAX_DELAY_MS = 280;
 
 /** Same cap as short-list seen transport path. */
 const SHORT_REVIEW_LIST_MAX = MAX_AUTO_CONSUME_UNREAD_AFTER_INITIAL_SCROLL;
@@ -219,6 +221,8 @@ export function useChannelDetailController(
   const shortListSeenBestRef = useRef<ReviewItem | null>(null);
   const flushMergedSeenRef = useRef(() => {});
   const unreadBaselineSignatureRef = useRef<string | null>(null);
+  const unreadBadgeInitializedRef = useRef(false);
+  const unreadLastEmittedRef = useRef<number | null>(null);
 
   const refetchAccountsRef = useRef(refetchAccounts);
   useEffect(() => {
@@ -351,6 +355,8 @@ export function useChannelDetailController(
   useEffect(() => {
     consumedUnreadIdsRef.current.clear();
     unreadBaselineSignatureRef.current = null;
+    unreadBadgeInitializedRef.current = false;
+    unreadLastEmittedRef.current = null;
     setUnreadDisplayCount(0);
   }, [channelId]);
 
@@ -367,7 +373,15 @@ export function useChannelDetailController(
 
     unreadBaselineSignatureRef.current = signature;
     consumedUnreadIdsRef.current.clear();
-    setUnreadDisplayCount(effectiveUnreadTotal);
+    // Keep unread badge monotonic inside one visit: never increase back after decrement.
+    setUnreadDisplayCount((prev) => {
+      if (!unreadBadgeInitializedRef.current) {
+        unreadBadgeInitializedRef.current = true;
+        return effectiveUnreadTotal;
+      }
+      if (prev <= 0) return 0;
+      return Math.min(prev, effectiveUnreadTotal);
+    });
   }, [
     channelId,
     channel?.lastSeenReviewID,
@@ -377,6 +391,12 @@ export function useChannelDetailController(
   ]);
 
   useEffect(() => {
+    const prev = unreadLastEmittedRef.current;
+    if (prev != null && unreadDisplayCount > prev) {
+      setUnreadDisplayCount(prev);
+      return;
+    }
+    unreadLastEmittedRef.current = unreadDisplayCount;
     unreadDisplayCountRef.current = unreadDisplayCount;
     if (unreadDisplayCount === 0) {
       setUnreadStripDismissedAfterNewest(false);
@@ -572,9 +592,11 @@ export function useChannelDetailController(
     if (lastOffsetYRef.current != null) {
       const dy = y - lastOffsetYRef.current;
       if (Math.abs(dy) > 0.5) {
-        hasUserScrolledRef.current = true;
-        // Finger “down” / reading new → offset decreases here; matches product expectation (not dy > 0).
-        towardNewestRef.current = dy < 0;
+        // Count directional intent only after a real user gesture starts.
+        if (hasUserScrolledRef.current) {
+          // Finger “down” / reading new → offset decreases here; matches product expectation (not dy > 0).
+          towardNewestRef.current = dy < 0;
+        }
       }
     }
     lastOffsetYRef.current = y;
@@ -796,7 +818,7 @@ export function useChannelDetailController(
   );
 
   const onScrollToFirstUnreadFailed = useCallback(
-    (_info: ChannelDetailScrollToIndexFailedInfo) => {
+    (info: ChannelDetailScrollToIndexFailedInfo) => {
       if (initialUnreadScrollFinishedRef.current) return;
 
       const target = lastFirstUnreadTargetRef.current;
@@ -807,17 +829,27 @@ export function useChannelDetailController(
       }
 
       unreadScrollIndexFailAttemptsRef.current += 1;
-      if (unreadScrollIndexFailAttemptsRef.current > MAX_UNREAD_SCROLL_INDEX_FAILURE_ATTEMPTS) {
+      const attempt = unreadScrollIndexFailAttemptsRef.current;
+      if (attempt > MAX_UNREAD_SCROLL_INDEX_FAILURE_ATTEMPTS) {
         markInitialUnreadScrollFinished();
         return;
       }
 
-      /* Avoid manual `scrollToOffset`: with `inverted` it easily ends up ~many rows off. Retry `scrollToLocation` after layout catches up. */
-      requestAnimationFrame(() => {
+      const targetNotMeasuredYet = info.highestMeasuredFrameIndex < info.index;
+      const delay = Math.min(
+        UNREAD_SCROLL_RETRY_MAX_DELAY_MS,
+        UNREAD_SCROLL_RETRY_BASE_DELAY_MS * (targetNotMeasuredYet ? attempt + 1 : attempt),
+      );
+
+      /* Avoid manual `scrollToOffset`: with `inverted` it easily ends up many rows off. */
+      setTimeout(() => {
+        if (initialUnreadScrollFinishedRef.current) return;
         requestAnimationFrame(() => {
-          refineFirstUnreadScrollPosition(target);
+          requestAnimationFrame(() => {
+            refineFirstUnreadScrollPosition(target);
+          });
         });
-      });
+      }, delay);
     },
     [markInitialUnreadScrollFinished, refineFirstUnreadScrollPosition],
   );

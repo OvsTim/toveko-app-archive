@@ -201,6 +201,11 @@ On entering the screen (or when channel and reviews become available), `displayU
 - **WHEN** `channelId`, seen cursor, server unread count, or effective unread total changes
 - **THEN** unread lifecycle state is re-synced and `displayUnreadCount` is re-derived from the new baseline
 
+#### Scenario: Unread badge is monotonic during one visit
+- **GIVEN** unread badge value has already decreased during current Channel Detail visit
+- **WHEN** slow scroll or intermediate list/cache recalculations happen
+- **THEN** the badge value does not increase back above the already reached lower value for this visit
+
 ### Requirement: Initial scroll to first unread below chrome
 
 When `findFirstUnreadScrollIndices` finds an unread row for the channel cursor `(lastSeenTimeCreated, lastSeenReviewID)`, the screen SHALL after layout scroll so that **first unread** (minimum `time_created_raw`, tie-break lower `reviewID`) has its **top** aligned immediately below the navigation header and below the unread banner when the banner is shown. This SHALL run whenever that target exists, not only when `unreadCount` from the API is non-zero (handles skew between list metadata and local row set). When no such row exists, no special initial scroll applies. Implementation SHALL pass the correct `SectionList` cell index to `scrollToLocation` (VirtualizedSectionList reserves one leading cell per section for the section header slot even when `renderSectionHeader` is omitted) so the scroll targets the review row, not the empty header cell.
@@ -214,6 +219,16 @@ When `findFirstUnreadScrollIndices` finds an unread row for the channel cursor `
 
 - **WHEN** the virtualized list has not yet mounted the first-unread cell when `scrollToLocation` runs
 - **THEN** the app retries through `onScrollToIndexFailed` (or equivalent) within a bounded limit so the scroll can succeed after more cells render
+
+#### Scenario: Retry waits for virtualization progress
+- **GIVEN** first unread target index is not measured yet
+- **WHEN** `onScrollToIndexFailed` fires
+- **THEN** the controller schedules delayed retry attempts and allows list measurement to progress before giving up
+
+#### Scenario: Entry lands near oldest unread with large unread batch
+- **GIVEN** Channel Detail has a long list and around 45 unread reviews
+- **WHEN** user opens the screen
+- **THEN** initial positioning brings the first unread block into view (divider + first unread row), without landing dozens of rows above it
 
 #### Scenario: Divider and first unread are both visible on entry
 

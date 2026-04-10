@@ -211,7 +211,8 @@ export function ChannelDetailScreen({ route }: Props) {
   }, [sectionsNewestFirst, stickyDateTitle]);
 
   const listInitialRenderCount = useMemo(() => {
-    const base = Math.min(48, Math.max(14, estimatedFlatCellCount(sectionsNewestFirst)));
+    const flatCellCount = estimatedFlatCellCount(sectionsNewestFirst);
+    const base = Math.min(48, Math.max(14, flatCellCount));
     if (firstUnreadScrollTarget == null) return base;
     const need =
       flatListIndexForSectionDataCell(
@@ -219,7 +220,7 @@ export function ChannelDetailScreen({ route }: Props) {
         firstUnreadScrollTarget.sectionIndex,
         firstUnreadScrollTarget.itemIndex,
       ) + 24;
-    return Math.min(220, Math.max(base, need));
+    return Math.min(flatCellCount, Math.max(base, need));
   }, [sectionsNewestFirst, firstUnreadScrollTarget]);
 
   const listLayoutTables = useMemo(
@@ -322,7 +323,7 @@ export function ChannelDetailScreen({ route }: Props) {
           stickySectionHeadersEnabled={false}
           initialScrollIndex={initialFlatIndex}
           initialNumToRender={listInitialRenderCount}
-          maxToRenderPerBatch={32}
+          maxToRenderPerBatch={firstUnreadScrollTarget != null ? 64 : 32}
           windowSize={listWindowSize}
           refreshControl={
             <RefreshControl refreshing={reviewsRefetching} onRefresh={refetch} />
