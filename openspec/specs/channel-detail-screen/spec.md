@@ -156,60 +156,50 @@ For a resolved `ChannelItem` matching the screen `channelId`, a review row SHALL
 
 ### Requirement: Floating scroll-to-latest control
 
-Whenever the **inverted** reviews list is not scrolled to the **latest** edge (same end state as “scroll to latest” in channel-detail-screen design notes, derived from scroll metrics—not from whether a particular row appears in `viewableItems`), the screen SHALL show a floating control matching Figma node `12763:5371`: circular pill background `#F5F5F5`, `7px` padding around a `16×16` chevron-down tinted `#0A0A0A`, and shadow `0px 1px 2px rgba(23, 23, 23, 0.05)`. **WHEN** the unread display count is greater than zero, the control SHALL also show the numeric count (product MAY use the same upper clamp rule as channel list badges for large counts). **WHEN** the unread display count is zero, the control SHALL still appear while off the latest edge, without a count badge. **WHEN** the user presses the control, the app SHALL scroll the list to the newest reviews. **WHEN** the scroll position is at that latest edge, the floating control SHALL NOT be shown. The `SectionList` SHALL use **`stickySectionHeadersEnabled={false}`** so initial `scrollToLocation` for first-unread remains aligned with virtualized section layout.
+Whenever the inverted reviews list is not scrolled to the latest edge, the screen SHALL show the floating scroll-to-latest control. The control SHALL show the numeric unread badge whenever `displayUnreadCount > 0` and SHALL hide the badge whenever `displayUnreadCount = 0`. Badge visibility SHALL NOT be suppressed by a sticky local hide flag if effective unread baseline remains positive. Pressing the control SHALL scroll to the newest reviews. When the scroll position is at the latest edge, the floating control SHALL NOT be shown.
 
 #### Scenario: Press scrolls to latest
 
 - **WHEN** the floating control is visible and the user presses it
 - **THEN** the list scrolls to the newest reviews for the inverted list
 
-#### Scenario: Visible when scrolled away from latest
+#### Scenario: Badge appears when off newest edge with unread
+- **WHEN** the list is away from the latest edge and `displayUnreadCount` is greater than zero
+- **THEN** the floating control is visible and renders the unread digits
 
-- **WHEN** the user has scrolled the list away from the latest edge
-- **THEN** the floating control is shown (with a count badge only if the unread display count is greater than zero)
+#### Scenario: Badge hidden when unread becomes zero
+- **WHEN** `displayUnreadCount` reaches zero during the current visit
+- **THEN** the floating control may remain visible off-edge but without unread digits
 
-#### Scenario: Hidden at latest edge only
+#### Scenario: No permanent suppression while unread remains positive
+- **WHEN** unread baseline remains positive after local UI transitions (including prior scrolls or dismiss-like states)
+- **THEN** unread digits are shown again whenever the floating control is visible
 
-- **WHEN** the scroll position is at the latest edge
-- **THEN** the floating control is not shown
-
-#### Scenario: FAB count does not return after full unread consume
-
-- **GIVEN** unread display count reached zero in current channel visit
-- **WHEN** the user scrolls away from latest edge and back
-- **THEN** the right-side FAB count does not reappear in that visit
+#### Scenario: Control hidden at newest edge
+- **WHEN** the scroll position reaches the latest edge
+- **THEN** the floating control is not rendered
 
 ### Requirement: Unread display count tracks server, scroll, and small-batch auto-clear
 
-On entering the screen (or when channel + reviews become available for the channel), the **unread display count** SHALL initialize from `min(channel unreadCount, local unread row count)` per the cursor rule.
+On entering the screen (or when channel and reviews become available), `displayUnreadCount` SHALL initialize to `min(serverUnreadCount, localUnreadRowCount)` using the channel cursor unread definition. Baseline re-sync SHALL run only when semantic unread baseline changes (`channelId`, server unread count, seen cursor fields, or derived effective unread total). Re-fetching reviews with a new array identity but unchanged semantic baseline SHALL NOT reset or suppress `displayUnreadCount`.
 
-**Baseline resync** SHALL clear local “consumed” tracking and re-apply that initial value when **`channelId`**, server **`unreadCount`**, **`lastSeenReviewID`**, or the derived **effective unread total** (the same integer used for initialization) changes. The implementation SHALL NOT reset the display count solely because the reviews query returned a **new array** while the effective unread total and those server cursor fields are unchanged (avoids the badge reappearing after refetch).
+`displayUnreadCount` SHALL decrement monotonically when valid unread-consume conditions are met and SHALL be bounded to `0..effectiveUnreadTotal`. The count SHALL NOT increase during a stable baseline. For small unread batches, auto-clear behavior MAY reduce the count to zero under the existing relaxed rules. For large unread batches, decrement SHALL require valid toward-latest consumption as already defined.
 
-**Large unread batch** (effective unread total **greater than** the small-unread threshold in implementation, currently 5): The count SHALL **not** rely on the initial viewability burst alone; decrements SHALL apply only after the user has **scrolled** and scroll deltas indicate movement **toward the latest edge** (**decreasing** `contentOffset.y` on current inverted-list builds). While that holds, as unread rows satisfy the visibility/read threshold, the display count SHALL decrement monotonically until zero.
+#### Scenario: Initial count reflects effective unread baseline
+- **WHEN** channel unread metadata and local unread rows are available
+- **THEN** `displayUnreadCount` starts from `min(serverUnreadCount, localUnreadRowCount)`
 
-**Small unread batch** (effective total **from 1 through** that threshold **and** the local unread id set size is **at most** the same threshold): Viewability MAY decrement rows **without** requiring a prior user scroll **or** toward-latest direction. After **scroll-to-first-unread**, a layout-settled callback MAY batch-mark all current local unread ids consumed and set the display count to zero. If index/layout retries abandon the scroll, the same batch MAY run when still eligible. A bounded **fallback delay** after list data is ready MAY run that batch if the count is still positive. Row-level decrements SHALL NOT drive the count below zero.
+#### Scenario: Decrement is monotonic and bounded
+- **WHEN** unread rows are consumed through valid progression
+- **THEN** `displayUnreadCount` only moves downward and never below zero
 
-The display count SHALL NOT increase while channel id, server cursor fields, and effective total stay the same for the loaded snapshot.
+#### Scenario: Stable-baseline refetch does not alter count
+- **WHEN** reviews are refetched and semantic unread baseline is unchanged
+- **THEN** `displayUnreadCount` is preserved (no forced reset, no forced suppression)
 
-#### Scenario: Initial count matches server
-
-- **WHEN** the channel has `unreadCount` N and at least N rows are unread in the list (or fewer rows exist)
-- **THEN** the initial displayed number matches `min(N, localUnreadRowCount)` semantics
-
-#### Scenario: Large batch decrements while scrolling toward latest
-
-- **WHEN** the effective unread total is above the small-unread threshold, the user scrolls toward the latest edge, and unread rows cross the read threshold
-- **THEN** the displayed count decreases and does not increase until baseline resync or new server data
-
-#### Scenario: Small batch clears without scrolling to end
-
-- **WHEN** the effective unread total is within the small-unread threshold and local unread id count is within that bound
-- **THEN** the display count MAY reach zero from auto batch / relaxed viewability without forcing a “scroll to latest edge” gesture
-
-#### Scenario: Refetch does not resurrect badge after local clear
-
-- **WHEN** the user has cleared the small-batch counter locally and a reviews refetch returns a new list reference but the effective unread total and server cursor fields are unchanged
-- **THEN** the display count stays zero (no baseline reset from refetch alone)
+#### Scenario: Baseline change re-initializes lifecycle
+- **WHEN** `channelId`, seen cursor, server unread count, or effective unread total changes
+- **THEN** unread lifecycle state is re-synced and `displayUnreadCount` is re-derived from the new baseline
 
 ### Requirement: Initial scroll to first unread below chrome
 
