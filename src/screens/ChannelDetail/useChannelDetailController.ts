@@ -5,14 +5,19 @@ import type { SectionList, ViewToken, NativeSyntheticEvent, NativeScrollEvent } 
 import { InteractionManager, Platform } from 'react-native';
 import type { RefObject } from 'react';
 import { useChannelsList, useReviewsByChannel, useChannelAccounts, queryClient, queryKeys } from '@query';
-import { reviewsMarkSeen } from '@api';
+import { channelsList, reviewsMarkSeen } from '@api';
 import type { ChannelItem } from '@api/types/channel';
 import type { ReviewItem } from '@api/types/review';
 import type { RootStackParamList } from '@navigation/types';
 import {
   buildUnreadBaselineSignature,
   canAutoConsumeUnreadWithoutDirectionalScroll,
+  collectUnreadRowsForChannel,
   MAX_AUTO_CONSUME_UNREAD_AFTER_INITIAL_SCROLL,
+  normalizeChannelIdParam,
+  normalizedReviewSeenSeconds,
+  provisionalChannelForUnreadListHint,
+  reconcileUnreadDisplayCountOnBaselineChange,
 } from './unreadBadgeLifecycle';
 
 export type ChannelDetailAvatarVariant = 'simple' | 'multi';
@@ -36,7 +41,36 @@ const SECTION_LIST_DATA_ITEM_SCROLL_INDEX_OFFSET = 1;
 const FIRST_UNREAD_SCROLL_VIEW_POSITION = 0.22;
 const FIRST_UNREAD_SCROLL_EDGE_OFFSET = 0;
 const ENABLE_SEEN_UPDATES = true;
-const ENABLE_UNREAD_DEBUG_LOGS = false;
+
+/** Metro: set to `false` locally if logs are too noisy. Default `true` in __DEV__. */
+export const CHANNEL_DETAIL_UNREAD_DEBUG = __DEV__;
+
+const UNREAD_LOG_PREFIX = '[ChannelDetail/unread]';
+
+function unreadTrace(message: string, payload?: Record<string, unknown>) {
+  if (!CHANNEL_DETAIL_UNREAD_DEBUG) return;
+  if (payload != null) {
+    console.log(UNREAD_LOG_PREFIX, message, payload);
+  } else {
+    console.log(UNREAD_LOG_PREFIX, message);
+  }
+}
+
+function logSeenFailure(channelId: number, context: string, err: unknown) {
+  if (__DEV__) {
+    console.warn(`${UNREAD_LOG_PREFIX} reviewsMarkSeen failed`, context, { channelId, err });
+  }
+}
+
+function logSeenOk(
+  context: string,
+  channelId: number,
+  body: { reviewID: number; timeCreated: number },
+  extra?: Record<string, unknown>,
+) {
+  if (!CHANNEL_DETAIL_UNREAD_DEBUG) return;
+  console.log(`${UNREAD_LOG_PREFIX} reviewsMarkSeen ok`, context, { channelId, ...body, ...extra });
+}
 
 const MAX_UNREAD_SCROLL_INDEX_FAILURE_ATTEMPTS = 8;
 const UNREAD_SCROLL_RETRY_BASE_DELAY_MS = 60;
@@ -95,21 +129,12 @@ function channelTypeToAvatarVariant(channelType: number): ChannelDetailAvatarVar
   return Number(channelType) === 1 ? 'simple' : 'multi';
 }
 
-function reviewTimeMs(review: ReviewItem): number {
-  return review.time_created_raw != null ? review.time_created_raw * 1000 : new Date(review.createdAt).getTime();
-}
-
-function reviewSeenTimeCreated(review: ReviewItem): number {
-  if (review.time_created_raw != null && review.time_created_raw > 0) return review.time_created_raw;
-  return Math.floor(reviewTimeMs(review) / 1000);
-}
-
 function getLatestLoadedReview(reviews: ReviewItem[]): ReviewItem | null {
   if (reviews.length === 0) return null;
   let latest = reviews[0]!;
   for (const review of reviews) {
-    const reviewTime = reviewSeenTimeCreated(review);
-    const latestTime = reviewSeenTimeCreated(latest);
+    const reviewTime = normalizedReviewSeenSeconds(review);
+    const latestTime = normalizedReviewSeenSeconds(latest);
     if (
       reviewTime > latestTime ||
       (reviewTime === latestTime && review.reviewID > latest.reviewID)
@@ -118,18 +143,6 @@ function getLatestLoadedReview(reviews: ReviewItem[]): ReviewItem | null {
     }
   }
   return latest;
-}
-
-function isReviewAfterSeenCursor(
-  review: ReviewItem,
-  lastSeenReviewID: number,
-  lastSeenTimeCreated: number,
-): boolean {
-  if (lastSeenTimeCreated > 0) {
-    const reviewTime = reviewSeenTimeCreated(review);
-    return reviewTime > lastSeenTimeCreated || (reviewTime === lastSeenTimeCreated && review.reviewID > lastSeenReviewID);
-  }
-  return review.reviewID > lastSeenReviewID;
 }
 
 /** Updates list cache only; do not `invalidateQueries(['channels'])` — that prefix-matches accounts/places too. */
@@ -175,23 +188,35 @@ function isAtNewestEdgeForInvertedList(args: {
 
 export type ChannelDetailInitialParams = {
   avatarBorderRadius?: number;
+  /** From Channels list row; keeps unread/seen working before `GET /channels` includes this id. */
+  listUnreadCount?: number;
 };
 
 export function useChannelDetailController(
   channelId: string,
   initialParams?: ChannelDetailInitialParams | null,
 ): ChannelDetailController {
-  const debugLog = useCallback((message: string, payload?: Record<string, unknown>) => {
-    if (!ENABLE_UNREAD_DEBUG_LOGS) return;
-    console.log(`[ChannelDetailUnread] ${message}`, payload ?? {});
-  }, []);
-
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'ChannelDetail'>>();
-  const channelIdNum = Number(channelId);
+  const channelIdKey = useMemo(() => {
+    const raw = normalizeChannelIdParam(channelId);
+    if (raw === 'undefined' || raw === 'null' || raw.trim() === '') return '';
+    return raw;
+  }, [channelId]);
+  const channelIdNum = useMemo(() => {
+    const n = Number(channelIdKey);
+    return Number.isFinite(n) ? n : NaN;
+  }, [channelIdKey]);
   const { data: channels } = useChannelsList();
   const { data: accountsData, refetch: refetchAccounts } = useChannelAccounts(channelIdNum);
-  const { data: reviewsData, isLoading: reviewsLoading, isFetching: reviewsRefetching, error: reviewsError, refetch } =
-    useReviewsByChannel(channelIdNum);
+  const {
+    data: reviewsData,
+    isLoading: reviewsLoading,
+    isFetching: reviewsRefetching,
+    error: reviewsError,
+    status: reviewsQueryStatus,
+    fetchStatus: reviewsFetchStatus,
+    refetch,
+  } = useReviewsByChannel(channelIdNum);
 
   const sectionListRef = useRef<SectionList<ReviewItem, ChannelDetailSection>>(null);
   const consumedUnreadIdsRef = useRef<Set<number>>(new Set());
@@ -202,12 +227,16 @@ export function useChannelDetailController(
   const initialUnreadScrollFinishedRef = useRef(false);
   const initialUnreadScrollConsumedRef = useRef(false);
   const lastFirstUnreadTargetRef = useRef<{ sectionIndex: number; itemIndex: number } | null>(null);
+  /** Same scroll cell + pending debounce → skip duplicate scheduling (effect re-runs when resolved target reference changes). */
+  const lastInitialScrollScheduleKeyRef = useRef<string | null>(null);
   const lastServerUnreadForScrollRef = useRef(0);
   const scrollSessionRef = useRef(0);
   const lastOffsetYRef = useRef<number | null>(null);
   const towardNewestRef = useRef(false);
   const hasUserScrolledRef = useRef(false);
   const programmaticScrollRef = useRef(false);
+  /** `to-first-unread` scroll must not trigger newest-edge finalize (geometry often still reads “at newest” mid-jump). */
+  const programmaticScrollIntentRef = useRef<'to-first-unread' | 'to-newest' | null>(null);
   const unreadDisplayCountRef = useRef(0);
   const effectiveUnreadTotalRef = useRef(0);
   const unreadScrollIndexFailAttemptsRef = useRef(0);
@@ -223,6 +252,7 @@ export function useChannelDetailController(
   const unreadBaselineSignatureRef = useRef<string | null>(null);
   const unreadBadgeInitializedRef = useRef(false);
   const unreadLastEmittedRef = useRef<number | null>(null);
+  const channelsListHydrateAttemptedRef = useRef(false);
 
   const refetchAccountsRef = useRef(refetchAccounts);
   useEffect(() => {
@@ -239,10 +269,41 @@ export function useChannelDetailController(
     }, []),
   );
 
-  const channel = useMemo(() => {
-    if (!channels) return null;
-    return channels.find((c) => String(c.id) === channelId) ?? null;
-  }, [channels, channelId]);
+  const channelFromList = useMemo(() => {
+    if (!channels || !channelIdKey) return null;
+    return channels.find((c) => String(c.id) === channelIdKey) ?? null;
+  }, [channels, channelIdKey]);
+
+  const channel = useMemo((): ChannelItem | null => {
+    if (channelFromList) return channelFromList;
+    const hint = initialParams?.listUnreadCount;
+    if (
+      hint != null &&
+      hint > 0 &&
+      Number.isFinite(channelIdNum) &&
+      channelIdNum > 0
+    ) {
+      return provisionalChannelForUnreadListHint(channelIdNum, hint);
+    }
+    return null;
+  }, [channelFromList, channelIdNum, initialParams?.listUnreadCount]);
+
+  useEffect(() => {
+    channelsListHydrateAttemptedRef.current = false;
+  }, [channelIdKey]);
+
+  useEffect(() => {
+    if (!channelIdKey || channelIdNum <= 0) return;
+    if (channels === undefined) return;
+    if (channelFromList != null) return;
+    if (channelsListHydrateAttemptedRef.current) return;
+    channelsListHydrateAttemptedRef.current = true;
+    unreadTrace('channelsList fetchQuery (row missing for channelId)', { channelIdKey });
+    void queryClient.fetchQuery({
+      queryKey: queryKeys.channels.all,
+      queryFn: channelsList,
+    });
+  }, [channelIdKey, channelIdNum, channels, channelFromList]);
 
   const reviews = useMemo(() => {
     if (!reviewsData) return [];
@@ -254,12 +315,54 @@ export function useChannelDetailController(
       unreadIdsRef.current = new Set();
       return 0;
     }
-    const localUnread = reviews.filter((r) =>
-      isReviewAfterSeenCursor(r, channel.lastSeenReviewID, channel.lastSeenTimeCreated),
-    );
+    const localUnread = collectUnreadRowsForChannel(channel, reviews);
     unreadIdsRef.current = new Set(localUnread.map((r) => r.reviewID));
     return Math.min(channel.unreadCount, localUnread.length);
   }, [channel, reviews]);
+
+  useEffect(() => {
+    if (!CHANNEL_DETAIL_UNREAD_DEBUG) return;
+    const mode =
+      channelFromList != null
+        ? 'channels_cache_row'
+        : channel != null && initialParams?.listUnreadCount != null && initialParams.listUnreadCount > 0
+          ? 'provisional_from_listUnreadCount'
+          : channel != null
+            ? 'channel_non_null'
+            : 'no_channel';
+    unreadTrace('state', {
+      channelIdKey,
+      channelIdNum,
+      listUnreadCount: initialParams?.listUnreadCount,
+      channelMode: mode,
+      channelsQueryLen: channels?.length,
+      channelInList: channelFromList != null,
+      channelUnreadCount: channel?.unreadCount,
+      lastSeen: channel != null ? { id: channel.lastSeenReviewID, t: channel.lastSeenTimeCreated } : null,
+      reviewsQuery: {
+        status: reviewsQueryStatus,
+        fetchStatus: reviewsFetchStatus,
+        loading: reviewsLoading,
+        len: reviewsData?.length ?? 0,
+        error: reviewsError?.message ?? null,
+      },
+      effectiveUnreadTotal,
+      unreadIdsSize: unreadIdsRef.current.size,
+    });
+  }, [
+    channel,
+    channelFromList,
+    channelIdKey,
+    channelIdNum,
+    channels?.length,
+    effectiveUnreadTotal,
+    initialParams?.listUnreadCount,
+    reviewsData?.length,
+    reviewsError?.message,
+    reviewsFetchStatus,
+    reviewsLoading,
+    reviewsQueryStatus,
+  ]);
 
   useEffect(() => {
     effectiveUnreadTotalRef.current = effectiveUnreadTotal;
@@ -301,10 +404,13 @@ export function useChannelDetailController(
     seenMergeCountRef.current = 0;
 
     lastSeenNetworkAtRef.current = Date.now();
-    const timeCreated = reviewSeenTimeCreated(best);
-    void reviewsMarkSeen(channelIdNum, { reviewID: best.reviewID, timeCreated }).then(() => {
-      patchChannelSeenInListCache(channelIdNum, best.reviewID, timeCreated, { type: 'subtract', n });
-    });
+    const timeCreated = normalizedReviewSeenSeconds(best);
+    void reviewsMarkSeen(channelIdNum, { reviewID: best.reviewID, timeCreated })
+      .then(() => {
+        logSeenOk('merge', channelIdNum, { reviewID: best.reviewID, timeCreated }, { mergedN: n });
+        patchChannelSeenInListCache(channelIdNum, best.reviewID, timeCreated, { type: 'subtract', n });
+      })
+      .catch((err) => logSeenFailure(channelIdNum, 'merge', err));
   }, [channelIdNum]);
 
   flushMergedSeenRef.current = flushMergedSeen;
@@ -332,6 +438,7 @@ export function useChannelDetailController(
       unreadScrollIndexFailAttemptsRef.current = 0;
       initialUnreadScrollFinishedRef.current = false;
       initialUnreadScrollConsumedRef.current = false;
+      lastInitialScrollScheduleKeyRef.current = null;
       if (initialUnreadScrollCompleteTimeoutRef.current != null) {
         clearTimeout(initialUnreadScrollCompleteTimeoutRef.current);
         initialUnreadScrollCompleteTimeoutRef.current = null;
@@ -340,15 +447,16 @@ export function useChannelDetailController(
       towardNewestRef.current = false;
       hasUserScrolledRef.current = false;
       programmaticScrollRef.current = false;
+      programmaticScrollIntentRef.current = null;
       cancelPendingSeenMerge();
       shortListSeenSentRef.current = false;
       shortListSeenBestRef.current = null;
       setUnreadStripDismissedAfterNewest(false);
-      debugLog('focus baseline applied', {
+      unreadTrace('focus', {
         channelId: channelIdNum,
         effectiveUnreadTotal: effectiveUnreadTotalRef.current,
       });
-    }, [cancelPendingSeenMerge, channelIdNum, debugLog]),
+    }, [cancelPendingSeenMerge, channelIdNum]),
   );
 
   // New screen session: drop local consumed state and badge.
@@ -363,7 +471,7 @@ export function useChannelDetailController(
   // Re-sync only when semantic unread baseline changes.
   useEffect(() => {
     const signature = buildUnreadBaselineSignature({
-      channelId,
+      channelId: channelIdKey,
       serverUnreadCount: channel?.unreadCount ?? -1,
       lastSeenReviewID: channel?.lastSeenReviewID ?? -1,
       lastSeenTimeCreated: channel?.lastSeenTimeCreated ?? -1,
@@ -373,26 +481,39 @@ export function useChannelDetailController(
 
     unreadBaselineSignatureRef.current = signature;
     consumedUnreadIdsRef.current.clear();
-    // Keep unread badge monotonic inside one visit: never increase back after decrement.
     setUnreadDisplayCount((prev) => {
-      if (!unreadBadgeInitializedRef.current) {
+      const next = reconcileUnreadDisplayCountOnBaselineChange({
+        isInitialized: unreadBadgeInitializedRef.current,
+        prevCount: prev,
+        effectiveUnreadTotal,
+        hasSemanticBaseline: channel != null,
+      });
+      unreadTrace('baseline reconcile', {
+        signature,
+        prevCount: prev,
+        nextCount: next,
+        effectiveUnreadTotal,
+        hasSemanticBaseline: channel != null,
+      });
+      if (channel != null && !unreadBadgeInitializedRef.current) {
         unreadBadgeInitializedRef.current = true;
-        return effectiveUnreadTotal;
       }
-      if (prev <= 0) return 0;
-      return Math.min(prev, effectiveUnreadTotal);
+      return next;
     });
   }, [
-    channelId,
+    channelIdKey,
     channel?.lastSeenReviewID,
     channel?.lastSeenTimeCreated,
     channel?.unreadCount,
+    channel,
     effectiveUnreadTotal,
   ]);
 
   useEffect(() => {
     const prev = unreadLastEmittedRef.current;
-    if (prev != null && unreadDisplayCount > prev) {
+    // Only cap *increases* above a positive high-water mark (bad local bumps). Allow 0 → N when
+    // baseline hydrate runs: otherwise prev===0 makes any first positive count look "illegal".
+    if (prev != null && prev > 0 && unreadDisplayCount > prev) {
       setUnreadDisplayCount(prev);
       return;
     }
@@ -406,11 +527,14 @@ export function useChannelDetailController(
   useEffect(() => {
     hasUserScrolledRef.current = false;
     lastOffsetYRef.current = null;
+    programmaticScrollRef.current = false;
+    programmaticScrollIntentRef.current = null;
     setAtNewestListEdge(true);
     setUnreadStripDismissedAfterNewest(false);
     unreadScrollIndexFailAttemptsRef.current = 0;
     initialUnreadScrollFinishedRef.current = false;
     initialUnreadScrollConsumedRef.current = false;
+    lastInitialScrollScheduleKeyRef.current = null;
     cancelPendingSeenMerge();
     shortListSeenSentRef.current = false;
     shortListSeenBestRef.current = null;
@@ -444,8 +568,8 @@ export function useChannelDetailController(
       : (initialParams?.avatarBorderRadius ?? undefined);
 
   const onOpenChannelInfo = useCallback(() => {
-    navigation.navigate('ChannelInfo', { channelId });
-  }, [navigation, channelId]);
+    navigation.navigate('ChannelInfo', { channelId: channelIdKey });
+  }, [navigation, channelIdKey]);
 
   const markUnreadRowConsumed = useCallback(
     (review: ReviewItem) => {
@@ -469,10 +593,16 @@ export function useChannelDetailController(
           const finalBest = shortListSeenBestRef.current ?? review;
           const send = () => {
             lastSeenNetworkAtRef.current = Date.now();
-            const timeCreated = reviewSeenTimeCreated(finalBest);
-            void reviewsMarkSeen(channelIdNum, { reviewID: finalBest.reviewID, timeCreated }).then(() => {
-              patchChannelSeenInListCache(channelIdNum, finalBest.reviewID, timeCreated, { type: 'zero' });
-            });
+            const timeCreated = normalizedReviewSeenSeconds(finalBest);
+            void reviewsMarkSeen(channelIdNum, { reviewID: finalBest.reviewID, timeCreated })
+              .then(() => {
+                logSeenOk('short-list', channelIdNum, {
+                  reviewID: finalBest.reviewID,
+                  timeCreated,
+                });
+                patchChannelSeenInListCache(channelIdNum, finalBest.reviewID, timeCreated, { type: 'zero' });
+              })
+              .catch((err) => logSeenFailure(channelIdNum, 'short-list', err));
           };
           const now = Date.now();
           const since = now - lastSeenNetworkAtRef.current;
@@ -502,15 +632,18 @@ export function useChannelDetailController(
     setUnreadDisplayCount(0);
     cancelPendingSeenMerge();
 
-    const timeCreated = reviewSeenTimeCreated(newest);
+    const timeCreated = normalizedReviewSeenSeconds(newest);
     const send = () => {
       lastSeenNetworkAtRef.current = Date.now();
       void reviewsMarkSeen(channelIdNum, {
         reviewID: newest.reviewID,
         timeCreated,
-      }).then(() => {
-        patchChannelSeenInListCache(channelIdNum, newest.reviewID, timeCreated, { type: 'zero' });
-      });
+      })
+        .then(() => {
+          logSeenOk('finalize-newest-edge', channelIdNum, { reviewID: newest.reviewID, timeCreated });
+          patchChannelSeenInListCache(channelIdNum, newest.reviewID, timeCreated, { type: 'zero' });
+        })
+        .catch((err) => logSeenFailure(channelIdNum, 'finalize-newest-edge', err));
     };
     const now = Date.now();
     const since = now - lastSeenNetworkAtRef.current;
@@ -540,7 +673,7 @@ export function useChannelDetailController(
       const visibleUnread = viewableItems.filter(
         (t) => t.isViewable && t.item != null && unreadIdsRef.current.has(t.item.reviewID),
       );
-      debugLog('viewable', {
+      unreadTrace('viewable', {
         visibleUnreadIds: visibleUnread.map((t) => t.item?.reviewID).filter((id): id is number => id != null),
         totalViewable: viewableItems.length,
         hasUserScrolled: hasUserScrolledRef.current,
@@ -560,7 +693,7 @@ export function useChannelDetailController(
       if (!smallBatchAutoConsumeAllowed && (!hasUserScrolledRef.current || !towardNewestRef.current)) return;
       markUnreadRowConsumed(candidate);
 
-    }, [debugLog, finalizeUnreadAtNewestEdge, markUnreadRowConsumed, reviews]);
+    }, [finalizeUnreadAtNewestEdge, markUnreadRowConsumed, reviews]);
 
   const onUnreadListScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement, contentInset } = e.nativeEvent;
@@ -580,11 +713,17 @@ export function useChannelDetailController(
 
     if (programmaticScrollRef.current) {
       programmaticScrollRef.current = false;
+      const intent = programmaticScrollIntentRef.current;
+      programmaticScrollIntentRef.current = null;
       lastOffsetYRef.current = y;
-      setAtNewestListEdge(nextAtNewest);
-      if (nextAtNewest && unreadDisplayCountRef.current > 0) {
-        setUnreadStripDismissedAfterNewest(true);
-        finalizeUnreadAtNewestEdge();
+      if (intent === 'to-first-unread') {
+        setAtNewestListEdge(false);
+      } else {
+        setAtNewestListEdge(nextAtNewest);
+        if (nextAtNewest && unreadDisplayCountRef.current > 0) {
+          setUnreadStripDismissedAfterNewest(true);
+          finalizeUnreadAtNewestEdge();
+        }
       }
       return;
     }
@@ -651,6 +790,7 @@ export function useChannelDetailController(
       if (!list || !t) return;
       lastFirstUnreadTargetRef.current = t;
       programmaticScrollRef.current = true;
+      programmaticScrollIntentRef.current = 'to-first-unread';
       try {
         list.scrollToLocation({
           sectionIndex: t.sectionIndex,
@@ -671,6 +811,7 @@ export function useChannelDetailController(
     const list = sectionListRef.current;
     if (!list) return;
     programmaticScrollRef.current = true;
+    programmaticScrollIntentRef.current = 'to-newest';
     try {
       list.scrollToLocation({
         sectionIndex: 0,
@@ -686,15 +827,18 @@ export function useChannelDetailController(
     const newest = getLatestLoadedReview(reviews);
     if (ENABLE_SEEN_UPDATES && channel != null && newest != null) {
       cancelPendingSeenMerge();
-      const timeCreated = reviewSeenTimeCreated(newest);
+      const timeCreated = normalizedReviewSeenSeconds(newest);
       const send = () => {
         lastSeenNetworkAtRef.current = Date.now();
         void reviewsMarkSeen(channelIdNum, {
           reviewID: newest.reviewID,
           timeCreated,
-        }).then(() => {
-          patchChannelSeenInListCache(channelIdNum, newest.reviewID, timeCreated, { type: 'zero' });
-        });
+        })
+          .then(() => {
+            logSeenOk('scroll-to-latest', channelIdNum, { reviewID: newest.reviewID, timeCreated });
+            patchChannelSeenInListCache(channelIdNum, newest.reviewID, timeCreated, { type: 'zero' });
+          })
+          .catch((err) => logSeenFailure(channelIdNum, 'scroll-to-latest', err));
       };
       const now = Date.now();
       const since = now - lastSeenNetworkAtRef.current;
@@ -720,17 +864,37 @@ export function useChannelDetailController(
       initialUnreadScrollCompleteTimeoutRef.current = null;
     }
     initialUnreadScrollFinishedRef.current = true;
+    if (lastFirstUnreadTargetRef.current != null) {
+      setAtNewestListEdge(false);
+    }
   }, []);
 
   const runInitialUnreadScrollIfNeeded = useCallback(
     (target: { sectionIndex: number; itemIndex: number } | null, hasUnreadAnchor: number) => {
+      if (
+        target != null &&
+        hasUnreadAnchor > 0 &&
+        initialUnreadScrollFinishedRef.current &&
+        !initialUnreadScrollConsumedRef.current
+      ) {
+        initialUnreadScrollFinishedRef.current = false;
+      }
       if (target == null || hasUnreadAnchor <= 0) {
+        unreadTrace('initialScroll skip (no target or anchor)', { target, hasUnreadAnchor });
         initialUnreadScrollFinishedRef.current = true;
         return;
       }
       if (initialUnreadScrollFinishedRef.current) return;
       if (initialUnreadScrollConsumedRef.current) return;
-      debugLog('initial scroll requested', { target, hasUnreadAnchor });
+      const scheduleKey = `${target.sectionIndex}:${target.itemIndex}`;
+      if (
+        lastInitialScrollScheduleKeyRef.current === scheduleKey &&
+        initialUnreadScrollDebounceRef.current != null
+      ) {
+        return;
+      }
+      lastInitialScrollScheduleKeyRef.current = scheduleKey;
+      unreadTrace('initialScroll requested', { target, hasUnreadAnchor });
 
       lastFirstUnreadTargetRef.current = target;
       lastServerUnreadForScrollRef.current = hasUnreadAnchor;
@@ -749,8 +913,9 @@ export function useChannelDetailController(
           const t = lastFirstUnreadTargetRef.current;
           if (!list || !t) return;
           programmaticScrollRef.current = true;
+          programmaticScrollIntentRef.current = 'to-first-unread';
           try {
-            debugLog('scrollToLocation first unread', {
+            unreadTrace('initialScroll scrollToLocation', {
               sectionIndex: t.sectionIndex,
               itemIndex: t.itemIndex,
               viewPosition: FIRST_UNREAD_SCROLL_VIEW_POSITION,
@@ -777,6 +942,7 @@ export function useChannelDetailController(
             return;
           }
           initialUnreadScrollConsumedRef.current = true;
+          setAtNewestListEdge(false);
 
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {
@@ -814,7 +980,7 @@ export function useChannelDetailController(
         });
       }, 32);
     },
-    [debugLog, finishInitialUnreadScrollAfterSuccessTimeout, markInitialUnreadScrollFinished],
+    [finishInitialUnreadScrollAfterSuccessTimeout, markInitialUnreadScrollFinished],
   );
 
   const onScrollToFirstUnreadFailed = useCallback(
@@ -856,7 +1022,8 @@ export function useChannelDetailController(
 
   const showUnreadStripBanner =
     unreadDisplayCount > 0 && !atNewestListEdge && !unreadStripDismissedAfterNewest;
-  const showUnreadFabBadge = unreadDisplayCount > 0 && !atNewestListEdge;
+  /** Badge shows whenever the visit counter is positive (FAB can stay visible at the newest edge). */
+  const showUnreadFabBadge = unreadDisplayCount > 0;
 
   return {
     channel,
@@ -884,36 +1051,6 @@ export function useChannelDetailController(
     refineFirstUnreadScrollPosition,
     syncFirstUnreadTargetRef,
   };
-}
-
-/** Oldest row after seen cursor `(lastSeenTimeCreated, lastSeenReviewID)`. */
-export function findFirstUnreadScrollIndices(
-  sections: ChannelDetailSection[],
-  lastSeenReviewID: number,
-  lastSeenTimeCreated: number,
-): { sectionIndex: number; itemIndex: number } | null {
-  const unreadRows: ReviewItem[] = [];
-  for (const s of sections) {
-    for (const r of s.data) {
-      if (isReviewAfterSeenCursor(r, lastSeenReviewID, lastSeenTimeCreated)) unreadRows.push(r);
-    }
-  }
-  if (unreadRows.length === 0) return null;
-
-  let oldest = unreadRows[0]!;
-  for (const r of unreadRows) {
-    if (
-      reviewTimeMs(r) < reviewTimeMs(oldest) ||
-      (reviewTimeMs(r) === reviewTimeMs(oldest) && r.reviewID < oldest.reviewID)
-    ) {
-      oldest = r;
-    }
-  }
-  for (let si = 0; si < sections.length; si++) {
-    const ii = sections[si]!.data.findIndex((r) => r.reviewID === oldest.reviewID);
-    if (ii >= 0) return { sectionIndex: si, itemIndex: ii };
-  }
-  return null;
 }
 
 export function estimatedFlatCellCount(sections: ChannelDetailSection[]): number {

@@ -1,4 +1,115 @@
+import type { ChannelItem } from '@api/types/channel';
+import type { ReviewItem } from '@api/types/review';
+
 export const MAX_AUTO_CONSUME_UNREAD_AFTER_INITIAL_SCROLL = 5;
+
+/** Route / navigation may pass numeric id; cache always uses string keys for lookup. */
+export function normalizeChannelIdParam(channelId: string | number): string {
+  return String(channelId);
+}
+
+/** API uses Unix seconds; some payloads mistakenly use ms — normalize for comparisons. */
+export function normalizeUnixSeconds(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  if (value > 1e12) return Math.floor(value / 1000);
+  return Math.floor(value);
+}
+
+export function reviewTimeMs(review: ReviewItem): number {
+  if (review.time_created_raw != null && review.time_created_raw > 0) {
+    const raw = review.time_created_raw;
+    return raw > 1e12 ? raw : raw * 1000;
+  }
+  return new Date(review.createdAt).getTime();
+}
+
+/** Seconds, for cursor comparison and POST /seen `timeCreated`. */
+export function normalizedReviewSeenSeconds(review: ReviewItem): number {
+  if (review.time_created_raw != null && review.time_created_raw > 0) {
+    const raw = review.time_created_raw;
+    const sec = raw > 1e12 ? Math.floor(raw / 1000) : Math.floor(raw);
+    return sec;
+  }
+  return Math.floor(reviewTimeMs(review) / 1000);
+}
+
+export function isReviewAfterSeenCursor(
+  review: ReviewItem,
+  lastSeenReviewID: number,
+  lastSeenTimeCreated: number,
+): boolean {
+  const lastSeenSec = normalizeUnixSeconds(lastSeenTimeCreated);
+  const reviewSec = normalizedReviewSeenSeconds(review);
+  if (lastSeenSec > 0) {
+    return (
+      reviewSec > lastSeenSec || (reviewSec === lastSeenSec && review.reviewID > lastSeenReviewID)
+    );
+  }
+  return review.reviewID > lastSeenReviewID;
+}
+
+/**
+ * Rows treated as unread for counter, ids, and scroll. Uses strict cursor; if the server reports
+ * unread but no row matches (skew / units / partial list), falls back to the newest N reviews.
+ */
+export function collectUnreadRowsForChannel(channel: ChannelItem | null, reviews: ReviewItem[]): ReviewItem[] {
+  if (!channel) return [];
+  const strict = reviews.filter((r) =>
+    isReviewAfterSeenCursor(r, channel.lastSeenReviewID, channel.lastSeenTimeCreated),
+  );
+  if (strict.length > 0) return strict;
+  if (channel.unreadCount <= 0 || reviews.length === 0) return [];
+  const n = Math.min(channel.unreadCount, reviews.length);
+  const sortedNewestFirst = [...reviews].sort((a, b) => {
+    const ta = normalizedReviewSeenSeconds(a);
+    const tb = normalizedReviewSeenSeconds(b);
+    if (tb !== ta) return tb - ta;
+    return b.reviewID - a.reviewID;
+  });
+  return sortedNewestFirst.slice(0, n);
+}
+
+/** Placeholder row when `GET /channels` has not yet returned this id; cursor (0,0) + list badge drives unread until cache catches up. */
+export function provisionalChannelForUnreadListHint(channelId: number, unreadCount: number): ChannelItem {
+  return {
+    id: channelId,
+    createdAt: '',
+    updatedAt: '',
+    name: '',
+    description: '',
+    logo: '',
+    active: true,
+    channelType: 1,
+    unreadCount,
+    lastSeenReviewID: 0,
+    lastSeenTimeCreated: 0,
+  };
+}
+
+export type UnreadScrollSection = { title: string; data: ReviewItem[] };
+
+/** Oldest unread row for scroll-to-first-unread (minimum time, tie-break reviewID). */
+export function findOldestUnreadScrollIndices(
+  sections: UnreadScrollSection[],
+  unreadRows: ReviewItem[],
+): { sectionIndex: number; itemIndex: number } | null {
+  if (unreadRows.length === 0) return null;
+
+  let oldest = unreadRows[0]!;
+  for (const r of unreadRows) {
+    if (
+      reviewTimeMs(r) < reviewTimeMs(oldest) ||
+      (reviewTimeMs(r) === reviewTimeMs(oldest) && r.reviewID < oldest.reviewID)
+    ) {
+      oldest = r;
+    }
+  }
+  for (let si = 0; si < sections.length; si++) {
+    const ii = sections[si]!.data.findIndex((r) => r.reviewID === oldest.reviewID);
+    if (ii >= 0) return { sectionIndex: si, itemIndex: ii };
+  }
+  return null;
+}
 
 export function buildUnreadBaselineSignature(args: {
   channelId: string;
@@ -25,4 +136,16 @@ export function canAutoConsumeUnreadWithoutDirectionalScroll(args: {
     args.effectiveUnreadTotal <= MAX_AUTO_CONSUME_UNREAD_AFTER_INITIAL_SCROLL &&
     args.localUnreadIdsSize <= MAX_AUTO_CONSUME_UNREAD_AFTER_INITIAL_SCROLL
   );
+}
+
+export function reconcileUnreadDisplayCountOnBaselineChange(args: {
+  isInitialized: boolean;
+  prevCount: number;
+  effectiveUnreadTotal: number;
+  hasSemanticBaseline: boolean;
+}): number {
+  if (!args.hasSemanticBaseline) return args.prevCount;
+  if (!args.isInitialized) return args.effectiveUnreadTotal;
+  if (args.prevCount <= 0) return 0;
+  return Math.min(args.prevCount, args.effectiveUnreadTotal);
 }

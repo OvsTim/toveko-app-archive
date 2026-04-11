@@ -18,14 +18,15 @@ import { Text } from '@components/Text';
 import type { RootStackParamList } from '@navigation/types';
 import type { ReviewItem } from '@api/types/review';
 import {
+  CHANNEL_DETAIL_UNREAD_DEBUG,
   useChannelDetailController,
-  findFirstUnreadScrollIndices,
   estimatedFlatCellCount,
   flatListIndexForSectionDataCell,
   buildChannelDetailListLayoutTables,
   CHANNEL_DETAIL_GET_ITEM_LAYOUT_ROW_MIN,
   type ChannelDetailSection,
 } from './useChannelDetailController';
+import { collectUnreadRowsForChannel, findOldestUnreadScrollIndices } from './unreadBadgeLifecycle';
 import { ChannelDetailHeader } from './ChannelDetailHeader';
 import { ChannelDetailEmptyState } from './ChannelDetailEmptyState';
 import { ReviewRow } from '@components/ReviewRow';
@@ -65,7 +66,7 @@ type Props = {
 };
 
 export function ChannelDetailScreen({ route }: Props) {
-  const { channelId, avatarBorderRadius: initialAvatarBorderRadius } = route.params;
+  const { channelId, avatarBorderRadius: initialAvatarBorderRadius, listUnreadCount } = route.params;
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const {
@@ -81,7 +82,6 @@ export function ChannelDetailScreen({ route }: Props) {
     onOpenChannelInfo,
     unreadDisplayCount,
     atNewestListEdge,
-    showUnreadFabBadge,
     sectionListRef,
     onViewableForUnread,
     onUnreadListScrollBeginDrag,
@@ -93,6 +93,7 @@ export function ChannelDetailScreen({ route }: Props) {
     syncFirstUnreadTargetRef,
   } = useChannelDetailController(channelId, {
     avatarBorderRadius: initialAvatarBorderRadius,
+    listUnreadCount,
   });
 
   const onBack = useCallback(() => navigation.goBack(), [navigation]);
@@ -134,14 +135,15 @@ export function ChannelDetailScreen({ route }: Props) {
 
   const sectionsNewestFirst = useMemo(() => [...sections].reverse(), [sections]);
 
+  const unreadRowsForScroll = useMemo(
+    () => collectUnreadRowsForChannel(channel, reviews),
+    [channel, reviews],
+  );
+
   const firstUnreadScrollTargetRaw = useMemo(() => {
-    if (!channel) return null;
-    return findFirstUnreadScrollIndices(
-      sectionsNewestFirst,
-      channel.lastSeenReviewID,
-      channel.lastSeenTimeCreated,
-    );
-  }, [channel, sectionsNewestFirst]);
+    if (unreadRowsForScroll.length === 0) return null;
+    return findOldestUnreadScrollIndices(sectionsNewestFirst, unreadRowsForScroll);
+  }, [sectionsNewestFirst, unreadRowsForScroll]);
 
   const [initialUnreadScrollTarget, setInitialUnreadScrollTarget] = useState<{
     sectionIndex: number;
@@ -172,13 +174,30 @@ export function ChannelDetailScreen({ route }: Props) {
     return null;
   }, [initialUnreadReviewId, sectionsNewestFirst]);
 
-  useEffect(() => {
-    syncFirstUnreadTargetRef(firstUnreadScrollTarget);
-  }, [syncFirstUnreadTargetRef, firstUnreadScrollTarget, channelId]);
+  /** Same indices as raw on first paint; avoids one frame of `null` that marked initial scroll "done" without scrolling. */
+  const firstUnreadScrollTargetResolved = useMemo(
+    () => firstUnreadScrollTarget ?? firstUnreadScrollTargetRaw,
+    [firstUnreadScrollTarget, firstUnreadScrollTargetRaw],
+  );
 
   useEffect(() => {
-    runInitialUnreadScrollIfNeeded(firstUnreadScrollTarget, firstUnreadScrollTarget != null ? 1 : 0);
-  }, [runInitialUnreadScrollIfNeeded, firstUnreadScrollTarget]);
+    syncFirstUnreadTargetRef(firstUnreadScrollTargetResolved);
+  }, [syncFirstUnreadTargetRef, firstUnreadScrollTargetResolved, channelId]);
+
+  useEffect(() => {
+    if (channel == null || reviews.length === 0) return;
+    if (unreadRowsForScroll.length > 0 && firstUnreadScrollTargetRaw == null) return;
+    const target = firstUnreadScrollTargetResolved;
+    const anchor = unreadRowsForScroll.length > 0 ? 1 : 0;
+    runInitialUnreadScrollIfNeeded(target, anchor);
+  }, [
+    channel,
+    reviews.length,
+    runInitialUnreadScrollIfNeeded,
+    firstUnreadScrollTargetResolved,
+    firstUnreadScrollTargetRaw,
+    unreadRowsForScroll.length,
+  ]);
 
   const [stickyDateTitle, setStickyDateTitle] = useState<string>('');
 
@@ -200,8 +219,8 @@ export function ChannelDetailScreen({ route }: Props) {
   );
 
   const viewabilityConfig = useRef({
-    itemVisiblePercentThreshold: 40,
-    minimumViewTime: 120,
+    itemVisiblePercentThreshold: 25,
+    minimumViewTime: 0,
   }).current;
 
   useEffect(() => {
@@ -213,28 +232,45 @@ export function ChannelDetailScreen({ route }: Props) {
   const listInitialRenderCount = useMemo(() => {
     const flatCellCount = estimatedFlatCellCount(sectionsNewestFirst);
     const base = Math.min(48, Math.max(14, flatCellCount));
-    if (firstUnreadScrollTarget == null) return base;
+    if (firstUnreadScrollTargetResolved == null) return base;
     const need =
       flatListIndexForSectionDataCell(
         sectionsNewestFirst,
-        firstUnreadScrollTarget.sectionIndex,
-        firstUnreadScrollTarget.itemIndex,
+        firstUnreadScrollTargetResolved.sectionIndex,
+        firstUnreadScrollTargetResolved.itemIndex,
       ) + 24;
     return Math.min(flatCellCount, Math.max(base, need));
-  }, [sectionsNewestFirst, firstUnreadScrollTarget]);
+  }, [sectionsNewestFirst, firstUnreadScrollTargetResolved]);
 
   const listLayoutTables = useMemo(
     () => buildChannelDetailListLayoutTables(sectionsNewestFirst),
     [sectionsNewestFirst],
   );
   const initialFlatIndex = useMemo(() => {
-    if (firstUnreadScrollTarget == null) return undefined;
+    if (firstUnreadScrollTargetResolved == null) return undefined;
     return flatListIndexForSectionDataCell(
       sectionsNewestFirst,
-      firstUnreadScrollTarget.sectionIndex,
-      firstUnreadScrollTarget.itemIndex,
+      firstUnreadScrollTargetResolved.sectionIndex,
+      firstUnreadScrollTargetResolved.itemIndex,
     );
-  }, [sectionsNewestFirst, firstUnreadScrollTarget]);
+  }, [sectionsNewestFirst, firstUnreadScrollTargetResolved]);
+
+  useEffect(() => {
+    if (!CHANNEL_DETAIL_UNREAD_DEBUG) return;
+    console.log('[ChannelDetail/unread/ui]', 'scroll', {
+      unreadRowsForScroll: unreadRowsForScroll.length,
+      firstUnreadScrollTargetRaw,
+      firstUnreadScrollTarget,
+      firstUnreadScrollTargetResolved,
+      initialFlatIndex,
+    });
+  }, [
+    unreadRowsForScroll.length,
+    firstUnreadScrollTargetRaw,
+    firstUnreadScrollTarget,
+    firstUnreadScrollTargetResolved,
+    initialFlatIndex,
+  ]);
 
   const getItemLayout = useCallback(
     (_data: ChannelDetailSection[] | null, index: number) => {
@@ -250,7 +286,7 @@ export function ChannelDetailScreen({ route }: Props) {
     [listLayoutTables],
   );
 
-  const listWindowSize = firstUnreadScrollTarget != null ? 27 : 21;
+  const listWindowSize = firstUnreadScrollTargetResolved != null ? 27 : 21;
 
   if (reviewsLoading && reviews.length === 0) {
     return (
@@ -287,12 +323,12 @@ export function ChannelDetailScreen({ route }: Props) {
   }
 
   const fabLabel =
-    showUnreadFabBadge && unreadDisplayCount > 0
+    unreadDisplayCount > 0
       ? unreadDisplayCount > 99
         ? '99+'
         : String(unreadDisplayCount)
       : '';
-  const showScrollFab = !atNewestListEdge;
+  const showScrollFab = unreadDisplayCount > 0 || !atNewestListEdge;
   const showInlineUnreadMarker = initialUnreadReviewId != null;
 
   return (
@@ -323,7 +359,7 @@ export function ChannelDetailScreen({ route }: Props) {
           stickySectionHeadersEnabled={false}
           initialScrollIndex={initialFlatIndex}
           initialNumToRender={listInitialRenderCount}
-          maxToRenderPerBatch={firstUnreadScrollTarget != null ? 64 : 32}
+          maxToRenderPerBatch={firstUnreadScrollTargetResolved != null ? 64 : 32}
           windowSize={listWindowSize}
           refreshControl={
             <RefreshControl refreshing={reviewsRefetching} onRefresh={refetch} />

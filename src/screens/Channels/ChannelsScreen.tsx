@@ -38,6 +38,7 @@ export function ChannelsScreen() {
         navigation.navigate('ChannelDetail', {
           channelId: item.id,
           avatarBorderRadius: item.avatarBorderRadius,
+          listUnreadCount: item.unreadCount,
         });
       }
     },

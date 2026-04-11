@@ -69,3 +69,12 @@ Local unread consumption SHALL NOT start during programmatic initial unread posi
 - **WHEN** the screen performs programmatic initial scroll to the first unread item
 - **THEN** visible-row callbacks during that positioning do not decrement unread counter
 - **AND** unread decrement starts only after initial positioning completes
+
+### Requirement: Programmatic scroll intent gates newest-edge seen
+
+Newest-edge finalization that sends `POST /reviews/:channelID/seen` for the loaded latest review on programmatic scroll completion SHALL apply only to navigation intended to reach the **latest edge** (e.g. scroll-to-latest). Programmatic scroll to the **first unread** row SHALL NOT trigger that finalization from the programmatic scroll completion handler.
+
+#### Scenario: First-unread programmatic completion does not send newest-edge seen
+
+- **WHEN** the list finishes a programmatic scroll to the first unread row
+- **THEN** the newest-edge finalize+seen path is not invoked for that completion as if the user had reached the latest edge

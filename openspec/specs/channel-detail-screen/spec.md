@@ -183,7 +183,14 @@ Whenever the inverted reviews list is not scrolled to the latest edge, the scree
 
 On entering the screen (or when channel and reviews become available), `displayUnreadCount` SHALL initialize to `min(serverUnreadCount, localUnreadRowCount)` using the channel cursor unread definition. Baseline re-sync SHALL run only when semantic unread baseline changes (`channelId`, server unread count, seen cursor fields, or derived effective unread total). Re-fetching reviews with a new array identity but unchanged semantic baseline SHALL NOT reset or suppress `displayUnreadCount`.
 
+When semantic unread baseline is not available yet (for example, `channel` is still unresolved), the lifecycle SHALL NOT be marked as initialized from that transient state and SHALL NOT permanently lock `displayUnreadCount` to zero. Once semantic baseline becomes available, first initialization SHALL use the effective unread baseline.
+
 `displayUnreadCount` SHALL decrement monotonically when valid unread-consume conditions are met and SHALL be bounded to `0..effectiveUnreadTotal`. The count SHALL NOT increase during a stable baseline. For small unread batches, auto-clear behavior MAY reduce the count to zero under the existing relaxed rules. For large unread batches, decrement SHALL require valid toward-latest consumption as already defined.
+
+#### Scenario: Baseline missing at first render does not freeze unread counter
+- **GIVEN** Channel Detail first renders while channel cursor data is not yet available
+- **WHEN** effective unread baseline later becomes positive after channel resolution
+- **THEN** `displayUnreadCount` initializes from that effective baseline and is not stuck at zero
 
 #### Scenario: Initial count reflects effective unread baseline
 - **WHEN** channel unread metadata and local unread rows are available
@@ -205,6 +212,11 @@ On entering the screen (or when channel and reviews become available), `displayU
 - **GIVEN** unread badge value has already decreased during current Channel Detail visit
 - **WHEN** slow scroll or intermediate list/cache recalculations happen
 - **THEN** the badge value does not increase back above the already reached lower value for this visit
+
+#### Scenario: First hydrate from zero is not rolled back by the display high-water guard
+- **GIVEN** the controller has recorded a last-emitted display count of zero after the initial effect pass
+- **WHEN** baseline reconciliation raises `displayUnreadCount` from zero to the effective unread total (first semantic baseline)
+- **THEN** no follow-up guard SHALL force the count back to zero solely because the new value is greater than the previous emitted zero
 
 ### Requirement: Initial scroll to first unread below chrome
 
@@ -264,6 +276,16 @@ When Channel Detail decides whether the list is at newest edge for unread finali
 #### Scenario: Android end-of-list resets unread
 - **WHEN** the user scrolls to newest edge on Android with unread display count greater than zero
 - **THEN** unread display count is finalized to zero and seen progression is sent using existing controller rules
+
+### Requirement: First-unread programmatic scroll is not newest-edge for FAB
+
+Programmatic `scrollToLocation` that positions the list at the **first unread** row SHALL leave `atNewestListEdge` false while unread remain, and SHALL NOT trigger the «reached newest edge → finalize unread + seen» path tied to that programmatic completion alone. That path applies to scroll-to-latest (latest-edge) behavior, not to first-unread entry alignment.
+
+#### Scenario: FAB and strip can show after entry scroll to first unread
+
+- **GIVEN** unread display count is greater than zero and initial scroll targets first unread
+- **WHEN** programmatic first-unread positioning completes
+- **THEN** the screen may show the floating unread control and strip under the same rules as for any off–newest-edge state with unread
 
 ### Requirement: Section date footer height is included in layout tables
 
