@@ -1,5 +1,31 @@
 import { StyleSheet, Platform } from 'react-native';
+import {
+  CHANNEL_DETAIL_LIST_INSET_CONTENT_LEADING,
+  CHANNEL_DETAIL_LIST_INSET_CONTENT_TRAILING,
+} from './channelDetailReviewRowLayout';
 import { neutral, typography } from '../../types/theme';
+
+const channelDetailListHorizontalPadding = Platform.select({
+  android: {
+    paddingLeft: CHANNEL_DETAIL_LIST_INSET_CONTENT_TRAILING,
+    paddingRight: CHANNEL_DETAIL_LIST_INSET_CONTENT_LEADING,
+  },
+  default: {
+    paddingLeft: CHANNEL_DETAIL_LIST_INSET_CONTENT_LEADING,
+    paddingRight: CHANNEL_DETAIL_LIST_INSET_CONTENT_TRAILING,
+  },
+});
+
+const channelDetailUnreadStripHorizontalMargin = Platform.select({
+  android: {
+    marginLeft: -CHANNEL_DETAIL_LIST_INSET_CONTENT_TRAILING,
+    marginRight: -CHANNEL_DETAIL_LIST_INSET_CONTENT_LEADING,
+  },
+  default: {
+    marginLeft: -CHANNEL_DETAIL_LIST_INSET_CONTENT_LEADING,
+    marginRight: -CHANNEL_DETAIL_LIST_INSET_CONTENT_TRAILING,
+  },
+});
 
 export const styles = StyleSheet.create({
   container: {
@@ -33,10 +59,10 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
-    marginHorizontal: -16,
+    ...channelDetailUnreadStripHorizontalMargin,
   },
   listContent: {
-    paddingHorizontal: 16,
+    ...channelDetailListHorizontalPadding,
     paddingBottom: 16,
   },
   listItemWrap: {
