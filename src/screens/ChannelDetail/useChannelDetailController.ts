@@ -14,12 +14,19 @@ import {
   canAutoConsumeUnreadWithoutDirectionalScroll,
   countStrictUnreadRows,
   collectUnreadRowsForChannel,
+  LOW_TAIL_UNREAD_FINALIZATION_THRESHOLD,
+  type ChannelDetailEntrySource,
   MAX_AUTO_CONSUME_UNREAD_AFTER_INITIAL_SCROLL,
   normalizeChannelIdParam,
   normalizedReviewSeenSeconds,
   provisionalChannelForUnreadListHint,
   mergeRouteUnreadHint,
   reconcileUnreadDisplayCountOnBaselineChange,
+  reconcileCanonicalUnreadCount,
+  shouldPatchUnreadCountInChannelsCache,
+  shouldReleaseNotificationUnreadGuard,
+  shouldTriggerLowTailFinalization,
+  shouldUseIosNotificationUnreadGuard,
   shouldRefetchChannelsForUnreadHydration,
 } from './unreadBadgeLifecycle';
 
@@ -168,6 +175,28 @@ function patchChannelSeenInListCache(
   });
 }
 
+function patchChannelUnreadCountInListCache(channelId: number, unreadCount: number) {
+  const normalizedUnread = Math.max(0, unreadCount);
+  queryClient.setQueryData<ChannelItem[]>(queryKeys.channels.all, (prev) => {
+    if (prev == null) return prev;
+    let changed = false;
+    const next = prev.map((c) => {
+      if (c.id !== channelId) return c;
+      if (
+        !shouldPatchUnreadCountInChannelsCache({
+          currentUnreadCount: c.unreadCount,
+          nextUnreadCount: normalizedUnread,
+        })
+      ) {
+        return c;
+      }
+      changed = true;
+      return { ...c, unreadCount: normalizedUnread };
+    });
+    return changed ? next : prev;
+  });
+}
+
 function isAtNewestEdgeForInvertedList(args: {
   y: number;
   maxY: number;
@@ -193,6 +222,7 @@ export type ChannelDetailInitialParams = {
   avatarBorderRadius?: number;
   /** From Channels list row; keeps unread/seen working before `GET /channels` includes this id. */
   listUnreadCount?: number;
+  entrySource?: ChannelDetailEntrySource;
 };
 
 export function useChannelDetailController(
@@ -256,6 +286,12 @@ export function useChannelDetailController(
   const unreadBadgeInitializedRef = useRef(false);
   const unreadLastEmittedRef = useRef<number | null>(null);
   const channelsListHydrateAttemptedRef = useRef(false);
+  const strictUnreadTotalRef = useRef(0);
+  const unreadReconcileSourceRef = useRef<'server' | 'strict' | 'reconciled'>('server');
+  const unreadMismatchLogKeyRef = useRef<string | null>(null);
+  const latestSeenCursorRef = useRef<{ reviewID: number; timeCreated: number } | null>(null);
+  const lowTailFinalizationInFlightRef = useRef(false);
+  const lowTailFinalizationArmedRef = useRef(true);
 
   const refetchAccountsRef = useRef(refetchAccounts);
   useEffect(() => {
@@ -265,6 +301,15 @@ export function useChannelDetailController(
   const [unreadDisplayCount, setUnreadDisplayCount] = useState(0);
   const [atNewestListEdge, setAtNewestListEdge] = useState(true);
   const [unreadStripDismissedAfterNewest, setUnreadStripDismissedAfterNewest] = useState(false);
+  const [entryUnreadGuardActive, setEntryUnreadGuardActive] = useState(false);
+  const iosNotificationEntryGuardEnabled = useMemo(
+    () =>
+      shouldUseIosNotificationUnreadGuard({
+        platform: Platform.OS === 'ios' ? 'ios' : 'android',
+        entrySource: initialParams?.entrySource,
+      }),
+    [initialParams?.entrySource],
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -328,16 +373,63 @@ export function useChannelDetailController(
   const effectiveUnreadTotal = useMemo(() => {
     if (!channel) {
       unreadIdsRef.current = new Set();
+      strictUnreadTotalRef.current = 0;
+      unreadReconcileSourceRef.current = 'server';
       return 0;
     }
     const localUnread = collectUnreadRowsForChannel(channel, reviews);
     const strictUnreadTotal = countStrictUnreadRows(channel, reviews);
+    strictUnreadTotalRef.current = strictUnreadTotal;
     unreadIdsRef.current = new Set(localUnread.map((r) => r.reviewID));
-    if (strictUnreadTotal > 0) {
-      return strictUnreadTotal;
-    }
-    return Math.min(channel.unreadCount, localUnread.length);
+    const reconciled = reconcileCanonicalUnreadCount({
+      serverUnreadCount: channel.unreadCount,
+      strictUnreadCount: strictUnreadTotal,
+      fallbackUnreadCount: Math.min(channel.unreadCount, localUnread.length),
+    });
+    unreadReconcileSourceRef.current = reconciled.source;
+    return reconciled.canonicalUnreadCount;
   }, [channel, reviews]);
+
+  useEffect(() => {
+    if (!channelFromList || !Number.isFinite(channelIdNum) || channelIdNum <= 0) return;
+    if (effectiveUnreadTotal <= channelFromList.unreadCount) return;
+
+    const strictUnread = strictUnreadTotalRef.current;
+    const source = unreadReconcileSourceRef.current;
+    queryClient.setQueryData<ChannelItem[]>(queryKeys.channels.all, (prev) => {
+      if (prev == null) return prev;
+      let changed = false;
+      const next = prev.map((item) => {
+        if (item.id !== channelIdNum) return item;
+        if (
+          !shouldPatchUnreadCountInChannelsCache({
+            currentUnreadCount: item.unreadCount,
+            nextUnreadCount: effectiveUnreadTotal,
+          })
+        ) {
+          return item;
+        }
+        changed = true;
+        return { ...item, unreadCount: effectiveUnreadTotal };
+      });
+      return changed ? next : prev;
+    });
+
+    if (__DEV__) {
+      const logKey = `${channelIdNum}:${channelFromList.unreadCount}->${effectiveUnreadTotal}:${strictUnread}:${source}`;
+      if (unreadMismatchLogKeyRef.current !== logKey) {
+        unreadMismatchLogKeyRef.current = logKey;
+        console.log(`${UNREAD_LOG_PREFIX} unread mismatch reconciled`, {
+          channelId: channelIdNum,
+          listUnreadCount: channelFromList.unreadCount,
+          detailStrictUnreadCount: strictUnread,
+          canonicalUnreadCount: effectiveUnreadTotal,
+          source,
+          syncEvent: 'detail-baseline-reconcile',
+        });
+      }
+    }
+  }, [channelFromList, channelIdNum, effectiveUnreadTotal]);
 
   useEffect(() => {
     if (!CHANNEL_DETAIL_UNREAD_DEBUG) return;
@@ -424,6 +516,7 @@ export function useChannelDetailController(
 
     lastSeenNetworkAtRef.current = Date.now();
     const timeCreated = normalizedReviewSeenSeconds(best);
+    latestSeenCursorRef.current = { reviewID: best.reviewID, timeCreated };
     void reviewsMarkSeen(channelIdNum, { reviewID: best.reviewID, timeCreated })
       .then(() => {
         logSeenOk('merge', channelIdNum, { reviewID: best.reviewID, timeCreated }, { mergedN: n });
@@ -470,11 +563,17 @@ export function useChannelDetailController(
       cancelPendingSeenMerge();
       shortListSeenSentRef.current = false;
       shortListSeenBestRef.current = null;
+      lowTailFinalizationInFlightRef.current = false;
+      lowTailFinalizationArmedRef.current = true;
       setUnreadStripDismissedAfterNewest(false);
       unreadTrace('focus', {
         channelId: channelIdNum,
         effectiveUnreadTotal: effectiveUnreadTotalRef.current,
       });
+      return () => {
+        if (Platform.OS !== 'android' || !Number.isFinite(channelIdNum) || channelIdNum <= 0) return;
+        patchChannelUnreadCountInListCache(channelIdNum, unreadDisplayCountRef.current);
+      };
     }, [cancelPendingSeenMerge, channelIdNum]),
   );
 
@@ -500,6 +599,8 @@ export function useChannelDetailController(
 
     unreadBaselineSignatureRef.current = signature;
     consumedUnreadIdsRef.current.clear();
+    lowTailFinalizationArmedRef.current = true;
+    lowTailFinalizationInFlightRef.current = false;
     setUnreadDisplayCount((prev) => {
       const next = reconcileUnreadDisplayCountOnBaselineChange({
         isInitialized: unreadBadgeInitializedRef.current,
@@ -542,6 +643,30 @@ export function useChannelDetailController(
       setUnreadStripDismissedAfterNewest(false);
     }
   }, [unreadDisplayCount]);
+
+  useEffect(() => {
+    setEntryUnreadGuardActive(iosNotificationEntryGuardEnabled);
+  }, [iosNotificationEntryGuardEnabled, channelId]);
+
+  useEffect(() => {
+    if (
+      !shouldReleaseNotificationUnreadGuard({
+        guardActive: entryUnreadGuardActive,
+        hasChannel: channel != null,
+        hasReviewsData: reviewsData !== undefined,
+        unreadBaselineInitialized: unreadBadgeInitializedRef.current,
+        hasUnreadEmission: unreadLastEmittedRef.current != null,
+      })
+    ) {
+      return;
+    }
+    setEntryUnreadGuardActive(false);
+  }, [channel, entryUnreadGuardActive, reviewsData, unreadDisplayCount]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !Number.isFinite(channelIdNum) || channelIdNum <= 0) return;
+    patchChannelUnreadCountInListCache(channelIdNum, unreadDisplayCount);
+  }, [channelIdNum, unreadDisplayCount]);
 
   useEffect(() => {
     hasUserScrolledRef.current = false;
@@ -590,6 +715,59 @@ export function useChannelDetailController(
     navigation.navigate('ChannelInfo', { channelId: channelIdKey });
   }, [navigation, channelIdKey]);
 
+  const triggerLowTailFinalization = useCallback(
+    (review: ReviewItem, nextUnread: number) => {
+      if (!ENABLE_SEEN_UPDATES) return;
+      if (lowTailFinalizationInFlightRef.current) return;
+      if (!lowTailFinalizationArmedRef.current) return;
+      if (!Number.isFinite(channelIdNum) || channelIdNum <= 0) return;
+
+      lowTailFinalizationArmedRef.current = false;
+      lowTailFinalizationInFlightRef.current = true;
+      cancelPendingSeenMerge();
+
+      const transportBest = shortListSeenBestRef.current ?? seenMergeBestRef.current;
+      const bestCandidate = transportBest
+        ? {
+            reviewID: transportBest.reviewID,
+            timeCreated: normalizedReviewSeenSeconds(transportBest),
+          }
+        : latestSeenCursorRef.current ?? {
+            reviewID: review.reviewID,
+            timeCreated: normalizedReviewSeenSeconds(review),
+          };
+
+      void reviewsMarkSeen(channelIdNum, {
+        reviewID: bestCandidate.reviewID,
+        timeCreated: bestCandidate.timeCreated,
+      })
+        .then(() => {
+          logSeenOk('low-tail-finalization', channelIdNum, bestCandidate, {
+            threshold: LOW_TAIL_UNREAD_FINALIZATION_THRESHOLD,
+            nextUnread,
+          });
+          patchChannelSeenInListCache(
+            channelIdNum,
+            bestCandidate.reviewID,
+            bestCandidate.timeCreated,
+            nextUnread <= 0 ? { type: 'zero' } : { type: 'subtract', n: 1 },
+          );
+          void queryClient.fetchQuery({
+            queryKey: queryKeys.channels.all,
+            queryFn: channelsList,
+          });
+        })
+        .catch((err) => {
+          logSeenFailure(channelIdNum, 'low-tail-finalization', err);
+          lowTailFinalizationArmedRef.current = true;
+        })
+        .finally(() => {
+          lowTailFinalizationInFlightRef.current = false;
+        });
+    },
+    [cancelPendingSeenMerge, channelIdNum],
+  );
+
   const markUnreadRowConsumed = useCallback(
     (review: ReviewItem) => {
       if (!ENABLE_SEEN_UPDATES) return;
@@ -599,8 +777,13 @@ export function useChannelDetailController(
       if (!isUnreadByCursor) return;
       if (consumedUnreadIdsRef.current.has(review.reviewID)) return;
       const prevUnread = unreadDisplayCountRef.current;
+      const nextUnread = Math.max(0, prevUnread - 1);
       consumedUnreadIdsRef.current.add(review.reviewID);
-      setUnreadDisplayCount((c) => Math.max(0, c - 1));
+      setUnreadDisplayCount(nextUnread);
+      latestSeenCursorRef.current = {
+        reviewID: review.reviewID,
+        timeCreated: normalizedReviewSeenSeconds(review),
+      };
 
       if (reviewsLengthRef.current <= SHORT_REVIEW_LIST_MAX) {
         const best = shortListSeenBestRef.current;
@@ -613,6 +796,10 @@ export function useChannelDetailController(
           const send = () => {
             lastSeenNetworkAtRef.current = Date.now();
             const timeCreated = normalizedReviewSeenSeconds(finalBest);
+            latestSeenCursorRef.current = {
+              reviewID: finalBest.reviewID,
+              timeCreated,
+            };
             void reviewsMarkSeen(channelIdNum, { reviewID: finalBest.reviewID, timeCreated })
               .then(() => {
                 logSeenOk('short-list', channelIdNum, {
@@ -634,12 +821,21 @@ export function useChannelDetailController(
             send();
           }
         }
-        return;
+      } else {
+        scheduleMergedSeen(review);
       }
 
-      scheduleMergedSeen(review);
+      if (
+        shouldTriggerLowTailFinalization({
+          prevUnread,
+          nextUnread,
+          threshold: LOW_TAIL_UNREAD_FINALIZATION_THRESHOLD,
+        })
+      ) {
+        triggerLowTailFinalization(review, nextUnread);
+      }
     },
-    [channel, channelIdNum, scheduleMergedSeen],
+    [channel, channelIdNum, scheduleMergedSeen, triggerLowTailFinalization],
   );
 
   const finalizeUnreadAtNewestEdge = useCallback(() => {
@@ -654,6 +850,7 @@ export function useChannelDetailController(
     const timeCreated = normalizedReviewSeenSeconds(newest);
     const send = () => {
       lastSeenNetworkAtRef.current = Date.now();
+      latestSeenCursorRef.current = { reviewID: newest.reviewID, timeCreated };
       void reviewsMarkSeen(channelIdNum, {
         reviewID: newest.reviewID,
         timeCreated,
@@ -849,6 +1046,7 @@ export function useChannelDetailController(
       const timeCreated = normalizedReviewSeenSeconds(newest);
       const send = () => {
         lastSeenNetworkAtRef.current = Date.now();
+        latestSeenCursorRef.current = { reviewID: newest.reviewID, timeCreated };
         void reviewsMarkSeen(channelIdNum, {
           reviewID: newest.reviewID,
           timeCreated,
@@ -1040,9 +1238,12 @@ export function useChannelDetailController(
   );
 
   const showUnreadStripBanner =
-    unreadDisplayCount > 0 && !atNewestListEdge && !unreadStripDismissedAfterNewest;
+    !entryUnreadGuardActive &&
+    unreadDisplayCount > 0 &&
+    !atNewestListEdge &&
+    !unreadStripDismissedAfterNewest;
   /** Badge shows whenever the visit counter is positive (FAB can stay visible at the newest edge). */
-  const showUnreadFabBadge = unreadDisplayCount > 0;
+  const showUnreadFabBadge = !entryUnreadGuardActive && unreadDisplayCount > 0;
 
   return {
     channel,
@@ -1098,7 +1299,6 @@ export const CHANNEL_DETAIL_GET_ITEM_LAYOUT_FOOTER_HEIGHT = 24;
 /** When a row has no review yet (should not happen for data slots), use this floor. */
 export const CHANNEL_DETAIL_GET_ITEM_LAYOUT_ROW_MIN = 72;
 
-const CHANNEL_DETAIL_ROW_LINE_HEIGHT = 20;
 const CHANNEL_DETAIL_ROW_TITLE_LINE_HEIGHT = 16;
 const CHANNEL_DETAIL_ROW_META_LINE_HEIGHT = 18;
 const CHANNEL_DETAIL_ROW_PLACE_LINE_HEIGHT = 16;

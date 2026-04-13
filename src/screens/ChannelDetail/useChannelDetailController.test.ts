@@ -7,7 +7,12 @@ import {
   collectUnreadRowsForChannel,
   mergeRouteUnreadHint,
   normalizeChannelIdParam,
+  reconcileCanonicalUnreadCount,
   reconcileUnreadDisplayCountOnBaselineChange,
+  shouldPatchUnreadCountInChannelsCache,
+  shouldReleaseNotificationUnreadGuard,
+  shouldTriggerLowTailFinalization,
+  shouldUseIosNotificationUnreadGuard,
   shouldRefetchChannelsForUnreadHydration,
 } from './unreadBadgeLifecycle';
 
@@ -292,5 +297,115 @@ describe('reconcileUnreadDisplayCountOnBaselineChange', () => {
       hasSemanticBaseline: true,
     });
     expect(next).toBe(5);
+  });
+});
+
+describe('reconcileCanonicalUnreadCount', () => {
+  it('prefers the higher strict unread count when list metadata is stale lower', () => {
+    const result = reconcileCanonicalUnreadCount({
+      serverUnreadCount: 1,
+      strictUnreadCount: 2,
+      fallbackUnreadCount: 1,
+    });
+    expect(result).toEqual({
+      canonicalUnreadCount: 2,
+      source: 'reconciled',
+    });
+  });
+
+  it('keeps server count when strict unread is not available', () => {
+    const result = reconcileCanonicalUnreadCount({
+      serverUnreadCount: 3,
+      strictUnreadCount: 0,
+      fallbackUnreadCount: 1,
+    });
+    expect(result).toEqual({
+      canonicalUnreadCount: 3,
+      source: 'server',
+    });
+  });
+
+  it('subtracts pending seen delta without dropping below zero', () => {
+    const result = reconcileCanonicalUnreadCount({
+      serverUnreadCount: 2,
+      strictUnreadCount: 4,
+      fallbackUnreadCount: 2,
+      pendingSeenDelta: 7,
+    });
+    expect(result).toEqual({
+      canonicalUnreadCount: 0,
+      source: 'reconciled',
+    });
+  });
+});
+
+describe('shouldUseIosNotificationUnreadGuard', () => {
+  it('enables guard only for iOS notification/deep-link entries', () => {
+    expect(
+      shouldUseIosNotificationUnreadGuard({ platform: 'ios', entrySource: 'notification' }),
+    ).toBe(true);
+    expect(
+      shouldUseIosNotificationUnreadGuard({ platform: 'ios', entrySource: 'deep-link' }),
+    ).toBe(true);
+    expect(
+      shouldUseIosNotificationUnreadGuard({ platform: 'ios', entrySource: 'list' }),
+    ).toBe(false);
+    expect(
+      shouldUseIosNotificationUnreadGuard({ platform: 'android', entrySource: 'notification' }),
+    ).toBe(false);
+  });
+});
+
+describe('shouldReleaseNotificationUnreadGuard', () => {
+  it('returns false until baseline and first unread emission are ready', () => {
+    expect(
+      shouldReleaseNotificationUnreadGuard({
+        guardActive: true,
+        hasChannel: true,
+        hasReviewsData: true,
+        unreadBaselineInitialized: false,
+        hasUnreadEmission: false,
+      }),
+    ).toBe(false);
+  });
+
+  it('returns true when notification entry state is fully stabilized', () => {
+    expect(
+      shouldReleaseNotificationUnreadGuard({
+        guardActive: true,
+        hasChannel: true,
+        hasReviewsData: true,
+        unreadBaselineInitialized: true,
+        hasUnreadEmission: true,
+      }),
+    ).toBe(true);
+  });
+});
+
+describe('shouldTriggerLowTailFinalization', () => {
+  it('triggers only when unread transitions into low-tail threshold', () => {
+    expect(shouldTriggerLowTailFinalization({ prevUnread: 3, nextUnread: 2 })).toBe(true);
+    expect(shouldTriggerLowTailFinalization({ prevUnread: 2, nextUnread: 1 })).toBe(false);
+    expect(shouldTriggerLowTailFinalization({ prevUnread: 5, nextUnread: 4 })).toBe(false);
+  });
+});
+
+describe('shouldPatchUnreadCountInChannelsCache', () => {
+  it('returns false when normalized unread count is unchanged', () => {
+    expect(
+      shouldPatchUnreadCountInChannelsCache({ currentUnreadCount: 3, nextUnreadCount: 3 }),
+    ).toBe(false);
+    expect(
+      shouldPatchUnreadCountInChannelsCache({ currentUnreadCount: -1, nextUnreadCount: 0 }),
+    ).toBe(false);
+  });
+
+  it('returns true when normalized unread count changes', () => {
+    expect(
+      shouldPatchUnreadCountInChannelsCache({ currentUnreadCount: 0, nextUnreadCount: 2 }),
+    ).toBe(true);
+    expect(
+      shouldPatchUnreadCountInChannelsCache({ currentUnreadCount: 5, nextUnreadCount: 4 }),
+    ).toBe(true);
   });
 });

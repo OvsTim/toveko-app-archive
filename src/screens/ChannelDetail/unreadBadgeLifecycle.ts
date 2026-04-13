@@ -2,6 +2,9 @@ import type { ChannelItem } from '@api/types/channel';
 import type { ReviewItem } from '@api/types/review';
 
 export const MAX_AUTO_CONSUME_UNREAD_AFTER_INITIAL_SCROLL = 5;
+export const LOW_TAIL_UNREAD_FINALIZATION_THRESHOLD = 2;
+
+export type ChannelDetailEntrySource = 'list' | 'notification' | 'deep-link' | 'unknown';
 
 /** Route / navigation may pass numeric id; cache always uses string keys for lookup. */
 export function normalizeChannelIdParam(channelId: string | number): string {
@@ -174,6 +177,40 @@ export function canAutoConsumeUnreadWithoutDirectionalScroll(args: {
   );
 }
 
+export function shouldUseIosNotificationUnreadGuard(args: {
+  platform: 'ios' | 'android';
+  entrySource: ChannelDetailEntrySource | undefined;
+}): boolean {
+  if (args.platform !== 'ios') return false;
+  return args.entrySource === 'notification' || args.entrySource === 'deep-link';
+}
+
+export function shouldReleaseNotificationUnreadGuard(args: {
+  guardActive: boolean;
+  hasChannel: boolean;
+  hasReviewsData: boolean;
+  unreadBaselineInitialized: boolean;
+  hasUnreadEmission: boolean;
+}): boolean {
+  if (!args.guardActive) return false;
+  if (!args.hasChannel) return false;
+  if (!args.hasReviewsData) return false;
+  if (!args.unreadBaselineInitialized) return false;
+  if (!args.hasUnreadEmission) return false;
+  return true;
+}
+
+export function shouldTriggerLowTailFinalization(args: {
+  prevUnread: number;
+  nextUnread: number;
+  threshold?: number;
+}): boolean {
+  const threshold = args.threshold ?? LOW_TAIL_UNREAD_FINALIZATION_THRESHOLD;
+  if (threshold <= 0) return false;
+  if (args.nextUnread < 0) return false;
+  return args.prevUnread > threshold && args.nextUnread <= threshold;
+}
+
 export function reconcileUnreadDisplayCountOnBaselineChange(args: {
   isInitialized: boolean;
   prevCount: number;
@@ -184,4 +221,60 @@ export function reconcileUnreadDisplayCountOnBaselineChange(args: {
   if (!args.isInitialized) return args.effectiveUnreadTotal;
   if (args.prevCount <= 0) return args.effectiveUnreadTotal;
   return Math.min(args.prevCount, args.effectiveUnreadTotal);
+}
+
+export type UnreadCountReconcileArgs = {
+  serverUnreadCount: number;
+  strictUnreadCount: number;
+  fallbackUnreadCount: number;
+  pendingSeenDelta?: number;
+};
+
+export type UnreadCountReconcileResult = {
+  canonicalUnreadCount: number;
+  source: 'server' | 'strict' | 'reconciled';
+};
+
+function normalizeNonNegativeInt(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.floor(value);
+}
+
+export function reconcileCanonicalUnreadCount(
+  args: UnreadCountReconcileArgs,
+): UnreadCountReconcileResult {
+  const serverUnreadCount = normalizeNonNegativeInt(args.serverUnreadCount);
+  const strictUnreadCount = normalizeNonNegativeInt(args.strictUnreadCount);
+  const fallbackUnreadCount = normalizeNonNegativeInt(args.fallbackUnreadCount);
+  const pendingSeenDelta = normalizeNonNegativeInt(args.pendingSeenDelta ?? 0);
+
+  let base = serverUnreadCount;
+  let source: UnreadCountReconcileResult['source'] = 'server';
+
+  if (strictUnreadCount > 0) {
+    if (strictUnreadCount !== serverUnreadCount) {
+      base = Math.max(serverUnreadCount, strictUnreadCount);
+      source = 'reconciled';
+    } else {
+      base = strictUnreadCount;
+      source = 'strict';
+    }
+  } else if (fallbackUnreadCount > serverUnreadCount) {
+    base = fallbackUnreadCount;
+    source = 'reconciled';
+  }
+
+  return {
+    canonicalUnreadCount: Math.max(0, base - pendingSeenDelta),
+    source,
+  };
+}
+
+export function shouldPatchUnreadCountInChannelsCache(args: {
+  currentUnreadCount: number;
+  nextUnreadCount: number;
+}): boolean {
+  const current = normalizeNonNegativeInt(args.currentUnreadCount);
+  const next = normalizeNonNegativeInt(args.nextUnreadCount);
+  return current !== next;
 }
