@@ -18,12 +18,7 @@ function routeFromChannels(
   navigateReporting: (id: string) => void,
 ): void {
   const channel = findChannel(channels, channelId);
-  // Fallback behavior:
-  // - If we can't resolve `channelType`, still navigate to the main channel screen
-  //   instead of becoming a silent no-op.
-  // - Reporting channels (type 3) stay routed to `ReportsChannelDetail`.
   if (!channel) {
-    navigateReview(channelId);
     return;
   }
 
@@ -33,13 +28,14 @@ function routeFromChannels(
     return;
   }
 
-  // Types 1 & 2 are review channels; any other unknown type defaults to review UI.
-  navigateReview(channelId);
+  if (REVIEW_CHANNEL_TYPES.includes(type)) {
+    navigateReview(channelId);
+  }
 }
 
 /**
- * Resolve push channel id against channels cache; refetch if missing, then route by channelType.
- * Review (1 or 2) → navigate; reporting (3) → navigate; if unknown or missing after refetch → fall back to review UI.
+ * Resolve push channel id against a fresh channels list, then route by channelType.
+ * Review (1 or 2) → navigate; reporting (3) → navigate; unknown/missing/error → no-op.
  */
 export async function routePushChannelId(
   channelId: string,
@@ -47,15 +43,6 @@ export async function routePushChannelId(
   navigateReview: (id: string) => void,
   navigateReporting: (id: string) => void,
 ): Promise<void> {
-  const cached = queryClient.getQueryData<ChannelItem[]>(queryKeys.channels.all);
-  const channel = findChannel(cached, channelId);
-  if (channel != null) {
-    routeFromChannels(cached, channelId, navigateReview, navigateReporting);
-    return;
-  }
-
-  // Cold start can open the app before the `Channels` screen mounts its query,
-  // leaving nothing in cache. Fetch directly so we can still resolve `channelType`.
   try {
     const fresh = await queryClient.fetchQuery({
       queryKey: queryKeys.channels.all,
@@ -63,8 +50,6 @@ export async function routePushChannelId(
     });
     routeFromChannels(fresh, channelId, navigateReview, navigateReporting);
   } catch {
-    // If channel list resolution fails (e.g. network/auth timing), still try the default
-    // destination so we don't become a silent no-op.
-    navigateReview(channelId);
+    // Network/auth timing issues should not force a potentially wrong destination.
   }
 }

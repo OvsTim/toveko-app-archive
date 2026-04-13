@@ -8,6 +8,8 @@ const BASE_URL = Config.API_URL ?? 'https://app.toweco.ru/api/v1/app';
 export interface ApiRequestConfig {
   skipAuth?: boolean;
   _isRefreshRequest?: boolean;
+  _allowSingleRefreshOn500?: boolean;
+  _singleRefreshOn500Used?: boolean;
 }
 
 function isAuthEndpoint(url: string): boolean {
@@ -36,6 +38,17 @@ function is500ParseFailedAuthBody(error: { response?: { status?: number; data?: 
 function isAuthFailure(error: { response?: { status?: number; data?: unknown } }): boolean {
   if (error.response?.status === 401) return true;
   return is500ParseFailedAuthBody(error);
+}
+
+function isSingle500RefreshCandidate(
+  error: { response?: { status?: number } },
+  config: ApiRequestConfig | undefined,
+): boolean {
+  return (
+    error.response?.status === 500 &&
+    config?._allowSingleRefreshOn500 === true &&
+    config._singleRefreshOn500Used !== true
+  );
 }
 
 export const apiClient: AxiosInstance = axios.create({
@@ -71,8 +84,13 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalConfig = error.config as (typeof error.config) & ApiRequestConfig;
-    if (!isAuthFailure(error) || originalConfig._isRefreshRequest) {
+    const shouldRefresh =
+      isAuthFailure(error) || isSingle500RefreshCandidate(error, originalConfig);
+    if (!shouldRefresh || originalConfig._isRefreshRequest) {
       return Promise.reject(error);
+    }
+    if (isSingle500RefreshCandidate(error, originalConfig)) {
+      originalConfig._singleRefreshOn500Used = true;
     }
     const refreshKey = authStore.refreshKey;
     if (!refreshKey) {

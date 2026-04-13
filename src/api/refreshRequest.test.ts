@@ -183,6 +183,47 @@ describe('refresh request contract', () => {
     expect(instance.post).not.toHaveBeenCalled();
   });
 
+  it('interceptor does one-shot refresh for opted-in first 500', async () => {
+    const onRejected = getResponseOnRejected();
+    if (!onRejected) throw new Error('Missing response interceptor onRejected handler');
+
+    const originalConfig: any = {
+      headers: {},
+      _isRefreshRequest: false,
+      _allowSingleRefreshOn500: true,
+    };
+    const error = {
+      response: { status: 500, data: { cause: 'internal error', error: 'server down' } },
+      config: originalConfig,
+    };
+
+    await onRejected(error);
+
+    const [, body, refreshConfig] = instance.post.mock.calls[0];
+    expect(body).toEqual({ refreshKey: 'old-refresh' });
+    expect(refreshConfig?._isRefreshRequest).toBe(true);
+    expect(originalConfig._singleRefreshOn500Used).toBe(true);
+  });
+
+  it('interceptor does not re-refresh after one-shot 500 was already used', async () => {
+    const onRejected = getResponseOnRejected();
+    if (!onRejected) throw new Error('Missing response interceptor onRejected handler');
+
+    const originalConfig: any = {
+      headers: {},
+      _isRefreshRequest: false,
+      _allowSingleRefreshOn500: true,
+      _singleRefreshOn500Used: true,
+    };
+    const error = {
+      response: { status: 500, data: { cause: 'internal error', error: 'server down' } },
+      config: originalConfig,
+    };
+
+    await expect(onRejected(error)).rejects.toBe(error);
+    expect(instance.post).not.toHaveBeenCalled();
+  });
+
   it('retry forces new Authorization when original request had old token header', async () => {
     const onRejected = getResponseOnRejected();
     if (!onRejected) throw new Error('Missing response interceptor onRejected handler');

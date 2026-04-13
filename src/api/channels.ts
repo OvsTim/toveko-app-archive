@@ -16,7 +16,9 @@ export async function channelsList(): Promise<ChannelItem[]> {
     return [];
   }
 
-  const { data } = await apiClient.get<unknown>('/channels');
+  const { data } = await apiClient.get<unknown>('/channels', {
+    _allowSingleRefreshOn500: true,
+  });
   const parsed = channelsListResponseSchema.parse(data);
   return parsed.result;
 }
