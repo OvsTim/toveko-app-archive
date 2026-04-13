@@ -1,4 +1,3 @@
-# Register screen – spec
 
 ## Purpose
 
@@ -62,4 +61,4 @@ The Register screen SHALL show a primary button labeled "Запросить до
 #### Scenario: User taps Запросить доступ
 
 - **WHEN** the user taps "Запросить доступ" on the Register screen  
-- **THEN** the system opens the default mail client with a new message to support@toweco.ru  
+- **THEN** the system opens the default mail client with a new message to support@toweco.ru

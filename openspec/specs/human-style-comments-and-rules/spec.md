@@ -1,8 +1,11 @@
-# Spec: Human-Style Comments and Documentation
+## Purpose
+
+Define and formalize requirements for `human-style-comments-and-rules` behavior in the mobile application.
+
+## Requirements
 
 Purpose: Comment and documentation style that avoids AI-signaling patterns and prefers terse, why-focused content.
 
-## Requirements
 
 ### Requirement: Avoid AI-signaling comment patterns
 

@@ -1,8 +1,11 @@
-# Spec: Search Channel Logic
+## Purpose
+
+Define and formalize requirements for `search-channel-logic` behavior in the mobile application.
+
+## Requirements
 
 Purpose: Local, case-insensitive channel search over the same data source as Channels.
 
-## Requirements
 
 ### Requirement: Search is local only
 

@@ -1,4 +1,3 @@
-# auth-screen-layout Specification
 
 ## Purpose
 TBD - created by archiving change auth-screen-layout-centering-and-margins. Update Purpose after archive.
@@ -117,4 +116,3 @@ The Auth screen SHALL use `useSafeAreaInsets()` for top and bottom insets. Scrol
 
 - **WHEN** the Auth screen is shown on a device with a notch or home indicator
 - **THEN** content does not overlap the safe regions (top and bottom insets applied to scroll content padding)
-

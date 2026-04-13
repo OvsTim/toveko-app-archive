@@ -1,4 +1,3 @@
-# register-screen-bottom-button-side-margins Specification
 
 ## Purpose
 TBD - created by archiving change register-screen-bottom-button-side-margins-16. Update Purpose after archive.
@@ -13,4 +12,3 @@ The Register screen SHALL render the bottom "Запросить доступ" bu
 - **WHEN** the button is rendered at rest
 - **THEN** the left edge distance from the screen is 16px
 - **AND** the right edge distance from the screen is 16px
-

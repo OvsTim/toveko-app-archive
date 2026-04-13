@@ -1,4 +1,8 @@
-# app-improvements-ui
+## Purpose
+
+Define and formalize requirements for `app-improvements-ui` behavior in the mobile application.
+
+## Requirements
 
 ### Requirement: Channel item name and description alignment to avatar
 

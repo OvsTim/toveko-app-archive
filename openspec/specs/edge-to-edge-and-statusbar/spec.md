@@ -1,6 +1,9 @@
-# Spec: Edge-to-Edge Display and Dark-Content Status Bar
+## Purpose
 
-## ADDED Requirements
+Define and formalize requirements for `edge-to-edge-and-statusbar` behavior in the mobile application.
+
+## Requirements
+
 
 ### Requirement: Edge-to-edge display is enabled via react-native-edge-to-edge
 

@@ -1,8 +1,11 @@
-# Spec: Participants login display
+## Purpose
+
+Define and formalize requirements for `participants-login-display` behavior in the mobile application.
+
+## Requirements
 
 Purpose: Participant rows show login as primary label with email fallback.
 
-## Requirements
 
 ### Requirement: Participant row shows login as primary label
 The participants list SHALL display the account's `login` as the primary label (title) for each participant row. When `login` is empty, the system SHALL fall back to displaying `email` so that the row is never blank.

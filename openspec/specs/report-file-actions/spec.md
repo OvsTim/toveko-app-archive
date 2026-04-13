@@ -1,8 +1,11 @@
-# report-file-actions
+## Purpose
+
+Define and formalize requirements for `report-file-actions` behavior in the mobile application.
+
+## Requirements
 
 Purpose: Download/share actions for a report file card.
 
-## Requirements
 
 ### Requirement: Download action uploads report and shows in-card loader
 When the user presses **Скачать** on a report card, the system SHALL start the report upload request. While the request is in progress, the report card icon area SHALL display a loader instead of the icon and the actions for that report SHALL be disabled. On success, the system SHALL proceed with the existing XLSX download/open flow using the produced file reference.
@@ -50,4 +53,3 @@ The report card title and subtitle SHALL be derived from the current date:
 #### Scenario: Copy for 18 March 2026
 - **WHEN** the current date is 18 March 2026
 - **THEN** the title is `Отчёт за февраль 2026` and the subtitle is `Доступен для скачивания до 1 апреля.`
-

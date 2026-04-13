@@ -1,6 +1,9 @@
-# Spec: API client — channel unread/cursor and reviews seen
+## Purpose
+
+Define and formalize requirements for `api-client-channel-reviews-cursor` behavior in the mobile application.
 
 ## Requirements
+
 
 ### Requirement: Channel list items include unread and cursor fields from the API
 

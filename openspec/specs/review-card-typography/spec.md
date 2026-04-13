@@ -1,4 +1,8 @@
-## ADDED Requirements
+## Purpose
+
+Define and formalize requirements for `review-card-typography` behavior in the mobile application.
+
+## Requirements
 
 ### Requirement: Review card text weight is medium
 

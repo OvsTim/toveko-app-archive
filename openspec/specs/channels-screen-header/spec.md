@@ -1,8 +1,11 @@
-# Channels Screen Header
+## Purpose
+
+Define and formalize requirements for `channels-screen-header` behavior in the mobile application.
+
+## Requirements
 
 Purpose: Scroll-to-reveal search row and header states for Channels screen.
 
-## Requirements
 
 ### Header states
 
@@ -15,10 +18,18 @@ Purpose: Scroll-to-reveal search row and header states for Channels screen.
   - Same title row and profile button as collapsed.
   - Search row below: placeholder "Поиск по названию", left search icon; tap navigates to Channel Search (unchanged behaviour).
 
+#### Scenario: Header toggles between collapsed and expanded states
+- **WHEN** the user scrolls the channels list from top to a positive offset and then back to top
+- **THEN** the header shows only title/profile near top and shows title/profile plus search row once scrolled down
+
 ### Scroll threshold
 
 - The threshold SHALL be a small positive value (on the order of tens of pixels) so the search appears shortly after the user starts scrolling.
 - The same threshold SHALL be used to show and hide the search row (no hysteresis required).
+
+#### Scenario: Same threshold controls show and hide
+- **WHEN** the scroll offset crosses the threshold in either direction
+- **THEN** the search row appears and disappears using the same threshold value
 
 ### Visual and a11y
 
@@ -26,13 +37,25 @@ Purpose: Scroll-to-reveal search row and header states for Channels screen.
 - Search row SHALL retain existing styling (height, border, radius, placeholder text).
 - Search control SHALL remain accessible (e.g. accessibilityRole="button") when visible.
 
+#### Scenario: Header keeps visual and accessibility consistency
+- **WHEN** the header transitions between collapsed and expanded states
+- **THEN** styling remains consistent with the Channels header and the visible search control stays accessible as a button
+
 ### Mock data
 
 - The channels list SHALL include enough mock items that the list is scrollable on typical phone screens, so the scroll-to-reveal behaviour can be verified without real backend data.
 
+#### Scenario: Mock data allows scroll-driven verification
+- **WHEN** the app runs with mock channels data in development
+- **THEN** the list is scrollable enough to trigger and verify header collapse/expand behavior
+
 ### Smooth collapse on Android
 
 On Android, the header SHALL collapse and expand smoothly in response to scroll. When the user scrolls the channel list slowly, the header SHALL transition without flickering between collapsed and expanded state. Behaviour SHALL match iOS: no visible jumps or rapid toggling.
+
+#### Scenario: Android transition remains smooth
+- **WHEN** the user performs slow and medium-speed scroll gestures on Android
+- **THEN** the header animates collapse and expand without flicker, jumps, or rapid toggling
 
 ### Scroll > 0 → collapse; scroll returned to 0 → expand
 
@@ -87,3 +110,7 @@ A circular dependency SHALL be avoided: scroll position change → header collap
 ### Use React Native Animated API for header transition
 
 The header collapse/expand transition SHALL be implemented with the React Native Animated API (Animated.Value, Animated.timing, interpolate). The timing animation SHALL use useNativeDriver: true so the transition runs on the native thread and remains smooth. Scroll position SHALL be read in an onScroll listener; the threshold rule (scroll > 0 → collapse, scroll at 0 → expand) SHALL drive when to start the timing animation.
+
+#### Scenario: Animated API drives transition timing
+- **WHEN** the channels list scroll offset changes between top and non-top states
+- **THEN** an Animated timing transition with native driver runs to collapse or expand the header

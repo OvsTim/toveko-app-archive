@@ -1,4 +1,8 @@
-# Spec: Channel Detail — reviews query and seen
+## Purpose
+
+Define and formalize requirements for `channel-detail-reviews-network-and-seen` behavior in the mobile application.
+
+## Requirements
 
 ### Requirement: Reviews query avoids focus and reconnect refetch loops
 

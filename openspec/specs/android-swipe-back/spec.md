@@ -1,4 +1,8 @@
-## ADDED Requirements
+## Purpose
+
+Define and formalize requirements for `android-swipe-back` behavior in the mobile application.
+
+## Requirements
 
 ### Requirement: Swipe-back gesture enabled on Android
 The `RootStack` navigator SHALL have `gestureEnabled: true` in its `screenOptions`. This requirement is only effective when the navigator is `createStackNavigator` from `@react-navigation/stack` (see `migrate-to-js-stack`). On `createNativeStackNavigator`, `gestureEnabled` is iOS-only and has no effect on Android.

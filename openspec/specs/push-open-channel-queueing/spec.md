@@ -1,4 +1,3 @@
-# push-open-channel-queueing Specification
 
 ## Purpose
 TBD - created by archiving change push-navigation-killed-state-channel-open. Update Purpose after archive.
@@ -41,4 +40,3 @@ If `channel_id` is missing or empty, navigation SHALL NOT occur.
 
 - **WHEN** the backend sends a channel-related push notification
 - **THEN** the notification data SHALL include at least `channel_id` as a non-empty string
-

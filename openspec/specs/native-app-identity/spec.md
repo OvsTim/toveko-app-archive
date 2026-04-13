@@ -1,4 +1,3 @@
-# Spec: Native App Identity (Display Name and Package)
 
 ## Purpose
 
@@ -41,7 +40,7 @@ The user-visible app name on device and in stores SHALL be «Товеко» for 
 
 ### Requirement: Android package is app.toweco
 
-For both PROD and DEV builds:
+For both PROD and DEV builds, the Android package configuration SHALL keep a stable namespace while assigning variant-specific application identifiers.
 
 - The Android `namespace` SHALL be `app.toweco` (so Kotlin sources remain under `app.toweco/`).
 

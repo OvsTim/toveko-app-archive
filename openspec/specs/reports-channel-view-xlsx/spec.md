@@ -1,8 +1,11 @@
-# reports-channel-view-xlsx
+## Purpose
+
+Define and formalize requirements for `reports-channel-view-xlsx` behavior in the mobile application.
+
+## Requirements
 
 Purpose: When the user taps a reporting channel, the app downloads the standard report XLSX and opens it in the native document viewer. (See openspec/changes/archive for change history.)
 
-## Requirements
 
 ### Requirement: Report download and open in viewer on reporting channel press
 When the user presses a channel that has variant `reporting`, the system SHALL navigate to the Reports channel detail screen and SHALL NOT automatically download or open the report as part of the channel press. Non-reporting channels SHALL keep current behavior (navigate to ChannelDetail or ChannelInfo).

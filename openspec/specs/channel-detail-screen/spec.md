@@ -1,4 +1,8 @@
-# Spec: Channel Detail Screen
+## Purpose
+
+Define and formalize requirements for `channel-detail-screen` behavior in the mobile application.
+
+## Requirements
 
 ### Requirement: Reviews loaded from API by channel
 

@@ -1,4 +1,8 @@
-# Spec: Channel list navigation
+## Purpose
+
+Define and formalize requirements for `channel-list` behavior in the mobile application.
+
+## Requirements
 
 ### Requirement: Channel list avatar opens channel detail
 

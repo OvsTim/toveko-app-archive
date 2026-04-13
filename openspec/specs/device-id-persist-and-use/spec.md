@@ -1,4 +1,3 @@
-# Spec: Persist deviceID and use on refresh, delete, logout
 
 ## Purpose
 

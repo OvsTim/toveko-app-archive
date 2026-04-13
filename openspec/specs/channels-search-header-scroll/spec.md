@@ -1,8 +1,11 @@
-# Spec: channels-search-header-scroll
+## Purpose
+
+Define and formalize requirements for `channels-search-header-scroll` behavior in the mobile application.
+
+## Requirements
 
 Channels screen header (title + search row) scroll behavior: collapse on scroll down, expand when list is at top; header height shrinks when collapsed.
 
-## Requirements
 
 ### Requirement: Header expands when list is at top
 

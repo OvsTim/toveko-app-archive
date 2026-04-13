@@ -1,8 +1,12 @@
-# Spec: Profile Screen UI
+## Purpose
+
+Define and formalize requirements for `profile-screen-ui` behavior in the mobile application.
+
+## Requirements
 
 Design reference: Figma [Товеко Новое](https://www.figma.com/design/yVqA2HQRluFkOUqFdVD1yW/) (nodes 9782-6508, 9783-2300) and design screenshots (Profile screen + logout confirmation modal) for canonical copy and layout.
 
-## UI details (from design screenshots)
+UI details (from design screenshots):
 
 **Profile screen**
 - **Header:** Back arrow (left), title **«Профиль»** (center). Style consistent with Channels/Channel Search (neutral.100, shadow, safe area).
@@ -17,7 +21,6 @@ Design reference: Figma [Товеко Новое](https://www.figma.com/design/y
 - **Body:** «После выхода вы не будете получать уведомления о новых отзывах.»
 - **Buttons (horizontal):** **«Отменить»** (left) — white background, black text; **«Подтвердить»** (right) — dark gray/black background, white text. Modal dismissible via Cancel or backdrop.
 
-## Requirements
 
 ### Requirement: Profile screen header styling
 
@@ -84,7 +87,7 @@ The logout confirmation modal SHALL match the design in Figma (node 9783-2300) f
 - **WHEN** the logout confirmation modal is visible
 - **THEN** it shows title «Выйти из аккаунта?», body «После выхода вы не будете получать уведомления о новых отзывах.»; «Отменить» (left, white/black) and «Подтвердить» (right, dark/white); modal is dismissible by Cancel or backdrop
 
-## Design references
+Design references:
 
 - **Screenshots:** Profile screen and logout modal PNGs — canonical copy and layout (see UI details above).
 - **Figma:** [Profile 9782-6508](https://www.figma.com/design/yVqA2HQRluFkOUqFdVD1yW/?node-id=9782-6508), [Modal 9783-2300](https://www.figma.com/design/yVqA2HQRluFkOUqFdVD1yW/?node-id=9783-2300).

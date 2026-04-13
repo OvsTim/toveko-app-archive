@@ -1,4 +1,8 @@
-# Spec: Screen focus network refetch
+## Purpose
+
+Define and formalize requirements for `screen-focus-network-refetch` behavior in the mobile application.
+
+## Requirements
 
 ### Requirement: Refetch queries from network on screen focus
 

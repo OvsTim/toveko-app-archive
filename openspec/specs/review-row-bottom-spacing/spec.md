@@ -1,3 +1,8 @@
+## Purpose
+
+Define and formalize requirements for `review-row-bottom-spacing` behavior in the mobile application.
+
+## Requirements
 ### Requirement: ReviewRow has 8px bottom spacing
 `ReviewRow` wrapper SHALL include `paddingBottom: 8` so that vertical spacing between consecutive review rows is self-contained in the component.
 

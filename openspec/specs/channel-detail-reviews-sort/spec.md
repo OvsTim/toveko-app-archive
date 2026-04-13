@@ -1,6 +1,9 @@
-# Channel detail reviews sort
+## Purpose
 
-## ADDED Requirements
+Define and formalize requirements for `channel-detail-reviews-sort` behavior in the mobile application.
+
+## Requirements
+
 
 ### Requirement: Reviews ordered by day and time
 The channel detail screen SHALL display reviews grouped by calendar day (newest day first) and within each day SHALL order reviews by creation time, newest first. Timestamp SHALL be taken from `time_created_raw` when present, otherwise from `createdAt`.

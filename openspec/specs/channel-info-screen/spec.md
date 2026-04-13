@@ -1,4 +1,8 @@
-# Spec: Channel Info Screen
+## Purpose
+
+Define and formalize requirements for `channel-info-screen` behavior in the mobile application.
+
+## Requirements
 
 ### Requirement: Channel Info screen layout and tabs
 The system SHALL provide a Channel Info screen with a top header section and two tabs labeled exactly `Участники` and `Локации`. The top section SHALL render from `ChannelItem`-shaped data. The first tab SHALL render participant rows and the second tab SHALL render location rows.

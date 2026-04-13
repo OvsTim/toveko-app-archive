@@ -1,4 +1,3 @@
-# share-column-right-margin Specification
 
 ## Purpose
 TBD - created by archiving change reviewcard-share-btn-padding. Update Purpose after archive.
@@ -24,4 +23,3 @@ In both rows, the main card/text column next to the share column SHALL expand to
 #### Scenario: Reports main column stretches next to share column
 - **WHEN** the report card content is rendered next to the share touchable column
 - **THEN** the file/text container expands to fill remaining width so the share column remains aligned to the right inset.
-

@@ -1,3 +1,7 @@
+## Purpose
+
+Define and formalize requirements for `channel-detail` behavior in the mobile application.
+
 ## Requirements
 
 ### Requirement: Swipe back gesture on Empty State

@@ -1,4 +1,8 @@
-## ADDED Requirements
+## Purpose
+
+Define and formalize requirements for `channel-detail-header-typography` behavior in the mobile application.
+
+## Requirements
 
 ### Requirement: Channel header title font size
 

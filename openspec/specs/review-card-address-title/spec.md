@@ -1,8 +1,11 @@
-# Spec: Review card address title
+## Purpose
+
+Define and formalize requirements for `review-card-address-title` behavior in the mobile application.
+
+## Requirements
 
 Purpose: First word of address in semibold on review cards.
 
-## Requirements
 
 ### Requirement: Address first word as title
 The review card SHALL display the location/address line with the first word in semibold (title style) and the remainder in regular weight. If the address has no space, the entire string SHALL use the title style.

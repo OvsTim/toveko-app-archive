@@ -1,3 +1,8 @@
+## Purpose
+
+Define and formalize requirements for `ios-blur-date-pill-contrast` behavior in the mobile application.
+
+## Requirements
 ### Requirement: Date pill has visible contrast against background on iOS
 On iOS, the date separator pill's `BlurView` overlay SHALL use a minimum opacity that makes the pill visually distinct from the white list background. The overlay color SHALL be `#00000026` (approximately 15% black) on iOS.
 

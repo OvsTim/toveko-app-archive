@@ -1,8 +1,11 @@
-# Spec: channel-list-search-ui
+## Purpose
+
+Define and formalize requirements for `channel-list-search-ui` behavior in the mobile application.
+
+## Requirements
 
 Channels screen search and empty-state UI behavior for scroll-triggered visibility, search field visual consistency, and no-channels placeholder presentation.
 
-## Requirements
 
 ### Requirement: Search field visibility follows upward scroll intent
 

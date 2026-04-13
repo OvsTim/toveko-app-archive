@@ -1,4 +1,3 @@
-# channels-search-input-ios-text-vertical-centering Specification
 
 ## Purpose
 TBD - created by archiving change channels-search-input-ios-text-vertical-centering. Update Purpose after archive.
@@ -22,4 +21,3 @@ This change MUST preserve existing channels search behavior and layout structure
 #### Scenario: Search interactions after centering update
 - WHEN a user types, clears, or cancels search in channels
 - THEN typing/clearing/cancel interactions remain unchanged and only the text vertical presentation differs from previous iOS rendering
-

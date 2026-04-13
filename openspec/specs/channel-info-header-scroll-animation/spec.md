@@ -1,8 +1,11 @@
-# Spec: Channel Info header scroll animation
+## Purpose
+
+Define and formalize requirements for `channel-info-header-scroll-animation` behavior in the mobile application.
+
+## Requirements
 
 Purpose: Two-state (expanded/collapsed) header driven by active tab scroll, thresholds, and animated transition.
 
-## Requirements
 
 ### Requirement: Scroll-driven header states
 The Channel Info header SHALL have two visual states, **expanded** and **collapsed**, driven by the scroll position of the currently active tab's list. The system SHALL use only the active tab's list scroll as the source of truth for header state. When the active tab list reaches the top boundary (`scrollTop == 0`) from a non-zero offset, the header SHALL briefly traverse the collapse direction (expanded -> collapsed) and then expand again, ending fully in the expanded state as on initial screen load.

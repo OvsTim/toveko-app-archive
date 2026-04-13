@@ -1,4 +1,8 @@
-# Spec: Channel detail header (navigation)
+## Purpose
+
+Define and formalize requirements for `channel-detail-header` behavior in the mobile application.
+
+## Requirements
 
 ### Requirement: Channel detail header center opens channel info
 

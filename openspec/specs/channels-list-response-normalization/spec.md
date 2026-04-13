@@ -1,4 +1,8 @@
-# Spec: Channels list response normalization
+## Purpose
+
+Define and formalize requirements for `channels-list-response-normalization` behavior in the mobile application.
+
+## Requirements
 
 ### Requirement: Channels list `result` coerced to an array before item validation
 

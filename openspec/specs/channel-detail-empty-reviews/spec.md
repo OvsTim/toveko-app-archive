@@ -1,3 +1,8 @@
+## Purpose
+
+Define and formalize requirements for `channel-detail-empty-reviews` behavior in the mobile application.
+
+## Requirements
 ### Requirement: Reviews field in API response may be absent
 `reviewsResponseSchema` SHALL accept a response object where the `reviews` field is absent or `undefined` without throwing a parse error.
 

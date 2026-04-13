@@ -1,4 +1,8 @@
-# Spec: Channel Search Screen
+## Purpose
+
+Define and formalize requirements for `channel-search-screen` behavior in the mobile application.
+
+## Requirements
 
 ### Requirement: Navigate to Channel Search from Channels
 

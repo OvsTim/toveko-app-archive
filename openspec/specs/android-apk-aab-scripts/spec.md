@@ -1,3 +1,8 @@
+## Purpose
+
+Define and formalize requirements for `android-apk-aab-scripts` behavior in the mobile application.
+
+## Requirements
 ### Requirement: Release APK build script
 
 The project SHALL provide an npm script named `android:apk` in `package.json` that builds a release APK from the repository root. The script MUST invoke Gradle's `assembleRelease` task (e.g. by changing to `android/` and running `./gradlew assembleRelease`). The resulting APK MUST be produced under the default Gradle output path for the release build type (e.g. `android/app/build/outputs/apk/release/`).
@@ -12,7 +17,6 @@ The project SHALL provide an npm script named `android:apk` in `package.json` th
 - **WHEN** the change is applied
 - **THEN** existing scripts such as `android`, `android:release`, and `android:clean` remain unchanged in name and behavior
 
----
 
 ### Requirement: Release AAB build script
 

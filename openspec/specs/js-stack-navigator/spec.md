@@ -1,4 +1,8 @@
-## ADDED Requirements
+## Purpose
+
+Define and formalize requirements for `js-stack-navigator` behavior in the mobile application.
+
+## Requirements
 
 ### Requirement: Root stack uses JS-based navigator
 `RootStack` SHALL use `createStackNavigator` from `@react-navigation/stack` instead of `createNativeStackNavigator` from `@react-navigation/native-stack`.

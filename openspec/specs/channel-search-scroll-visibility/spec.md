@@ -1,8 +1,11 @@
-# Spec: channel-search-scroll-visibility
+## Purpose
+
+Define and formalize requirements for `channel-search-scroll-visibility` behavior in the mobile application.
+
+## Requirements
 
 Channels screen search bar visibility behavior based on scroll direction.
 
-## Requirements
 
 ### Requirement: Search bar visibility follows scroll direction
 
