@@ -37,7 +37,7 @@ export function ReportsChannelDetailScreen() {
         </Pressable>
       </Modal>
       <ChannelDetailHeader
-        channel={c.channel}
+        channelName={c.channel?.name ?? ''}
         participantsCount={c.participantsCount}
         onBack={c.onBack}
         onAvatarPress={c.onAvatarPress}

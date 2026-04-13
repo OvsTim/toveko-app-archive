@@ -32,6 +32,13 @@ Reporting avatar/icon rendering for this header and channel list SHALL use the s
 #### Scenario: Avatar press opens ChannelInfo
 - **WHEN** the user presses the header avatar on the Reports channel detail screen
 - **THEN** the app navigates to `ChannelInfo` with the current `channelId`
+### Requirement: Reports channel header shows the channel name
+On the Reports channel detail screen, the header title SHALL display the same channel display name used elsewhere for that channel (the `name` from the resolved channel in the channels list for the current `channelId`). The title SHALL be wired through `ChannelDetailHeader`’s `channelName` prop.
+
+#### Scenario: Header title after channels list resolves
+- **GIVEN** the user opens a reporting channel and the channels list includes that channel with a non-empty `name`
+- **WHEN** the Reports channel detail screen renders the header
+- **THEN** the visible title text matches that channel `name`
 ### Requirement: Bottom info banner is positioned above system inset
 The Reports channel detail screen SHALL show an info banner at the bottom with an info icon and text “Отчёт доступен только за прошлый месяц. История скачиваний пока не сохраняется.” The banner SHALL have 16px left/right margins and SHALL be positioned at `safe-area bottom inset + 6px` from the bottom edge. The icon SHALL be top-aligned relative to the text block.
 
