@@ -12,12 +12,15 @@ import type { RootStackParamList } from '@navigation/types';
 import {
   buildUnreadBaselineSignature,
   canAutoConsumeUnreadWithoutDirectionalScroll,
+  countStrictUnreadRows,
   collectUnreadRowsForChannel,
   MAX_AUTO_CONSUME_UNREAD_AFTER_INITIAL_SCROLL,
   normalizeChannelIdParam,
   normalizedReviewSeenSeconds,
   provisionalChannelForUnreadListHint,
+  mergeRouteUnreadHint,
   reconcileUnreadDisplayCountOnBaselineChange,
+  shouldRefetchChannelsForUnreadHydration,
 } from './unreadBadgeLifecycle';
 
 export type ChannelDetailAvatarVariant = 'simple' | 'multi';
@@ -275,7 +278,9 @@ export function useChannelDetailController(
   }, [channels, channelIdKey]);
 
   const channel = useMemo((): ChannelItem | null => {
-    if (channelFromList) return channelFromList;
+    if (channelFromList) {
+      return mergeRouteUnreadHint(channelFromList, initialParams?.listUnreadCount);
+    }
     const hint = initialParams?.listUnreadCount;
     if (
       hint != null &&
@@ -294,16 +299,26 @@ export function useChannelDetailController(
 
   useEffect(() => {
     if (!channelIdKey || channelIdNum <= 0) return;
-    if (channels === undefined) return;
-    if (channelFromList != null) return;
+    if (channels === undefined || reviewsData == null) return;
     if (channelsListHydrateAttemptedRef.current) return;
+    const shouldHydrate = shouldRefetchChannelsForUnreadHydration({
+      channelFromList,
+      listUnreadCount: initialParams?.listUnreadCount,
+      reviewsLoaded: reviewsData.length > 0,
+    });
+    if (!shouldHydrate) return;
     channelsListHydrateAttemptedRef.current = true;
-    unreadTrace('channelsList fetchQuery (row missing for channelId)', { channelIdKey });
+    unreadTrace('channelsList fetchQuery (hydrate unread metadata)', {
+      channelIdKey,
+      channelFromListUnread: channelFromList?.unreadCount ?? null,
+      listUnreadCount: initialParams?.listUnreadCount ?? null,
+      reviewsLen: reviewsData.length,
+    });
     void queryClient.fetchQuery({
       queryKey: queryKeys.channels.all,
       queryFn: channelsList,
     });
-  }, [channelIdKey, channelIdNum, channels, channelFromList]);
+  }, [channelIdKey, channelIdNum, channels, channelFromList, initialParams?.listUnreadCount, reviewsData]);
 
   const reviews = useMemo(() => {
     if (!reviewsData) return [];
@@ -316,7 +331,11 @@ export function useChannelDetailController(
       return 0;
     }
     const localUnread = collectUnreadRowsForChannel(channel, reviews);
+    const strictUnreadTotal = countStrictUnreadRows(channel, reviews);
     unreadIdsRef.current = new Set(localUnread.map((r) => r.reviewID));
+    if (strictUnreadTotal > 0) {
+      return strictUnreadTotal;
+    }
     return Math.min(channel.unreadCount, localUnread.length);
   }, [channel, reviews]);
 

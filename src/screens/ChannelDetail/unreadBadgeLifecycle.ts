@@ -48,6 +48,17 @@ export function isReviewAfterSeenCursor(
   return review.reviewID > lastSeenReviewID;
 }
 
+export function countStrictUnreadRows(channel: ChannelItem | null, reviews: ReviewItem[]): number {
+  if (!channel) return 0;
+  let n = 0;
+  for (const review of reviews) {
+    if (isReviewAfterSeenCursor(review, channel.lastSeenReviewID, channel.lastSeenTimeCreated)) {
+      n += 1;
+    }
+  }
+  return n;
+}
+
 /**
  * Rows treated as unread for counter, ids, and scroll. Uses strict cursor; if the server reports
  * unread but no row matches (skew / units / partial list), falls back to the newest N reviews.
@@ -84,6 +95,31 @@ export function provisionalChannelForUnreadListHint(channelId: number, unreadCou
     lastSeenReviewID: 0,
     lastSeenTimeCreated: 0,
   };
+}
+
+/** Preserve fresher unread hint from route when cache row is behind on first open. */
+export function mergeRouteUnreadHint(
+  channel: ChannelItem | null,
+  listUnreadCount: number | undefined,
+): ChannelItem | null {
+  if (channel == null) return null;
+  if (listUnreadCount == null || !Number.isFinite(listUnreadCount)) return channel;
+  if (listUnreadCount <= channel.unreadCount) return channel;
+  return {
+    ...channel,
+    unreadCount: Math.floor(listUnreadCount),
+  };
+}
+
+export function shouldRefetchChannelsForUnreadHydration(args: {
+  channelFromList: ChannelItem | null;
+  listUnreadCount: number | undefined;
+  reviewsLoaded: boolean;
+}): boolean {
+  if (!args.reviewsLoaded) return false;
+  if (args.channelFromList == null) return true;
+  const hint = args.listUnreadCount ?? 0;
+  return args.channelFromList.unreadCount <= 0 && hint <= 0;
 }
 
 export type UnreadScrollSection = { title: string; data: ReviewItem[] };
@@ -146,6 +182,6 @@ export function reconcileUnreadDisplayCountOnBaselineChange(args: {
 }): number {
   if (!args.hasSemanticBaseline) return args.prevCount;
   if (!args.isInitialized) return args.effectiveUnreadTotal;
-  if (args.prevCount <= 0) return 0;
+  if (args.prevCount <= 0) return args.effectiveUnreadTotal;
   return Math.min(args.prevCount, args.effectiveUnreadTotal);
 }

@@ -3,9 +3,12 @@ import type { ReviewItem } from '@api/types/review';
 import {
   buildUnreadBaselineSignature,
   canAutoConsumeUnreadWithoutDirectionalScroll,
+  countStrictUnreadRows,
   collectUnreadRowsForChannel,
+  mergeRouteUnreadHint,
   normalizeChannelIdParam,
   reconcileUnreadDisplayCountOnBaselineChange,
+  shouldRefetchChannelsForUnreadHydration,
 } from './unreadBadgeLifecycle';
 
 function reviewStub(reviewID: number, time_created_raw: number): ReviewItem {
@@ -67,6 +70,119 @@ describe('collectUnreadRowsForChannel', () => {
     const b = reviewStub(11, 1_700_000_100);
     const rows = collectUnreadRowsForChannel(channel, [a, b]);
     expect(rows.map((r) => r.reviewID)).toEqual([11, 10]);
+  });
+});
+
+describe('countStrictUnreadRows', () => {
+  it('counts unread rows by seen cursor even when server unread is stale zero', () => {
+    const channel = {
+      id: 1,
+      createdAt: '',
+      updatedAt: '',
+      name: '',
+      description: '',
+      logo: '',
+      active: true,
+      channelType: 1,
+      unreadCount: 0,
+      lastSeenReviewID: 100,
+      lastSeenTimeCreated: 1_700_000_000,
+    } as ChannelItem;
+
+    const seen = reviewStub(100, 1_700_000_000);
+    const unread1 = reviewStub(101, 1_700_000_001);
+    const unread2 = reviewStub(102, 1_700_000_002);
+
+    expect(countStrictUnreadRows(channel, [seen, unread1, unread2])).toBe(2);
+  });
+});
+
+describe('mergeRouteUnreadHint', () => {
+  const baseChannel: ChannelItem = {
+    id: 1,
+    createdAt: '',
+    updatedAt: '',
+    name: '',
+    description: '',
+    logo: '',
+    active: true,
+    channelType: 1,
+    unreadCount: 0,
+    lastSeenReviewID: 10,
+    lastSeenTimeCreated: 1_700_000_000,
+  };
+
+  it('keeps cache channel unchanged when hint is missing', () => {
+    expect(mergeRouteUnreadHint(baseChannel, undefined)).toEqual(baseChannel);
+  });
+
+  it('uses higher route unread hint when cache unread is stale lower', () => {
+    const merged = mergeRouteUnreadHint(baseChannel, 7);
+    expect(merged?.unreadCount).toBe(7);
+    expect(merged?.lastSeenReviewID).toBe(baseChannel.lastSeenReviewID);
+    expect(merged?.lastSeenTimeCreated).toBe(baseChannel.lastSeenTimeCreated);
+  });
+
+  it('does not decrease unread when hint is lower than cache', () => {
+    const channel = { ...baseChannel, unreadCount: 5 };
+    const merged = mergeRouteUnreadHint(channel, 2);
+    expect(merged?.unreadCount).toBe(5);
+  });
+});
+
+describe('shouldRefetchChannelsForUnreadHydration', () => {
+  const channelFromList: ChannelItem = {
+    id: 1,
+    createdAt: '',
+    updatedAt: '',
+    name: '',
+    description: '',
+    logo: '',
+    active: true,
+    channelType: 1,
+    unreadCount: 0,
+    lastSeenReviewID: 0,
+    lastSeenTimeCreated: 0,
+  };
+
+  it('refetches when channel row is missing and reviews are loaded', () => {
+    expect(
+      shouldRefetchChannelsForUnreadHydration({
+        channelFromList: null,
+        listUnreadCount: undefined,
+        reviewsLoaded: true,
+      }),
+    ).toBe(true);
+  });
+
+  it('refetches when row exists but unread metadata is stale zero and no route hint', () => {
+    expect(
+      shouldRefetchChannelsForUnreadHydration({
+        channelFromList,
+        listUnreadCount: 0,
+        reviewsLoaded: true,
+      }),
+    ).toBe(true);
+  });
+
+  it('does not refetch when route hint already carries unread', () => {
+    expect(
+      shouldRefetchChannelsForUnreadHydration({
+        channelFromList,
+        listUnreadCount: 5,
+        reviewsLoaded: true,
+      }),
+    ).toBe(false);
+  });
+
+  it('does not refetch before reviews are loaded', () => {
+    expect(
+      shouldRefetchChannelsForUnreadHydration({
+        channelFromList: null,
+        listUnreadCount: undefined,
+        reviewsLoaded: false,
+      }),
+    ).toBe(false);
   });
 });
 
@@ -166,5 +282,15 @@ describe('reconcileUnreadDisplayCountOnBaselineChange', () => {
       hasSemanticBaseline: true,
     });
     expect(next).toBe(2);
+  });
+
+  it('recovers from initial zero to positive baseline in same visit', () => {
+    const next = reconcileUnreadDisplayCountOnBaselineChange({
+      isInitialized: true,
+      prevCount: 0,
+      effectiveUnreadTotal: 5,
+      hasSemanticBaseline: true,
+    });
+    expect(next).toBe(5);
   });
 });
