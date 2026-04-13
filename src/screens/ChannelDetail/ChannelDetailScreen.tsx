@@ -66,7 +66,12 @@ type Props = {
 };
 
 export function ChannelDetailScreen({ route }: Props) {
-  const { channelId, avatarBorderRadius: initialAvatarBorderRadius, listUnreadCount } = route.params;
+  const {
+    channelId,
+    avatarBorderRadius: initialAvatarBorderRadius,
+    listUnreadCount,
+    entrySource,
+  } = route.params;
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const {
@@ -82,6 +87,7 @@ export function ChannelDetailScreen({ route }: Props) {
     onOpenChannelInfo,
     unreadDisplayCount,
     atNewestListEdge,
+    showUnreadFabBadge,
     sectionListRef,
     onViewableForUnread,
     onUnreadListScrollBeginDrag,
@@ -94,11 +100,25 @@ export function ChannelDetailScreen({ route }: Props) {
   } = useChannelDetailController(channelId, {
     avatarBorderRadius: initialAvatarBorderRadius,
     listUnreadCount,
+    entrySource,
   });
 
   const onBack = useCallback(() => navigation.goBack(), [navigation]);
+  const channelName = channel?.name ?? '';
+  const lastHeaderOptionsSignatureRef = useRef<string | null>(null);
 
   useLayoutEffect(() => {
+    const signature = [
+      channelName,
+      String(participantsCount),
+      avatarVariant,
+      String(avatarBorderRadius ?? 'none'),
+    ].join('|');
+    if (lastHeaderOptionsSignatureRef.current === signature) {
+      return;
+    }
+    lastHeaderOptionsSignatureRef.current = signature;
+
     navigation.setOptions({
       headerShown: true,
       title: '',
@@ -106,7 +126,7 @@ export function ChannelDetailScreen({ route }: Props) {
       headerStyle: { backgroundColor: '#F5F5F5' },
       header: () => (
         <ChannelDetailHeader
-          channel={channel}
+          channelName={channelName}
           participantsCount={participantsCount}
           onBack={onBack}
           onAvatarPress={onOpenChannelInfo}
@@ -116,7 +136,15 @@ export function ChannelDetailScreen({ route }: Props) {
         />
       ),
     });
-  }, [navigation, onBack, channel, participantsCount, avatarVariant, avatarBorderRadius, onOpenChannelInfo]);
+  }, [
+    navigation,
+    onBack,
+    channelName,
+    participantsCount,
+    avatarVariant,
+    avatarBorderRadius,
+    onOpenChannelInfo,
+  ]);
 
   const sections = useMemo((): ChannelDetailSection[] => {
     const byDate = new Map<string, ReviewItem[]>();
@@ -176,8 +204,8 @@ export function ChannelDetailScreen({ route }: Props) {
 
   /** Same indices as raw on first paint; avoids one frame of `null` that marked initial scroll "done" without scrolling. */
   const firstUnreadScrollTargetResolved = useMemo(
-    () => firstUnreadScrollTarget ?? firstUnreadScrollTargetRaw,
-    [firstUnreadScrollTarget, firstUnreadScrollTargetRaw],
+    () => firstUnreadScrollTarget ?? initialUnreadScrollTarget ?? firstUnreadScrollTargetRaw,
+    [firstUnreadScrollTarget, initialUnreadScrollTarget, firstUnreadScrollTargetRaw],
   );
 
   useEffect(() => {
@@ -323,7 +351,7 @@ export function ChannelDetailScreen({ route }: Props) {
   }
 
   const fabLabel =
-    unreadDisplayCount > 0
+    showUnreadFabBadge
       ? unreadDisplayCount > 99
         ? '99+'
         : String(unreadDisplayCount)

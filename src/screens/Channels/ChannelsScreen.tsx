@@ -39,6 +39,7 @@ export function ChannelsScreen() {
           channelId: item.id,
           avatarBorderRadius: item.avatarBorderRadius,
           listUnreadCount: item.unreadCount,
+          entrySource: 'list',
         });
       }
     },

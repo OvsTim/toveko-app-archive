@@ -7,9 +7,11 @@ import {
   collectUnreadRowsForChannel,
   mergeRouteUnreadHint,
   normalizeChannelIdParam,
+  provisionalChannelForUnreadListHint,
   reconcileCanonicalUnreadCount,
   reconcileUnreadDisplayCountOnBaselineChange,
   shouldPatchUnreadCountInChannelsCache,
+  shouldPublishAndroidUnreadToChannelsCache,
   shouldReleaseNotificationUnreadGuard,
   shouldTriggerLowTailFinalization,
   shouldUseIosNotificationUnreadGuard,
@@ -132,6 +134,18 @@ describe('mergeRouteUnreadHint', () => {
     const channel = { ...baseChannel, unreadCount: 5 };
     const merged = mergeRouteUnreadHint(channel, 2);
     expect(merged?.unreadCount).toBe(5);
+  });
+
+  it('does not apply route hint when hint usage is disabled', () => {
+    const merged = mergeRouteUnreadHint(baseChannel, 7, false);
+    expect(merged?.unreadCount).toBe(baseChannel.unreadCount);
+  });
+
+  it('stops creating new objects after unread hint is already applied', () => {
+    const first = mergeRouteUnreadHint(baseChannel, 7);
+    expect(first).not.toBeNull();
+    const second = mergeRouteUnreadHint(first!, 7);
+    expect(second).toBe(first);
   });
 });
 
@@ -407,5 +421,110 @@ describe('shouldPatchUnreadCountInChannelsCache', () => {
     expect(
       shouldPatchUnreadCountInChannelsCache({ currentUnreadCount: 5, nextUnreadCount: 4 }),
     ).toBe(true);
+  });
+});
+
+describe('shouldPublishAndroidUnreadToChannelsCache', () => {
+  it('publishes only after entry stabilization on android', () => {
+    expect(
+      shouldPublishAndroidUnreadToChannelsCache({
+        platform: 'android',
+        entryUnreadGuardActive: true,
+        routeUnreadHintEnabled: true,
+      }),
+    ).toBe(false);
+    expect(
+      shouldPublishAndroidUnreadToChannelsCache({
+        platform: 'android',
+        entryUnreadGuardActive: false,
+        routeUnreadHintEnabled: true,
+      }),
+    ).toBe(false);
+    expect(
+      shouldPublishAndroidUnreadToChannelsCache({
+        platform: 'android',
+        entryUnreadGuardActive: false,
+        routeUnreadHintEnabled: false,
+      }),
+    ).toBe(true);
+  });
+
+  it('never publishes through android live path on ios', () => {
+    expect(
+      shouldPublishAndroidUnreadToChannelsCache({
+        platform: 'ios',
+        entryUnreadGuardActive: false,
+        routeUnreadHintEnabled: false,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('notification entry unread reconciliation stability', () => {
+  it('stays stable on cache-hit push entry with multiple unread reviews', () => {
+    const cachedChannel: ChannelItem = {
+      id: 42,
+      createdAt: '',
+      updatedAt: '',
+      name: '',
+      description: '',
+      logo: '',
+      active: true,
+      channelType: 1,
+      unreadCount: 3,
+      lastSeenReviewID: 100,
+      lastSeenTimeCreated: 1_700_000_000,
+    };
+    const merged = mergeRouteUnreadHint(cachedChannel, 5, true);
+    expect(merged).not.toBeNull();
+    expect(merged?.unreadCount).toBe(5);
+
+    const reviews = [
+      reviewStub(101, 1_700_000_001),
+      reviewStub(102, 1_700_000_002),
+      reviewStub(103, 1_700_000_003),
+      reviewStub(104, 1_700_000_004),
+      reviewStub(105, 1_700_000_005),
+    ];
+    const strictUnreadCount = countStrictUnreadRows(merged!, reviews);
+    const localUnreadRows = collectUnreadRowsForChannel(merged!, reviews);
+    const reconciled = reconcileCanonicalUnreadCount({
+      serverUnreadCount: merged!.unreadCount,
+      strictUnreadCount,
+      fallbackUnreadCount: Math.min(merged!.unreadCount, localUnreadRows.length),
+    });
+    expect(reconciled.canonicalUnreadCount).toBe(5);
+    expect(
+      shouldPatchUnreadCountInChannelsCache({
+        currentUnreadCount: merged!.unreadCount,
+        nextUnreadCount: reconciled.canonicalUnreadCount,
+      }),
+    ).toBe(false);
+  });
+
+  it('stays stable on cache-miss push entry after hydration', () => {
+    const provisional = provisionalChannelForUnreadListHint(42, 4);
+    const reviews = [
+      reviewStub(101, 1_700_000_001),
+      reviewStub(102, 1_700_000_002),
+      reviewStub(103, 1_700_000_003),
+      reviewStub(104, 1_700_000_004),
+    ];
+    const strictUnreadCount = countStrictUnreadRows(provisional, reviews);
+    const localUnreadRows = collectUnreadRowsForChannel(provisional, reviews);
+    const reconciledBeforeHydration = reconcileCanonicalUnreadCount({
+      serverUnreadCount: provisional.unreadCount,
+      strictUnreadCount,
+      fallbackUnreadCount: Math.min(provisional.unreadCount, localUnreadRows.length),
+    });
+    expect(reconciledBeforeHydration.canonicalUnreadCount).toBe(4);
+
+    const hydratedChannel: ChannelItem = { ...provisional };
+    expect(
+      shouldPatchUnreadCountInChannelsCache({
+        currentUnreadCount: hydratedChannel.unreadCount,
+        nextUnreadCount: reconciledBeforeHydration.canonicalUnreadCount,
+      }),
+    ).toBe(false);
   });
 });

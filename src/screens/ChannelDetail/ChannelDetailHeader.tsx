@@ -4,14 +4,13 @@ import { View, Pressable, Image, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text as UIText } from '@components/Text';
 import { Avatar, type AvatarVariant } from '@components/Avatar';
-import type { ChannelItem } from '@api/types/channel';
 import { iconBack } from '@assets/icons';
 import { getAvatarLetters } from '../../utils/avatarLetters';
 import { spacing } from '../../types/theme';
 import { styles } from './ChannelDetailHeader.styles';
 
 type Props = {
-  channel: ChannelItem | null;
+  channelName: string;
   participantsCount: number;
   onBack: () => void;
   onAvatarPress?: () => void;
@@ -30,7 +29,7 @@ function formatParticipants(count: number): string {
 }
 
 export function ChannelDetailHeader({
-  channel,
+  channelName,
   participantsCount,
   onBack,
   onAvatarPress,
@@ -39,7 +38,7 @@ export function ChannelDetailHeader({
   avatarBorderRadius,
 }: Props) {
   const insets = useSafeAreaInsets();
-  const letters = getAvatarLetters(channel?.name ?? '');
+  const letters = getAvatarLetters(channelName);
   const subtitle = formatParticipants(participantsCount);
 
   return (
@@ -61,7 +60,7 @@ export function ChannelDetailHeader({
             hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
           >
             <UIText style={styles.title} numberOfLines={1} pointerEvents="none">
-              {channel?.name ?? '—'}
+              {channelName || '—'}
             </UIText>
             <UIText style={styles.subtitle} numberOfLines={1} pointerEvents="none">
               {subtitle}
@@ -70,7 +69,7 @@ export function ChannelDetailHeader({
         ) : (
           <View style={styles.titleBlock}>
             <UIText style={styles.title} numberOfLines={1}>
-              {channel?.name ?? '—'}
+              {channelName || '—'}
             </UIText>
             <UIText style={styles.subtitle} numberOfLines={1}>
               {subtitle}

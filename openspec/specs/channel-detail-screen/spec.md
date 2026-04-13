@@ -191,6 +191,8 @@ When semantic unread baseline is not available yet (for example, `channel` is st
 
 `displayUnreadCount` SHALL decrement monotonically when valid unread-consume conditions are met and SHALL be bounded to `0..effectiveUnreadTotal`. The count SHALL NOT increase during a stable baseline. For small unread batches, auto-clear behavior MAY reduce the count to zero under the existing relaxed rules. For large unread batches, decrement SHALL require valid toward-latest consumption as already defined.
 
+The route-provided unread hint (`listUnreadCount`) SHALL be hydration-only: it MAY raise unread baseline during initial unresolved/cache-lag stage, but once semantic unread baseline has initialized for the visit, route hint SHALL be ignored for subsequent baseline recalculations. After newest-edge finalization reaches zero in the same visit, scrolling away from newest SHALL NOT restore unread from stale route hint.
+
 #### Scenario: Baseline missing at first render does not freeze unread counter
 - **GIVEN** Channel Detail first renders while channel cursor data is not yet available
 - **WHEN** effective unread baseline later becomes positive after channel resolution
@@ -221,6 +223,11 @@ When semantic unread baseline is not available yet (for example, `channel` is st
 - **GIVEN** the controller has recorded a last-emitted display count of zero after the initial effect pass
 - **WHEN** baseline reconciliation raises `displayUnreadCount` from zero to the effective unread total (first semantic baseline)
 - **THEN** no follow-up guard SHALL force the count back to zero solely because the new value is greater than the previous emitted zero
+
+#### Scenario: Route hint does not resurrect unread after finalization
+- **GIVEN** `displayUnreadCount` reached zero after newest-edge finalization in current visit
+- **WHEN** user scrolls away from newest edge or list recomputes with unchanged semantic baseline
+- **THEN** route `listUnreadCount` does not restore unread to the initial entry value
 
 ### Requirement: Initial scroll to first unread below chrome
 

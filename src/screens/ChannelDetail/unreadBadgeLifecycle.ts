@@ -104,7 +104,9 @@ export function provisionalChannelForUnreadListHint(channelId: number, unreadCou
 export function mergeRouteUnreadHint(
   channel: ChannelItem | null,
   listUnreadCount: number | undefined,
+  enabled = true,
 ): ChannelItem | null {
+  if (!enabled) return channel;
   if (channel == null) return null;
   if (listUnreadCount == null || !Number.isFinite(listUnreadCount)) return channel;
   if (listUnreadCount <= channel.unreadCount) return channel;
@@ -277,4 +279,15 @@ export function shouldPatchUnreadCountInChannelsCache(args: {
   const current = normalizeNonNegativeInt(args.currentUnreadCount);
   const next = normalizeNonNegativeInt(args.nextUnreadCount);
   return current !== next;
+}
+
+export function shouldPublishAndroidUnreadToChannelsCache(args: {
+  platform: 'ios' | 'android';
+  entryUnreadGuardActive: boolean;
+  routeUnreadHintEnabled: boolean;
+}): boolean {
+  if (args.platform !== 'android') return false;
+  if (args.entryUnreadGuardActive) return false;
+  if (args.routeUnreadHintEnabled) return false;
+  return true;
 }

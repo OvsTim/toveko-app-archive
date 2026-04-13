@@ -56,7 +56,10 @@ export function navigateToChannelFromNotification(channelId: string): void {
   if (!authStore.isAuthenticated) return;
   if (navigationRef.isReady()) {
     navigationRef.dispatch(
-      CommonActions.navigate({ name: 'ChannelDetail', params: { channelId } }),
+      CommonActions.navigate({
+        name: 'ChannelDetail',
+        params: { channelId, entrySource: 'notification' },
+      }),
     );
   } else {
     pendingChannelIdFromNotification = channelId;

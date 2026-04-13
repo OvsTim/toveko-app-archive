@@ -24,6 +24,7 @@ import {
   reconcileUnreadDisplayCountOnBaselineChange,
   reconcileCanonicalUnreadCount,
   shouldPatchUnreadCountInChannelsCache,
+  shouldPublishAndroidUnreadToChannelsCache,
   shouldReleaseNotificationUnreadGuard,
   shouldTriggerLowTailFinalization,
   shouldUseIosNotificationUnreadGuard,
@@ -302,6 +303,7 @@ export function useChannelDetailController(
   const [atNewestListEdge, setAtNewestListEdge] = useState(true);
   const [unreadStripDismissedAfterNewest, setUnreadStripDismissedAfterNewest] = useState(false);
   const [entryUnreadGuardActive, setEntryUnreadGuardActive] = useState(false);
+  const [routeUnreadHintEnabled, setRouteUnreadHintEnabled] = useState(true);
   const iosNotificationEntryGuardEnabled = useMemo(
     () =>
       shouldUseIosNotificationUnreadGuard({
@@ -324,7 +326,11 @@ export function useChannelDetailController(
 
   const channel = useMemo((): ChannelItem | null => {
     if (channelFromList) {
-      return mergeRouteUnreadHint(channelFromList, initialParams?.listUnreadCount);
+      return mergeRouteUnreadHint(
+        channelFromList,
+        initialParams?.listUnreadCount,
+        routeUnreadHintEnabled,
+      );
     }
     const hint = initialParams?.listUnreadCount;
     if (
@@ -336,10 +342,12 @@ export function useChannelDetailController(
       return provisionalChannelForUnreadListHint(channelIdNum, hint);
     }
     return null;
-  }, [channelFromList, channelIdNum, initialParams?.listUnreadCount]);
+  }, [channelFromList, channelIdNum, initialParams?.listUnreadCount, routeUnreadHintEnabled]);
+  const hasChannel = channel != null;
 
   useEffect(() => {
     channelsListHydrateAttemptedRef.current = false;
+    setRouteUnreadHintEnabled(true);
   }, [channelIdKey]);
 
   useEffect(() => {
@@ -601,32 +609,38 @@ export function useChannelDetailController(
     consumedUnreadIdsRef.current.clear();
     lowTailFinalizationArmedRef.current = true;
     lowTailFinalizationInFlightRef.current = false;
+    let shouldDisableRouteUnreadHint = false;
     setUnreadDisplayCount((prev) => {
       const next = reconcileUnreadDisplayCountOnBaselineChange({
         isInitialized: unreadBadgeInitializedRef.current,
         prevCount: prev,
         effectiveUnreadTotal,
-        hasSemanticBaseline: channel != null,
+        hasSemanticBaseline: hasChannel,
       });
       unreadTrace('baseline reconcile', {
         signature,
         prevCount: prev,
         nextCount: next,
         effectiveUnreadTotal,
-        hasSemanticBaseline: channel != null,
+        hasSemanticBaseline: hasChannel,
       });
-      if (channel != null && !unreadBadgeInitializedRef.current) {
+      if (hasChannel && !unreadBadgeInitializedRef.current) {
         unreadBadgeInitializedRef.current = true;
+        shouldDisableRouteUnreadHint = true;
       }
       return next;
     });
+    if (shouldDisableRouteUnreadHint && routeUnreadHintEnabled) {
+      setRouteUnreadHintEnabled(false);
+    }
   }, [
     channelIdKey,
     channel?.lastSeenReviewID,
     channel?.lastSeenTimeCreated,
     channel?.unreadCount,
-    channel,
+    hasChannel,
     effectiveUnreadTotal,
+    routeUnreadHintEnabled,
   ]);
 
   useEffect(() => {
@@ -652,7 +666,7 @@ export function useChannelDetailController(
     if (
       !shouldReleaseNotificationUnreadGuard({
         guardActive: entryUnreadGuardActive,
-        hasChannel: channel != null,
+        hasChannel,
         hasReviewsData: reviewsData !== undefined,
         unreadBaselineInitialized: unreadBadgeInitializedRef.current,
         hasUnreadEmission: unreadLastEmittedRef.current != null,
@@ -661,12 +675,28 @@ export function useChannelDetailController(
       return;
     }
     setEntryUnreadGuardActive(false);
-  }, [channel, entryUnreadGuardActive, reviewsData, unreadDisplayCount]);
+  }, [hasChannel, entryUnreadGuardActive, reviewsData, unreadDisplayCount]);
 
   useEffect(() => {
-    if (Platform.OS !== 'android' || !Number.isFinite(channelIdNum) || channelIdNum <= 0) return;
+    if (
+      !shouldPublishAndroidUnreadToChannelsCache({
+        platform: Platform.OS === 'android' ? 'android' : 'ios',
+        entryUnreadGuardActive,
+        routeUnreadHintEnabled,
+      })
+    ) {
+      return;
+    }
+    if (!atNewestListEdge) return;
+    if (!Number.isFinite(channelIdNum) || channelIdNum <= 0) return;
     patchChannelUnreadCountInListCache(channelIdNum, unreadDisplayCount);
-  }, [channelIdNum, unreadDisplayCount]);
+  }, [
+    channelIdNum,
+    unreadDisplayCount,
+    entryUnreadGuardActive,
+    routeUnreadHintEnabled,
+    atNewestListEdge,
+  ]);
 
   useEffect(() => {
     hasUserScrolledRef.current = false;
