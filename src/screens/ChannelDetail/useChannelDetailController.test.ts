@@ -2,6 +2,7 @@ import type { ChannelItem } from '@api/types/channel';
 import type { ReviewItem } from '@api/types/review';
 import {
   buildUnreadBaselineSignature,
+  canDowngradeNotificationEntryUnreadToZero,
   canAutoConsumeUnreadWithoutDirectionalScroll,
   countStrictUnreadRows,
   collectUnreadRowsForChannel,
@@ -12,6 +13,9 @@ import {
   reconcileUnreadDisplayCountOnBaselineChange,
   shouldPatchUnreadCountInChannelsCache,
   shouldPublishAndroidUnreadToChannelsCache,
+  shouldFinalizeUnreadAtNewestEdge,
+  shouldKeepUnreadAnchorOffNewestUntilUserScroll,
+  shouldHoldPositiveUnreadDuringNotificationEntry,
   shouldReleaseNotificationUnreadGuard,
   shouldTriggerLowTailFinalization,
   shouldUseIosNotificationUnreadGuard,
@@ -419,6 +423,57 @@ describe('shouldReleaseNotificationUnreadGuard', () => {
         hasReviewsData: true,
         unreadBaselineInitialized: true,
         hasUnreadEmission: true,
+        canonicalEntryStabilized: true,
+      }),
+    ).toBe(true);
+  });
+
+  it('returns false when canonical entry state is not stabilized yet', () => {
+    expect(
+      shouldReleaseNotificationUnreadGuard({
+        guardActive: true,
+        hasChannel: true,
+        hasReviewsData: true,
+        unreadBaselineInitialized: true,
+        hasUnreadEmission: true,
+        canonicalEntryStabilized: false,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('notification entry unread downshift authorization', () => {
+  it('holds positive unread when transition to zero is not authorized', () => {
+    expect(
+      shouldHoldPositiveUnreadDuringNotificationEntry({
+        guardActive: true,
+        prevDisplayCount: 4,
+        nextEffectiveUnread: 0,
+        canDowngradeToZero: false,
+      }),
+    ).toBe(true);
+  });
+
+  it('allows zero downshift after stabilization samples', () => {
+    expect(
+      canDowngradeNotificationEntryUnreadToZero({
+        hasSeenProgress: false,
+        consecutiveZeroSamples: 1,
+      }),
+    ).toBe(false);
+    expect(
+      canDowngradeNotificationEntryUnreadToZero({
+        hasSeenProgress: false,
+        consecutiveZeroSamples: 2,
+      }),
+    ).toBe(true);
+  });
+
+  it('allows zero downshift immediately when seen progression exists', () => {
+    expect(
+      canDowngradeNotificationEntryUnreadToZero({
+        hasSeenProgress: true,
+        consecutiveZeroSamples: 0,
       }),
     ).toBe(true);
   });
@@ -488,6 +543,57 @@ describe('shouldPublishAndroidUnreadToChannelsCache', () => {
   });
 });
 
+describe('shouldFinalizeUnreadAtNewestEdge', () => {
+  it('does not finalize on passive newest-edge state before user scroll', () => {
+    expect(
+      shouldFinalizeUnreadAtNewestEdge({
+        atNewest: true,
+        unreadDisplayCount: 3,
+        hasUserScrolled: false,
+      }),
+    ).toBe(false);
+  });
+
+  it('finalizes only after user scroll reaches newest edge with unread', () => {
+    expect(
+      shouldFinalizeUnreadAtNewestEdge({
+        atNewest: true,
+        unreadDisplayCount: 2,
+        hasUserScrolled: true,
+      }),
+    ).toBe(true);
+  });
+});
+
+describe('shouldKeepUnreadAnchorOffNewestUntilUserScroll', () => {
+  it('keeps list in off-newest state while unread anchor is active and user has not scrolled', () => {
+    expect(
+      shouldKeepUnreadAnchorOffNewestUntilUserScroll({
+        hasUserScrolled: false,
+        hasUnreadAnchor: true,
+        unreadDisplayCount: 3,
+      }),
+    ).toBe(true);
+  });
+
+  it('stops keeping off-newest once user scrolls or unread anchor is absent', () => {
+    expect(
+      shouldKeepUnreadAnchorOffNewestUntilUserScroll({
+        hasUserScrolled: true,
+        hasUnreadAnchor: true,
+        unreadDisplayCount: 3,
+      }),
+    ).toBe(false);
+    expect(
+      shouldKeepUnreadAnchorOffNewestUntilUserScroll({
+        hasUserScrolled: false,
+        hasUnreadAnchor: false,
+        unreadDisplayCount: 3,
+      }),
+    ).toBe(false);
+  });
+});
+
 describe('notification entry unread reconciliation stability', () => {
   it('stays stable on cache-hit push entry with multiple unread reviews', () => {
     const cachedChannel: ChannelItem = {
@@ -552,6 +658,35 @@ describe('notification entry unread reconciliation stability', () => {
       shouldPatchUnreadCountInChannelsCache({
         currentUnreadCount: hydratedChannel.unreadCount,
         nextUnreadCount: reconciledBeforeHydration.canonicalUnreadCount,
+      }),
+    ).toBe(false);
+  });
+
+  it('does not allow first transient zero to collapse visible unread during entry', () => {
+    const visibleUnread = 3;
+    const canDropAfterFirstZero = canDowngradeNotificationEntryUnreadToZero({
+      hasSeenProgress: false,
+      consecutiveZeroSamples: 1,
+    });
+    expect(
+      shouldHoldPositiveUnreadDuringNotificationEntry({
+        guardActive: true,
+        prevDisplayCount: visibleUnread,
+        nextEffectiveUnread: 0,
+        canDowngradeToZero: canDropAfterFirstZero,
+      }),
+    ).toBe(true);
+
+    const canDropAfterSecondZero = canDowngradeNotificationEntryUnreadToZero({
+      hasSeenProgress: false,
+      consecutiveZeroSamples: 2,
+    });
+    expect(
+      shouldHoldPositiveUnreadDuringNotificationEntry({
+        guardActive: true,
+        prevDisplayCount: visibleUnread,
+        nextEffectiveUnread: 0,
+        canDowngradeToZero: canDropAfterSecondZero,
       }),
     ).toBe(false);
   });

@@ -193,13 +193,39 @@ export function shouldReleaseNotificationUnreadGuard(args: {
   hasReviewsData: boolean;
   unreadBaselineInitialized: boolean;
   hasUnreadEmission: boolean;
+  canonicalEntryStabilized?: boolean;
 }): boolean {
   if (!args.guardActive) return false;
   if (!args.hasChannel) return false;
   if (!args.hasReviewsData) return false;
   if (!args.unreadBaselineInitialized) return false;
   if (!args.hasUnreadEmission) return false;
+  if (args.canonicalEntryStabilized === false) return false;
   return true;
+}
+
+export function shouldHoldPositiveUnreadDuringNotificationEntry(args: {
+  guardActive: boolean;
+  prevDisplayCount: number;
+  nextEffectiveUnread: number;
+  canDowngradeToZero: boolean;
+}): boolean {
+  if (!args.guardActive) return false;
+  if (args.prevDisplayCount <= 0) return false;
+  if (args.nextEffectiveUnread !== 0) return false;
+  if (args.canDowngradeToZero) return false;
+  return true;
+}
+
+export function canDowngradeNotificationEntryUnreadToZero(args: {
+  hasSeenProgress: boolean;
+  consecutiveZeroSamples: number;
+  minStableZeroSamples?: number;
+}): boolean {
+  if (args.hasSeenProgress) return true;
+  const minSamples = args.minStableZeroSamples ?? 2;
+  if (minSamples <= 1) return args.consecutiveZeroSamples >= 1;
+  return args.consecutiveZeroSamples >= minSamples;
 }
 
 export function shouldTriggerLowTailFinalization(args: {
@@ -289,5 +315,27 @@ export function shouldPublishAndroidUnreadToChannelsCache(args: {
   if (args.platform !== 'android') return false;
   if (args.entryUnreadGuardActive) return false;
   if (args.routeUnreadHintEnabled) return false;
+  return true;
+}
+
+export function shouldFinalizeUnreadAtNewestEdge(args: {
+  atNewest: boolean;
+  unreadDisplayCount: number;
+  hasUserScrolled: boolean;
+}): boolean {
+  if (!args.atNewest) return false;
+  if (args.unreadDisplayCount <= 0) return false;
+  if (!args.hasUserScrolled) return false;
+  return true;
+}
+
+export function shouldKeepUnreadAnchorOffNewestUntilUserScroll(args: {
+  hasUserScrolled: boolean;
+  hasUnreadAnchor: boolean;
+  unreadDisplayCount: number;
+}): boolean {
+  if (args.hasUserScrolled) return false;
+  if (!args.hasUnreadAnchor) return false;
+  if (args.unreadDisplayCount <= 0) return false;
   return true;
 }
