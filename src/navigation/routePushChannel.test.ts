@@ -33,12 +33,12 @@ describe('routePushChannelId', () => {
   });
 
   it('routes review channels (type 1) to ChannelDetail', async () => {
-    const queryClient = makeQueryClient([{ id: 10, channelType: 1 }]);
+    const queryClient = makeQueryClient([{ id: 10, channelType: 1, unreadCount: 4 }]);
 
     await routePushChannelId('10', queryClient as QueryClient, navigateReview, navigateReporting);
 
     expect(queryClient.fetchQuery).toHaveBeenCalledTimes(1);
-    expect(navigateReview).toHaveBeenCalledWith('10');
+    expect(navigateReview).toHaveBeenCalledWith('10', 4);
     expect(navigateReporting).not.toHaveBeenCalled();
   });
 

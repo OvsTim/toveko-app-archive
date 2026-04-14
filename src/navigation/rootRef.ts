@@ -52,13 +52,19 @@ export function resetRootToChannels(): void {
   }
 }
 
-export function navigateToChannelFromNotification(channelId: string): void {
+export function navigateToChannelFromNotification(channelId: string, listUnreadCount?: number): void {
   if (!authStore.isAuthenticated) return;
   if (navigationRef.isReady()) {
     navigationRef.dispatch(
       CommonActions.navigate({
         name: 'ChannelDetail',
-        params: { channelId, entrySource: 'notification' },
+        params: {
+          channelId,
+          entrySource: 'notification',
+          ...(listUnreadCount != null && Number.isFinite(listUnreadCount)
+            ? { listUnreadCount: Math.max(0, Math.floor(listUnreadCount)) }
+            : {}),
+        },
       }),
     );
   } else {

@@ -348,3 +348,48 @@ export function shouldAllowInitialUnreadScrollRetry(args: {
   if (args.initialScrollConsumed) return false;
   return true;
 }
+
+export function maxReviewIdInList(reviews: readonly ReviewItem[]): number | null {
+  if (reviews.length === 0) return null;
+  let m = reviews[0]!.reviewID;
+  for (let i = 1; i < reviews.length; i++) {
+    const id = reviews[i]!.reviewID;
+    if (id > m) m = id;
+  }
+  return m;
+}
+
+export function shouldReanchorUnreadMarkerAfterRefetch(args: {
+  prevMaxReviewId: number | null;
+  nextMaxReviewId: number | null;
+  hasUnreadRows: boolean;
+}): boolean {
+  if (!args.hasUnreadRows) return false;
+  if (args.prevMaxReviewId == null || args.nextMaxReviewId == null) return false;
+  return args.nextMaxReviewId > args.prevMaxReviewId;
+}
+
+/** After a reviews refetch (not initial load), drop stale inline marker state when unread disappeared, tail grew, or first-unread row moved. */
+export function shouldClearUnreadMarkerAfterReviewsRefetch(args: {
+  hasUnreadRows: boolean;
+  prevMaxReviewId: number | null;
+  nextMaxReviewId: number | null;
+  initialUnreadReviewId: number | null;
+  expectedFirstUnreadReviewId: number | null;
+}): boolean {
+  if (!args.hasUnreadRows) return true;
+  if (
+    shouldReanchorUnreadMarkerAfterRefetch({
+      prevMaxReviewId: args.prevMaxReviewId,
+      nextMaxReviewId: args.nextMaxReviewId,
+      hasUnreadRows: true,
+    })
+  ) {
+    return true;
+  }
+  return (
+    args.initialUnreadReviewId != null &&
+    args.expectedFirstUnreadReviewId != null &&
+    args.initialUnreadReviewId !== args.expectedFirstUnreadReviewId
+  );
+}

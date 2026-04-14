@@ -18,20 +18,28 @@ import { Text } from '@components/Text';
 import type { RootStackParamList } from '@navigation/types';
 import type { ReviewItem } from '@api/types/review';
 import {
-  CHANNEL_DETAIL_UNREAD_DEBUG,
   useChannelDetailController,
   estimatedFlatCellCount,
   flatListIndexForSectionDataCell,
   buildChannelDetailListLayoutTables,
   CHANNEL_DETAIL_GET_ITEM_LAYOUT_ROW_MIN,
+  CHANNEL_DETAIL_UNREAD_DEBUG,
+  bannerTrace,
   type ChannelDetailSection,
 } from './useChannelDetailController';
-import { collectUnreadRowsForChannel, findOldestUnreadScrollIndices } from './unreadBadgeLifecycle';
+import {
+  collectUnreadRowsForChannel,
+  findOldestUnreadScrollIndices,
+  maxReviewIdInList,
+  shouldClearUnreadMarkerAfterReviewsRefetch,
+} from './unreadBadgeLifecycle';
 import { ChannelDetailHeader } from './ChannelDetailHeader';
 import { ChannelDetailEmptyState } from './ChannelDetailEmptyState';
 import { ReviewRow } from '@components/ReviewRow';
 import { iconBack } from '@assets/icons';
 import { styles } from './ChannelDetailScreen.styles';
+
+void CHANNEL_DETAIL_UNREAD_DEBUG;
 
 function getReviewTimeMs(review: ReviewItem): number {
   return review.time_created_raw != null ? review.time_created_raw * 1000 : new Date(review.createdAt).getTime();
@@ -81,6 +89,7 @@ export function ChannelDetailScreen({ route }: Props) {
     reviewsRefetching,
     reviewsError,
     refetch,
+    onManualReviewsRefresh,
     participantsCount,
     avatarVariant,
     avatarBorderRadius,
@@ -97,6 +106,7 @@ export function ChannelDetailScreen({ route }: Props) {
     onScrollToFirstUnreadFailed,
     runInitialUnreadScrollIfNeeded,
     syncFirstUnreadTargetRef,
+    suppressFirstReviewsRefetchAnchorSettlementRef,
   } = useChannelDetailController(channelId, {
     avatarBorderRadius: initialAvatarBorderRadius,
     listUnreadCount,
@@ -178,11 +188,93 @@ export function ChannelDetailScreen({ route }: Props) {
     itemIndex: number;
   } | null>(null);
   const [initialUnreadReviewId, setInitialUnreadReviewId] = useState<number | null>(null);
+  const reviewsListRefetching = reviewsRefetching && !reviewsLoading;
+  const reviewsListRefetchingRef = useRef(reviewsListRefetching);
+  const maxReviewIdBeforeRefetchRef = useRef<number | null>(null);
+  /** Provisional channel uses lastSeen (0,0); when the real cursor arrives, re-seed the inline marker once. */
+  const channelHadProvisionalSeenCursorRef = useRef(false);
 
   useEffect(() => {
+    maxReviewIdBeforeRefetchRef.current = null;
+    reviewsListRefetchingRef.current = false;
+    channelHadProvisionalSeenCursorRef.current = false;
     setInitialUnreadScrollTarget(null);
     setInitialUnreadReviewId(null);
   }, [channelId]);
+
+  useEffect(() => {
+    if (reviewsListRefetching) return;
+    if (unreadRowsForScroll.length > 0) return;
+    setInitialUnreadScrollTarget(null);
+    setInitialUnreadReviewId(null);
+  }, [reviewsListRefetching, unreadRowsForScroll.length]);
+
+  useEffect(() => {
+    const wasRefetching = reviewsListRefetchingRef.current;
+
+    if (wasRefetching && !reviewsListRefetching) {
+      const prevMax = maxReviewIdBeforeRefetchRef.current;
+      maxReviewIdBeforeRefetchRef.current = null;
+      const nextMax = maxReviewIdInList(reviews);
+      const expectedFirstUnreadReviewId =
+        firstUnreadScrollTargetRaw == null
+          ? null
+          : (sectionsNewestFirst[firstUnreadScrollTargetRaw.sectionIndex]?.data[
+              firstUnreadScrollTargetRaw.itemIndex
+            ]?.reviewID ?? null);
+      const allowRefetchAnchorSettlement = !suppressFirstReviewsRefetchAnchorSettlementRef.current;
+      if (suppressFirstReviewsRefetchAnchorSettlementRef.current) {
+        suppressFirstReviewsRefetchAnchorSettlementRef.current = false;
+      }
+      const shouldAdjustMarker = shouldClearUnreadMarkerAfterReviewsRefetch({
+        hasUnreadRows: unreadRowsForScroll.length > 0,
+        prevMaxReviewId: prevMax,
+        nextMaxReviewId: nextMax,
+        initialUnreadReviewId,
+        expectedFirstUnreadReviewId,
+      });
+      if (allowRefetchAnchorSettlement && shouldAdjustMarker) {
+        bannerTrace('inlineMarkerRefetch', {
+          prevMax,
+          nextMax,
+          initialUnreadReviewId,
+          expectedFirstUnreadReviewId,
+          unreadRowsLen: unreadRowsForScroll.length,
+        });
+        if (unreadRowsForScroll.length === 0) {
+          setInitialUnreadScrollTarget(null);
+          setInitialUnreadReviewId(null);
+        } else if (firstUnreadScrollTargetRaw != null && expectedFirstUnreadReviewId != null) {
+          const sameAnchor =
+            initialUnreadReviewId === expectedFirstUnreadReviewId &&
+            initialUnreadScrollTarget != null &&
+            initialUnreadScrollTarget.sectionIndex === firstUnreadScrollTargetRaw.sectionIndex &&
+            initialUnreadScrollTarget.itemIndex === firstUnreadScrollTargetRaw.itemIndex;
+          if (!sameAnchor) {
+            setInitialUnreadScrollTarget(firstUnreadScrollTargetRaw);
+            setInitialUnreadReviewId(expectedFirstUnreadReviewId);
+          }
+        } else {
+          setInitialUnreadScrollTarget(null);
+          setInitialUnreadReviewId(null);
+        }
+      }
+    }
+
+    if (!wasRefetching && reviewsListRefetching) {
+      maxReviewIdBeforeRefetchRef.current = maxReviewIdInList(reviews);
+    }
+
+    reviewsListRefetchingRef.current = reviewsListRefetching;
+  }, [
+    reviewsListRefetching,
+    reviews,
+    unreadRowsForScroll.length,
+    firstUnreadScrollTargetRaw,
+    sectionsNewestFirst,
+    initialUnreadReviewId,
+    initialUnreadScrollTarget,
+  ]);
 
   useEffect(() => {
     if (initialUnreadScrollTarget != null) return;
@@ -192,6 +284,33 @@ export function ChannelDetailScreen({ route }: Props) {
     setInitialUnreadScrollTarget(firstUnreadScrollTargetRaw);
     setInitialUnreadReviewId(reviewId);
   }, [initialUnreadScrollTarget, firstUnreadScrollTargetRaw, sectionsNewestFirst]);
+
+  useEffect(() => {
+    if (channel == null) {
+      channelHadProvisionalSeenCursorRef.current = false;
+      return;
+    }
+    const provisionalSeen =
+      channel.lastSeenReviewID === 0 && channel.lastSeenTimeCreated === 0;
+    if (provisionalSeen) {
+      channelHadProvisionalSeenCursorRef.current = true;
+      return;
+    }
+    if (!channelHadProvisionalSeenCursorRef.current) return;
+    channelHadProvisionalSeenCursorRef.current = false;
+
+    if (firstUnreadScrollTargetRaw == null) {
+      setInitialUnreadScrollTarget(null);
+      setInitialUnreadReviewId(null);
+      return;
+    }
+    const reviewId =
+      sectionsNewestFirst[firstUnreadScrollTargetRaw.sectionIndex]?.data[firstUnreadScrollTargetRaw.itemIndex]?.reviewID ??
+      null;
+    if (reviewId == null) return;
+    setInitialUnreadScrollTarget(firstUnreadScrollTargetRaw);
+    setInitialUnreadReviewId(reviewId);
+  }, [channel, firstUnreadScrollTargetRaw, sectionsNewestFirst]);
 
   const firstUnreadScrollTarget = useMemo(() => {
     if (initialUnreadReviewId == null) return null;
@@ -274,21 +393,6 @@ export function ChannelDetailScreen({ route }: Props) {
     () => buildChannelDetailListLayoutTables(sectionsNewestFirst),
     [sectionsNewestFirst],
   );
-  useEffect(() => {
-    if (!CHANNEL_DETAIL_UNREAD_DEBUG) return;
-    console.log('[ChannelDetail/unread/ui]', 'scroll', {
-      unreadRowsForScroll: unreadRowsForScroll.length,
-      firstUnreadScrollTargetRaw,
-      firstUnreadScrollTarget,
-      firstUnreadScrollTargetResolved,
-    });
-  }, [
-    unreadRowsForScroll.length,
-    firstUnreadScrollTargetRaw,
-    firstUnreadScrollTarget,
-    firstUnreadScrollTargetResolved,
-  ]);
-
   const getItemLayout = useCallback(
     (_data: ChannelDetailSection[] | null, index: number) => {
       if (index < 0 || index >= listLayoutTables.cellCount) {
@@ -331,7 +435,7 @@ export function ChannelDetailScreen({ route }: Props) {
         style={styles.container}
         contentContainerStyle={{ flex: 1 }}
         refreshControl={
-          <RefreshControl refreshing={reviewsRefetching} onRefresh={refetch} />
+          <RefreshControl refreshing={reviewsRefetching} onRefresh={onManualReviewsRefresh} />
         }
       >
         <ChannelDetailEmptyState />
@@ -378,7 +482,7 @@ export function ChannelDetailScreen({ route }: Props) {
           maxToRenderPerBatch={firstUnreadScrollTargetResolved != null ? 64 : 32}
           windowSize={listWindowSize}
           refreshControl={
-            <RefreshControl refreshing={reviewsRefetching} onRefresh={refetch} />
+            <RefreshControl refreshing={reviewsRefetching} onRefresh={onManualReviewsRefresh} />
           }
           onScroll={onUnreadListScroll}
           onScrollBeginDrag={onUnreadListScrollBeginDrag}

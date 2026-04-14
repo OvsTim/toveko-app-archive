@@ -14,7 +14,7 @@ function findChannel(channels: ChannelItem[] | undefined, channelId: string): Ch
 function routeFromChannels(
   channels: ChannelItem[] | undefined,
   channelId: string,
-  navigateReview: (id: string) => void,
+  navigateReview: (id: string, listUnreadCount?: number) => void,
   navigateReporting: (id: string) => void,
 ): void {
   const channel = findChannel(channels, channelId);
@@ -29,7 +29,7 @@ function routeFromChannels(
   }
 
   if (REVIEW_CHANNEL_TYPES.includes(type)) {
-    navigateReview(channelId);
+    navigateReview(channelId, channel.unreadCount);
   }
 }
 
@@ -40,7 +40,7 @@ function routeFromChannels(
 export async function routePushChannelId(
   channelId: string,
   queryClient: QueryClient,
-  navigateReview: (id: string) => void,
+  navigateReview: (id: string, listUnreadCount?: number) => void,
   navigateReporting: (id: string) => void,
 ): Promise<void> {
   try {
