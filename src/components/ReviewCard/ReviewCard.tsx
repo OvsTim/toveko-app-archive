@@ -130,11 +130,7 @@ export function ReviewCard({ review }: ReviewCardProps) {
               </View>
             ) : null}
           </View>
-          {reviewBody ? (
-            <Text style={styles.reviewBody} numberOfLines={4}>
-              {reviewBody}
-            </Text>
-          ) : null}
+          {reviewBody ? <Text style={styles.reviewBody}>{reviewBody}</Text> : null}
         </View>
         {dateTimeOnly ? (
           <View style={styles.timeRow} onLayout={(e) => setTimeWidth(e.nativeEvent.layout.width)}>

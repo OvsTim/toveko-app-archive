@@ -1428,7 +1428,7 @@ function estimateReviewCardContentHeight(review: ReviewItem): number {
   const contactLines = showContact
     ? estimateTextLines(contactValue, CHANNEL_DETAIL_ROW_INFO_VALUE_CHARS_PER_LINE, 1)
     : 0;
-  const bodyLines = estimateTextLines(bodyText, CHANNEL_DETAIL_ROW_BODY_CHARS_PER_LINE, 4);
+  const bodyLines = estimateTextLines(bodyText, CHANNEL_DETAIL_ROW_BODY_CHARS_PER_LINE);
 
   let topHeight = 0;
   if (titleLines > 0) topHeight += titleLines * CHANNEL_DETAIL_ROW_TITLE_LINE_HEIGHT;

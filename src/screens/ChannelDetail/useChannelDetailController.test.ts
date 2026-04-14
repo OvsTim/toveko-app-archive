@@ -17,8 +17,35 @@ import {
   shouldUseIosNotificationUnreadGuard,
   shouldRefetchChannelsForUnreadHydration,
 } from './unreadBadgeLifecycle';
+import {
+  buildChannelDetailListLayoutTables,
+  estimateChannelDetailReviewRowHeight,
+  type ChannelDetailSection,
+} from './useChannelDetailController';
 
-function reviewStub(reviewID: number, time_created_raw: number): ReviewItem {
+jest.mock('@react-navigation/native', () => ({
+  useFocusEffect: jest.fn(),
+  useNavigation: jest.fn(() => ({ setOptions: jest.fn() })),
+}));
+
+jest.mock('@query', () => ({
+  useChannelsList: jest.fn(),
+  useReviewsByChannel: jest.fn(),
+  useChannelAccounts: jest.fn(),
+  queryClient: { setQueryData: jest.fn(), getQueryData: jest.fn() },
+  queryKeys: { channels: { all: ['channels'] } },
+}));
+
+jest.mock('@api', () => ({
+  channelsList: jest.fn(),
+  reviewsMarkSeen: jest.fn(),
+}));
+
+function reviewStub(
+  reviewID: number,
+  time_created_raw: number,
+  overrides: Partial<ReviewItem> = {},
+): ReviewItem {
   return {
     reviewID,
     time_created_raw,
@@ -48,6 +75,7 @@ function reviewStub(reviewID: number, time_created_raw: number): ReviewItem {
     ratingView: '',
     message: '',
     answerUrl: '',
+    ...overrides,
   };
 }
 
@@ -526,5 +554,72 @@ describe('notification entry unread reconciliation stability', () => {
         nextUnreadCount: reconciledBeforeHydration.canonicalUnreadCount,
       }),
     ).toBe(false);
+  });
+});
+
+describe('estimateChannelDetailReviewRowHeight', () => {
+  it('grows for long body text without a four-line cap', () => {
+    const shortBody = reviewStub(1, 1_700_000_001, {
+      reviewBody: 'short body',
+      providerName: 'Google',
+      locationName: 'Office',
+      locationAddress: 'Main street',
+    });
+    const longBody = reviewStub(2, 1_700_000_002, {
+      reviewBody: 'very long review body '.repeat(50),
+      providerName: 'Google',
+      locationName: 'Office',
+      locationAddress: 'Main street',
+    });
+
+    const shortEstimate = estimateChannelDetailReviewRowHeight(shortBody);
+    const longEstimate = estimateChannelDetailReviewRowHeight(longBody);
+
+    expect(longEstimate).toBeGreaterThan(shortEstimate + 40);
+  });
+});
+
+describe('buildChannelDetailListLayoutTables', () => {
+  it('increases next-row offset when preceding row body is much longer', () => {
+    const secondReview = reviewStub(20, 1_700_000_020, {
+      reviewBody: 'second row',
+      providerName: 'Google',
+      locationName: 'Place B',
+      locationAddress: 'Street B',
+    });
+    const sectionWithShortFirst: ChannelDetailSection[] = [
+      {
+        title: 'today',
+        data: [
+          reviewStub(10, 1_700_000_010, {
+            reviewBody: 'short first row',
+            providerName: 'Google',
+            locationName: 'Place A',
+            locationAddress: 'Street A',
+          }),
+          secondReview,
+        ],
+      },
+    ];
+    const sectionWithLongFirst: ChannelDetailSection[] = [
+      {
+        title: 'today',
+        data: [
+          reviewStub(10, 1_700_000_010, {
+            reviewBody: 'very long first row '.repeat(60),
+            providerName: 'Google',
+            locationName: 'Place A',
+            locationAddress: 'Street A',
+          }),
+          secondReview,
+        ],
+      },
+    ];
+
+    const shortTables = buildChannelDetailListLayoutTables(sectionWithShortFirst);
+    const longTables = buildChannelDetailListLayoutTables(sectionWithLongFirst);
+
+    // Flat index 2 is second data row: 0 header slot, 1 first row, 2 second row.
+    expect(longTables.offsets[2]).toBeGreaterThan(shortTables.offsets[2]);
   });
 });
