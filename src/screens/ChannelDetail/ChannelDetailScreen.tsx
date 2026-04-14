@@ -274,15 +274,6 @@ export function ChannelDetailScreen({ route }: Props) {
     () => buildChannelDetailListLayoutTables(sectionsNewestFirst),
     [sectionsNewestFirst],
   );
-  const initialFlatIndex = useMemo(() => {
-    if (firstUnreadScrollTargetResolved == null) return undefined;
-    return flatListIndexForSectionDataCell(
-      sectionsNewestFirst,
-      firstUnreadScrollTargetResolved.sectionIndex,
-      firstUnreadScrollTargetResolved.itemIndex,
-    );
-  }, [sectionsNewestFirst, firstUnreadScrollTargetResolved]);
-
   useEffect(() => {
     if (!CHANNEL_DETAIL_UNREAD_DEBUG) return;
     console.log('[ChannelDetail/unread/ui]', 'scroll', {
@@ -290,14 +281,12 @@ export function ChannelDetailScreen({ route }: Props) {
       firstUnreadScrollTargetRaw,
       firstUnreadScrollTarget,
       firstUnreadScrollTargetResolved,
-      initialFlatIndex,
     });
   }, [
     unreadRowsForScroll.length,
     firstUnreadScrollTargetRaw,
     firstUnreadScrollTarget,
     firstUnreadScrollTargetResolved,
-    initialFlatIndex,
   ]);
 
   const getItemLayout = useCallback(
@@ -385,7 +374,6 @@ export function ChannelDetailScreen({ route }: Props) {
           inverted
           removeClippedSubviews={false}
           stickySectionHeadersEnabled={false}
-          initialScrollIndex={initialFlatIndex}
           initialNumToRender={listInitialRenderCount}
           maxToRenderPerBatch={firstUnreadScrollTargetResolved != null ? 64 : 32}
           windowSize={listWindowSize}

@@ -28,6 +28,7 @@ import {
   shouldPublishAndroidUnreadToChannelsCache,
   shouldFinalizeUnreadAtNewestEdge,
   shouldKeepUnreadAnchorOffNewestUntilUserScroll,
+  shouldAllowInitialUnreadScrollRetry,
   shouldHoldPositiveUnreadDuringNotificationEntry,
   shouldReleaseNotificationUnreadGuard,
   shouldTriggerLowTailFinalization,
@@ -1189,18 +1190,6 @@ export function useChannelDetailController(
     initialUnreadScrollFinishedRef.current = true;
   }, []);
 
-  /** Layout settle after scroll-to-first-unread; do not cancel this from `markInitialUnreadScrollFinished`. */
-  const finishInitialUnreadScrollAfterSuccessTimeout = useCallback(() => {
-    if (initialUnreadScrollCompleteTimeoutRef.current != null) {
-      clearTimeout(initialUnreadScrollCompleteTimeoutRef.current);
-      initialUnreadScrollCompleteTimeoutRef.current = null;
-    }
-    initialUnreadScrollFinishedRef.current = true;
-    if (lastFirstUnreadTargetRef.current != null) {
-      setAtNewestListEdge(false);
-    }
-  }, []);
-
   const runInitialUnreadScrollIfNeeded = useCallback(
     (target: { sectionIndex: number; itemIndex: number } | null, hasUnreadAnchor: number) => {
       if (
@@ -1279,13 +1268,9 @@ export function useChannelDetailController(
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {
               scrollToFirstUnreadPrecise();
-              if (initialUnreadScrollCompleteTimeoutRef.current != null) {
-                clearTimeout(initialUnreadScrollCompleteTimeoutRef.current);
-              }
-              initialUnreadScrollCompleteTimeoutRef.current = setTimeout(
-                finishInitialUnreadScrollAfterSuccessTimeout,
-                480,
-              );
+              // A successful first-unread jump ends the entry auto-scroll phase immediately.
+              // This prevents delayed "cleanup" re-alignment passes after strip/lifecycle updates.
+              initialUnreadScrollFinishedRef.current = true;
             });
           });
         };
@@ -1312,12 +1297,19 @@ export function useChannelDetailController(
         });
       }, 32);
     },
-    [finishInitialUnreadScrollAfterSuccessTimeout, markInitialUnreadScrollFinished],
+    [markInitialUnreadScrollFinished],
   );
 
   const onScrollToFirstUnreadFailed = useCallback(
     (info: ChannelDetailScrollToIndexFailedInfo) => {
-      if (initialUnreadScrollFinishedRef.current) return;
+      if (
+        !shouldAllowInitialUnreadScrollRetry({
+          initialScrollFinished: initialUnreadScrollFinishedRef.current,
+          initialScrollConsumed: initialUnreadScrollConsumedRef.current,
+        })
+      ) {
+        return;
+      }
 
       const target = lastFirstUnreadTargetRef.current;
       const serverUnread = lastServerUnreadForScrollRef.current;

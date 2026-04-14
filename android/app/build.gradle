@@ -96,7 +96,7 @@ android {
         resValue "string", "build_config_package", "app.toweco"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 41
+        versionCode 42
         versionName "1.1"
     }
     signingConfigs {

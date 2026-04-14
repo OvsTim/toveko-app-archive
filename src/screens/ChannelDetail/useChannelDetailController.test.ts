@@ -15,6 +15,7 @@ import {
   shouldPublishAndroidUnreadToChannelsCache,
   shouldFinalizeUnreadAtNewestEdge,
   shouldKeepUnreadAnchorOffNewestUntilUserScroll,
+  shouldAllowInitialUnreadScrollRetry,
   shouldHoldPositiveUnreadDuringNotificationEntry,
   shouldReleaseNotificationUnreadGuard,
   shouldTriggerLowTailFinalization,
@@ -589,6 +590,32 @@ describe('shouldKeepUnreadAnchorOffNewestUntilUserScroll', () => {
         hasUserScrolled: false,
         hasUnreadAnchor: false,
         unreadDisplayCount: 3,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('shouldAllowInitialUnreadScrollRetry', () => {
+  it('blocks retries after the initial scroll is already consumed', () => {
+    expect(
+      shouldAllowInitialUnreadScrollRetry({
+        initialScrollFinished: false,
+        initialScrollConsumed: true,
+      }),
+    ).toBe(false);
+  });
+
+  it('allows retries only before first successful positioning', () => {
+    expect(
+      shouldAllowInitialUnreadScrollRetry({
+        initialScrollFinished: false,
+        initialScrollConsumed: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldAllowInitialUnreadScrollRetry({
+        initialScrollFinished: true,
+        initialScrollConsumed: false,
       }),
     ).toBe(false);
   });

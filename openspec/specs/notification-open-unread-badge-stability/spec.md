@@ -10,6 +10,7 @@ The UI SHALL NOT show a transient unread badge/strip that is immediately removed
 The entry reconciliation flow SHALL treat notification open as a stabilization phase and SHALL NOT release that phase until canonical unread state is confirmed after hydration-sensitive updates.
 During that stabilization phase, a positive unread value that has already been presented SHALL NOT be downgraded to zero from intermediate recalculations unless seen progression or an equivalent authoritative read signal confirms consumption.
 The reconciliation behavior SHALL remain stable whether the target channel row is already present in channels cache at entry time or becomes available only after detail/network hydration.
+Stabilization SHALL be scroll-neutral: completing stabilization or applying strip-visibility updates SHALL NOT schedule an additional auto-scroll realignment pass after initial first-unread entry positioning has settled.
 
 #### Scenario: Notification-open with no effective unread after reconciliation
 - **WHEN** an iOS user opens channel detail from a notification and reconciliation resolves unread count to zero
@@ -36,6 +37,11 @@ The reconciliation behavior SHALL remain stable whether the target channel row i
 - **WHEN** channel detail opens from a notification and the channel row is absent in channels cache until network hydration
 - **THEN** unread reconciliation converges to one stable unread-strip state after hydration
 - **AND** no recursive update loop is triggered
+
+#### Scenario: No post-stabilization cleanup re-scroll
+- **GIVEN** initial first-unread entry positioning has already settled
+- **WHEN** notification stabilization completes and unread strip transitions to hidden
+- **THEN** the controller does not run a second "cleanup" auto-scroll pass
 
 ### Requirement: Notification entry unread reconciliation is scoped to entry lifecycle
 The system SHALL apply notification-entry unread reconciliation only for notification/deep-link entry contexts.

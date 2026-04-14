@@ -339,3 +339,12 @@ export function shouldKeepUnreadAnchorOffNewestUntilUserScroll(args: {
   if (args.unreadDisplayCount <= 0) return false;
   return true;
 }
+
+export function shouldAllowInitialUnreadScrollRetry(args: {
+  initialScrollFinished: boolean;
+  initialScrollConsumed: boolean;
+}): boolean {
+  if (args.initialScrollFinished) return false;
+  if (args.initialScrollConsumed) return false;
+  return true;
+}
