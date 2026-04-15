@@ -96,6 +96,7 @@ export function ChannelDetailScreen({ route }: Props) {
     onOpenChannelInfo,
     unreadDisplayCount,
     atNewestListEdge,
+    entryUnreadGuardActive,
     showUnreadFabBadge,
     sectionListRef,
     onViewableForUnread,
@@ -449,7 +450,7 @@ export function ChannelDetailScreen({ route }: Props) {
         ? '99+'
         : String(unreadDisplayCount)
       : '';
-  const showScrollFab = unreadDisplayCount > 0 || !atNewestListEdge;
+  const showScrollFab = (!entryUnreadGuardActive && unreadDisplayCount > 0) || !atNewestListEdge;
   const showInlineUnreadMarker = initialUnreadReviewId != null;
 
   return (

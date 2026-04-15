@@ -11,7 +11,6 @@ import type { ReviewItem } from '@api/types/review';
 import type { RootStackParamList } from '@navigation/types';
 import {
   buildUnreadBaselineSignature,
-  canDowngradeNotificationEntryUnreadToZero,
   canAutoConsumeUnreadWithoutDirectionalScroll,
   countStrictUnreadRows,
   collectUnreadRowsForChannel,
@@ -32,7 +31,7 @@ import {
   shouldHoldPositiveUnreadDuringNotificationEntry,
   shouldReleaseNotificationUnreadGuard,
   shouldTriggerLowTailFinalization,
-  shouldUseIosNotificationUnreadGuard,
+  shouldUseNotificationEntryGuard,
   shouldRefetchChannelsForUnreadHydration,
 } from './unreadBadgeLifecycle';
 
@@ -130,6 +129,8 @@ export interface ChannelDetailController {
   onOpenChannelInfo: () => void;
   unreadDisplayCount: number;
   atNewestListEdge: boolean;
+  /** True while the notification-entry stabilization guard is active (unread UI suppressed). */
+  entryUnreadGuardActive: boolean;
   /** «Непросмотренные отзывы»: unread, off newest edge, and not dismissed after reaching list end this visit. */
   showUnreadStripBanner: boolean;
   /** Badge count above FAB while off newest edge and unread is positive. */
@@ -316,7 +317,12 @@ export function useChannelDetailController(
   const lowTailFinalizationInFlightRef = useRef(false);
   const lowTailFinalizationArmedRef = useRef(true);
   const notificationEntrySeenProgressRef = useRef(false);
-  const notificationEntryZeroSamplesRef = useRef(0);
+  /**
+   * Set when the user has consumed all visible unread reviews (via finalization or marking the last
+   * review consumed). Guards the baseline reconciler from bouncing `unreadDisplayCount` from 0 back
+   * to a stale positive value when the seen cursor update triggers a new baseline.
+   */
+  const allConsumedRef = useRef(false);
   const suppressFirstReviewsRefetchAnchorSettlementRef = useRef(true);
 
   const refetchAccountsRef = useRef(refetchAccounts);
@@ -329,12 +335,8 @@ export function useChannelDetailController(
   const [unreadStripDismissedAfterNewest, setUnreadStripDismissedAfterNewest] = useState(false);
   const [entryUnreadGuardActive, setEntryUnreadGuardActive] = useState(false);
   const [routeUnreadHintEnabled, setRouteUnreadHintEnabled] = useState(true);
-  const iosNotificationEntryGuardEnabled = useMemo(
-    () =>
-      shouldUseIosNotificationUnreadGuard({
-        platform: Platform.OS === 'ios' ? 'ios' : 'android',
-        entrySource: initialParams?.entrySource,
-      }),
+  const notificationEntryGuardEnabled = useMemo(
+    () => shouldUseNotificationEntryGuard({ entrySource: initialParams?.entrySource }),
     [initialParams?.entrySource],
   );
 
@@ -374,6 +376,16 @@ export function useChannelDetailController(
     channelsListHydrateAttemptedRef.current = false;
     setRouteUnreadHintEnabled(true);
   }, [channelIdKey]);
+
+  // Disable route hint once the cache row confirms the unread count (≥ hint), so hint removal
+  // never causes a visible count drop. Fires whenever channelFromList.unreadCount updates.
+  useEffect(() => {
+    if (!routeUnreadHintEnabled) return;
+    const hint = initialParams?.listUnreadCount ?? 0;
+    if (hint <= 0) { setRouteUnreadHintEnabled(false); return; }
+    if (channelFromList == null) return; // provisional: wait for real row
+    if (channelFromList.unreadCount >= hint) { setRouteUnreadHintEnabled(false); }
+  }, [routeUnreadHintEnabled, channelFromList?.unreadCount, initialParams?.listUnreadCount]);
 
   useEffect(() => {
     if (!channelIdKey || channelIdNum <= 0) return;
@@ -549,7 +561,7 @@ export function useChannelDetailController(
       lowTailFinalizationInFlightRef.current = false;
       lowTailFinalizationArmedRef.current = true;
       notificationEntrySeenProgressRef.current = false;
-      notificationEntryZeroSamplesRef.current = 0;
+      allConsumedRef.current = false;
       setUnreadStripDismissedAfterNewest(false);
       return () => {
         if (Platform.OS !== 'android' || !Number.isFinite(channelIdNum) || channelIdNum <= 0) return;
@@ -565,7 +577,7 @@ export function useChannelDetailController(
     unreadBadgeInitializedRef.current = false;
     unreadLastEmittedRef.current = null;
     notificationEntrySeenProgressRef.current = false;
-    notificationEntryZeroSamplesRef.current = 0;
+    allConsumedRef.current = false;
     setUnreadDisplayCount(0);
   }, [channelId]);
 
@@ -581,31 +593,30 @@ export function useChannelDetailController(
     if (unreadBaselineSignatureRef.current === signature) return;
 
     unreadBaselineSignatureRef.current = signature;
+    // Capture consumed IDs before clearing so the callback can detect genuinely new reviews.
+    const consumedSnapshotForBounceGuard = allConsumedRef.current
+      ? new Set(consumedUnreadIdsRef.current)
+      : null;
     consumedUnreadIdsRef.current.clear();
     lowTailFinalizationArmedRef.current = true;
     lowTailFinalizationInFlightRef.current = false;
+    const channelIsConfirmed = channelFromList !== null;
     let shouldDisableRouteUnreadHint = false;
     setUnreadDisplayCount((prev) => {
-      if (
-        entryUnreadGuardActive &&
-        prev > 0 &&
-        effectiveUnreadTotal === 0 &&
-        !notificationEntrySeenProgressRef.current
-      ) {
-        notificationEntryZeroSamplesRef.current += 1;
-      } else if (!entryUnreadGuardActive || effectiveUnreadTotal > 0) {
-        notificationEntryZeroSamplesRef.current = 0;
+      // Prevent bounce from 0 back to a stale positive count after the user consumed all unread.
+      // Only skip the prevention if genuinely new reviews (IDs not in the consumed snapshot) arrived.
+      if (consumedSnapshotForBounceGuard != null && prev <= 0 && effectiveUnreadTotal > 0) {
+        const hasNewUnread = [...unreadIdsRef.current].some(
+          (id) => !consumedSnapshotForBounceGuard.has(id),
+        );
+        if (!hasNewUnread) return 0;
+        allConsumedRef.current = false;
       }
-
-      const canDowngradeToZero = canDowngradeNotificationEntryUnreadToZero({
-        hasSeenProgress: notificationEntrySeenProgressRef.current,
-        consecutiveZeroSamples: notificationEntryZeroSamplesRef.current,
-      });
       const holdPositiveUnread = shouldHoldPositiveUnreadDuringNotificationEntry({
         guardActive: entryUnreadGuardActive,
         prevDisplayCount: prev,
         nextEffectiveUnread: effectiveUnreadTotal,
-        canDowngradeToZero,
+        channelIsConfirmed,
       });
       const reconciledEffectiveUnread = holdPositiveUnread ? prev : effectiveUnreadTotal;
       const next = reconcileUnreadDisplayCountOnBaselineChange({
@@ -616,7 +627,11 @@ export function useChannelDetailController(
       });
       if (hasChannel && !unreadBadgeInitializedRef.current) {
         unreadBadgeInitializedRef.current = true;
-        shouldDisableRouteUnreadHint = true;
+        // Disable hint immediately only when it is not actively inflating the count above cache.
+        const hint = initialParams?.listUnreadCount ?? 0;
+        if (hint <= 0 || (channelFromList != null && channelFromList.unreadCount >= hint)) {
+          shouldDisableRouteUnreadHint = true;
+        }
       }
       return next;
     });
@@ -663,20 +678,11 @@ export function useChannelDetailController(
   }, [unreadDisplayCount]);
 
   useEffect(() => {
-    setEntryUnreadGuardActive(iosNotificationEntryGuardEnabled);
-  }, [iosNotificationEntryGuardEnabled, channelId]);
+    setEntryUnreadGuardActive(notificationEntryGuardEnabled);
+  }, [notificationEntryGuardEnabled, channelId]);
 
   useEffect(() => {
-    if (!entryUnreadGuardActive) {
-      notificationEntryZeroSamplesRef.current = 0;
-      return;
-    }
-    const canDowngradeToZero = canDowngradeNotificationEntryUnreadToZero({
-      hasSeenProgress: notificationEntrySeenProgressRef.current,
-      consecutiveZeroSamples: notificationEntryZeroSamplesRef.current,
-    });
-    const canonicalEntryStabilized =
-      effectiveUnreadTotal > 0 ? unreadDisplayCountRef.current === effectiveUnreadTotal : canDowngradeToZero;
+    if (!entryUnreadGuardActive) return;
     if (
       !shouldReleaseNotificationUnreadGuard({
         guardActive: entryUnreadGuardActive,
@@ -684,13 +690,15 @@ export function useChannelDetailController(
         hasReviewsData: reviewsData !== undefined,
         unreadBaselineInitialized: unreadBadgeInitializedRef.current,
         hasUnreadEmission: unreadLastEmittedRef.current != null,
-        canonicalEntryStabilized,
+        effectiveUnreadTotal,
+        displayMatchesEffective: unreadDisplayCountRef.current === effectiveUnreadTotal,
+        channelIsConfirmed: channelFromList !== null,
       })
     ) {
       return;
     }
     setEntryUnreadGuardActive(false);
-  }, [hasChannel, entryUnreadGuardActive, reviewsData, unreadDisplayCount, effectiveUnreadTotal]);
+  }, [hasChannel, channelFromList, entryUnreadGuardActive, reviewsData, unreadDisplayCount, effectiveUnreadTotal]);
 
   useEffect(() => {
     if (
@@ -826,7 +834,9 @@ export function useChannelDetailController(
       const nextUnread = Math.max(0, prevUnread - 1);
       if (nextUnread < prevUnread) {
         notificationEntrySeenProgressRef.current = true;
-        notificationEntryZeroSamplesRef.current = 0;
+        if (nextUnread === 0) {
+          allConsumedRef.current = true;
+        }
       }
       consumedUnreadIdsRef.current.add(review.reviewID);
       setUnreadDisplayCount(nextUnread);
@@ -895,7 +905,7 @@ export function useChannelDetailController(
     if (channel == null || newest == null) return;
     consumedUnreadIdsRef.current = new Set(unreadIdsRef.current);
     notificationEntrySeenProgressRef.current = true;
-    notificationEntryZeroSamplesRef.current = 0;
+    allConsumedRef.current = true;
     setUnreadDisplayCount(0);
     cancelPendingSeenMerge();
 
@@ -1276,7 +1286,6 @@ export function useChannelDetailController(
     hasUserScrolledRef.current = true;
     towardNewestRef.current = true;
     notificationEntrySeenProgressRef.current = true;
-    notificationEntryZeroSamplesRef.current = 0;
     const newest = getLatestLoadedReview(reviews);
     if (channel != null && newest != null) {
       queueSeenForLoadedNewestReview('scroll-to-latest', newest);
@@ -1500,6 +1509,7 @@ export function useChannelDetailController(
     onOpenChannelInfo,
     unreadDisplayCount,
     atNewestListEdge,
+    entryUnreadGuardActive,
     showUnreadStripBanner,
     showUnreadFabBadge,
     sectionListRef,

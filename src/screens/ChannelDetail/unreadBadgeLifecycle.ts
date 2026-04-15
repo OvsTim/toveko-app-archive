@@ -179,11 +179,9 @@ export function canAutoConsumeUnreadWithoutDirectionalScroll(args: {
   );
 }
 
-export function shouldUseIosNotificationUnreadGuard(args: {
-  platform: 'ios' | 'android';
+export function shouldUseNotificationEntryGuard(args: {
   entrySource: ChannelDetailEntrySource | undefined;
 }): boolean {
-  if (args.platform !== 'ios') return false;
   return args.entrySource === 'notification' || args.entrySource === 'deep-link';
 }
 
@@ -193,39 +191,35 @@ export function shouldReleaseNotificationUnreadGuard(args: {
   hasReviewsData: boolean;
   unreadBaselineInitialized: boolean;
   hasUnreadEmission: boolean;
-  canonicalEntryStabilized?: boolean;
+  effectiveUnreadTotal: number;
+  displayMatchesEffective: boolean;
+  /** True when `channelFromList` is non-null — real cache row arrived, not a provisional placeholder. */
+  channelIsConfirmed: boolean;
 }): boolean {
   if (!args.guardActive) return false;
   if (!args.hasChannel) return false;
   if (!args.hasReviewsData) return false;
   if (!args.unreadBaselineInitialized) return false;
   if (!args.hasUnreadEmission) return false;
-  if (args.canonicalEntryStabilized === false) return false;
-  return true;
+  if (args.effectiveUnreadTotal > 0) return args.displayMatchesEffective;
+  // effectiveUnreadTotal === 0: safe to release only after the real channel row is confirmed,
+  // otherwise a provisional-to-real transition could produce a transient zero.
+  return args.channelIsConfirmed;
 }
 
 export function shouldHoldPositiveUnreadDuringNotificationEntry(args: {
   guardActive: boolean;
   prevDisplayCount: number;
   nextEffectiveUnread: number;
-  canDowngradeToZero: boolean;
+  /** True when `channelFromList` is non-null — real cache row confirmed, safe to drop to zero. */
+  channelIsConfirmed: boolean;
 }): boolean {
   if (!args.guardActive) return false;
   if (args.prevDisplayCount <= 0) return false;
   if (args.nextEffectiveUnread !== 0) return false;
-  if (args.canDowngradeToZero) return false;
+  // Hold until the real channel row arrives; provisional placeholder can produce transient zero.
+  if (args.channelIsConfirmed) return false;
   return true;
-}
-
-export function canDowngradeNotificationEntryUnreadToZero(args: {
-  hasSeenProgress: boolean;
-  consecutiveZeroSamples: number;
-  minStableZeroSamples?: number;
-}): boolean {
-  if (args.hasSeenProgress) return true;
-  const minSamples = args.minStableZeroSamples ?? 2;
-  if (minSamples <= 1) return args.consecutiveZeroSamples >= 1;
-  return args.consecutiveZeroSamples >= minSamples;
 }
 
 export function shouldTriggerLowTailFinalization(args: {

@@ -2,7 +2,6 @@ import type { ChannelItem } from '@api/types/channel';
 import type { ReviewItem } from '@api/types/review';
 import {
   buildUnreadBaselineSignature,
-  canDowngradeNotificationEntryUnreadToZero,
   canAutoConsumeUnreadWithoutDirectionalScroll,
   countStrictUnreadRows,
   collectUnreadRowsForChannel,
@@ -19,7 +18,7 @@ import {
   shouldHoldPositiveUnreadDuringNotificationEntry,
   shouldReleaseNotificationUnreadGuard,
   shouldTriggerLowTailFinalization,
-  shouldUseIosNotificationUnreadGuard,
+  shouldUseNotificationEntryGuard,
   shouldRefetchChannelsForUnreadHydration,
 } from './unreadBadgeLifecycle';
 import {
@@ -386,97 +385,115 @@ describe('reconcileCanonicalUnreadCount', () => {
   });
 });
 
-describe('shouldUseIosNotificationUnreadGuard', () => {
-  it('enables guard only for iOS notification/deep-link entries', () => {
-    expect(
-      shouldUseIosNotificationUnreadGuard({ platform: 'ios', entrySource: 'notification' }),
-    ).toBe(true);
-    expect(
-      shouldUseIosNotificationUnreadGuard({ platform: 'ios', entrySource: 'deep-link' }),
-    ).toBe(true);
-    expect(
-      shouldUseIosNotificationUnreadGuard({ platform: 'ios', entrySource: 'list' }),
-    ).toBe(false);
-    expect(
-      shouldUseIosNotificationUnreadGuard({ platform: 'android', entrySource: 'notification' }),
-    ).toBe(false);
+describe('shouldUseNotificationEntryGuard', () => {
+  it('enables guard for notification/deep-link on both platforms', () => {
+    expect(shouldUseNotificationEntryGuard({ entrySource: 'notification' })).toBe(true);
+    expect(shouldUseNotificationEntryGuard({ entrySource: 'deep-link' })).toBe(true);
+    expect(shouldUseNotificationEntryGuard({ entrySource: 'list' })).toBe(false);
+    expect(shouldUseNotificationEntryGuard({ entrySource: 'unknown' })).toBe(false);
+    expect(shouldUseNotificationEntryGuard({ entrySource: undefined })).toBe(false);
   });
 });
 
 describe('shouldReleaseNotificationUnreadGuard', () => {
+  const base = {
+    guardActive: true,
+    hasChannel: true,
+    hasReviewsData: true,
+    unreadBaselineInitialized: true,
+    hasUnreadEmission: true,
+  };
+
   it('returns false until baseline and first unread emission are ready', () => {
     expect(
       shouldReleaseNotificationUnreadGuard({
-        guardActive: true,
-        hasChannel: true,
-        hasReviewsData: true,
+        ...base,
         unreadBaselineInitialized: false,
         hasUnreadEmission: false,
+        effectiveUnreadTotal: 0,
+        displayMatchesEffective: true,
+        channelIsConfirmed: true,
       }),
     ).toBe(false);
   });
 
-  it('returns true when notification entry state is fully stabilized', () => {
+  it('releases when effectiveUnreadTotal > 0 and display matches', () => {
     expect(
       shouldReleaseNotificationUnreadGuard({
-        guardActive: true,
-        hasChannel: true,
-        hasReviewsData: true,
-        unreadBaselineInitialized: true,
-        hasUnreadEmission: true,
-        canonicalEntryStabilized: true,
+        ...base,
+        effectiveUnreadTotal: 3,
+        displayMatchesEffective: true,
+        channelIsConfirmed: true,
       }),
     ).toBe(true);
   });
 
-  it('returns false when canonical entry state is not stabilized yet', () => {
+  it('does not release when effectiveUnreadTotal > 0 and display does not match yet', () => {
     expect(
       shouldReleaseNotificationUnreadGuard({
-        guardActive: true,
-        hasChannel: true,
-        hasReviewsData: true,
-        unreadBaselineInitialized: true,
-        hasUnreadEmission: true,
-        canonicalEntryStabilized: false,
+        ...base,
+        effectiveUnreadTotal: 3,
+        displayMatchesEffective: false,
+        channelIsConfirmed: true,
+      }),
+    ).toBe(false);
+  });
+
+  it('releases when effectiveUnreadTotal === 0 and channel is confirmed', () => {
+    expect(
+      shouldReleaseNotificationUnreadGuard({
+        ...base,
+        effectiveUnreadTotal: 0,
+        displayMatchesEffective: true,
+        channelIsConfirmed: true,
+      }),
+    ).toBe(true);
+  });
+
+  it('does not release when effectiveUnreadTotal === 0 but channel is provisional', () => {
+    expect(
+      shouldReleaseNotificationUnreadGuard({
+        ...base,
+        effectiveUnreadTotal: 0,
+        displayMatchesEffective: true,
+        channelIsConfirmed: false,
       }),
     ).toBe(false);
   });
 });
 
 describe('notification entry unread downshift authorization', () => {
-  it('holds positive unread when transition to zero is not authorized', () => {
+  it('holds positive unread while channel is provisional', () => {
     expect(
       shouldHoldPositiveUnreadDuringNotificationEntry({
         guardActive: true,
         prevDisplayCount: 4,
         nextEffectiveUnread: 0,
-        canDowngradeToZero: false,
+        channelIsConfirmed: false,
       }),
     ).toBe(true);
   });
 
-  it('allows zero downshift after stabilization samples', () => {
+  it('allows zero downshift once channel is confirmed', () => {
     expect(
-      canDowngradeNotificationEntryUnreadToZero({
-        hasSeenProgress: false,
-        consecutiveZeroSamples: 1,
+      shouldHoldPositiveUnreadDuringNotificationEntry({
+        guardActive: true,
+        prevDisplayCount: 4,
+        nextEffectiveUnread: 0,
+        channelIsConfirmed: true,
       }),
     ).toBe(false);
-    expect(
-      canDowngradeNotificationEntryUnreadToZero({
-        hasSeenProgress: false,
-        consecutiveZeroSamples: 2,
-      }),
-    ).toBe(true);
   });
 
-  it('allows zero downshift immediately when seen progression exists', () => {
+  it('does not hold when guard is inactive', () => {
     expect(
-      canDowngradeNotificationEntryUnreadToZero({
-        hasSeenProgress: true,
-        consecutiveZeroSamples: 0,
+      shouldHoldPositiveUnreadDuringNotificationEntry({
+        guardActive: false,
+        prevDisplayCount: 4,
+        nextEffectiveUnread: 0,
+        channelIsConfirmed: false,
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 });
 
@@ -689,31 +706,25 @@ describe('notification entry unread reconciliation stability', () => {
     ).toBe(false);
   });
 
-  it('does not allow first transient zero to collapse visible unread during entry', () => {
+  it('holds positive unread until real channel row arrives (provisional → confirmed)', () => {
     const visibleUnread = 3;
-    const canDropAfterFirstZero = canDowngradeNotificationEntryUnreadToZero({
-      hasSeenProgress: false,
-      consecutiveZeroSamples: 1,
-    });
+    // Channel row not yet in cache (provisional placeholder): hold.
     expect(
       shouldHoldPositiveUnreadDuringNotificationEntry({
         guardActive: true,
         prevDisplayCount: visibleUnread,
         nextEffectiveUnread: 0,
-        canDowngradeToZero: canDropAfterFirstZero,
+        channelIsConfirmed: false,
       }),
     ).toBe(true);
 
-    const canDropAfterSecondZero = canDowngradeNotificationEntryUnreadToZero({
-      hasSeenProgress: false,
-      consecutiveZeroSamples: 2,
-    });
+    // Channel row confirmed in cache: allow downshift.
     expect(
       shouldHoldPositiveUnreadDuringNotificationEntry({
         guardActive: true,
         prevDisplayCount: visibleUnread,
         nextEffectiveUnread: 0,
-        canDowngradeToZero: canDropAfterSecondZero,
+        channelIsConfirmed: true,
       }),
     ).toBe(false);
   });
