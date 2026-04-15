@@ -94,9 +94,14 @@ describe('refresh request contract', () => {
   beforeEach(() => {
     instance.post.mockReset();
     instance.mockClear();
+    authStore.isAuthenticated = true;
     authStore.accessToken = 'old-access';
     authStore.refreshKey = 'old-refresh';
     authStore.accountId = 123;
+    authStore.logout.mockClear();
+    authStore.setAccessToken.mockClear();
+    authStore.setRefreshKey.mockClear();
+    authStore.setAccountId.mockClear();
 
     // Reset mock axios response for each test.
     instance.post.mockResolvedValue({ data: refreshResponse });
@@ -241,6 +246,47 @@ describe('refresh request contract', () => {
 
     expect(originalConfig.headers.Authorization).toBe(`Bearer ${refreshResponse.token.accessKey}`);
     expect(originalConfig.headers['X-Account-Id']).toBe(String(refreshResponse.token.id));
+  });
+
+  it('forces auth reset when refresh endpoint returns 401', async () => {
+    const onRejected = getResponseOnRejected();
+    if (!onRejected) throw new Error('Missing response interceptor onRejected handler');
+
+    const originalConfig: any = { headers: {}, _isRefreshRequest: false };
+    const originalError = { response: { status: 401, data: {} }, config: originalConfig };
+    const refreshError = { response: { status: 401, data: {} } };
+    instance.post.mockRejectedValueOnce(refreshError);
+
+    await expect(onRejected(originalError)).rejects.toBe(originalError);
+    expect(authStore.logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('forces auth reset when refresh response payload is invalid', async () => {
+    const onRejected = getResponseOnRejected();
+    if (!onRejected) throw new Error('Missing response interceptor onRejected handler');
+
+    const originalConfig: any = { headers: {}, _isRefreshRequest: false };
+    const originalError = { response: { status: 401, data: {} }, config: originalConfig };
+    instance.post.mockResolvedValueOnce({ data: { token: { accessKey: 123 } } });
+
+    await expect(onRejected(originalError)).rejects.toBe(originalError);
+    expect(authStore.logout).toHaveBeenCalledTimes(1);
+    expect(authStore.setAccessToken).not.toHaveBeenCalled();
+    expect(authStore.setRefreshKey).not.toHaveBeenCalled();
+    expect(authStore.setAccountId).not.toHaveBeenCalled();
+  });
+
+  it('forces auth reset when auth failure occurs without refresh key', async () => {
+    const onRejected = getResponseOnRejected();
+    if (!onRejected) throw new Error('Missing response interceptor onRejected handler');
+
+    authStore.refreshKey = null;
+    const originalConfig: any = { headers: {}, _isRefreshRequest: false };
+    const originalError = { response: { status: 401, data: {} }, config: originalConfig };
+
+    await expect(onRejected(originalError)).rejects.toBe(originalError);
+    expect(instance.post).not.toHaveBeenCalled();
+    expect(authStore.logout).toHaveBeenCalledTimes(1);
   });
 });
 

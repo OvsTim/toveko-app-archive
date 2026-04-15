@@ -11,10 +11,11 @@ The API client SHALL attempt automatic token refresh when a request fails with H
 - **WHEN** an API request returns 401 and the client has a refresh key and the request was not a refresh request
 - **THEN** the client SHALL call the refresh endpoint, update stored tokens from the response, and retry the original request with the new access token
 
-#### Scenario: 401 on refresh request does not retry again
+#### Scenario: 401 on refresh request forces session reset
 
 - **WHEN** the refresh endpoint request itself returns 401
-- **THEN** the client SHALL NOT attempt another refresh and SHALL reject with the original error
+- **THEN** the client SHALL NOT attempt another refresh
+- **AND** the app MUST reset auth session state to unauthenticated and transition to the authorization screen
 
 ### Requirement: Refresh triggered on 500 with parse-failed/unauthorized body
 
@@ -116,4 +117,15 @@ To protect startup channels UX from backend auth-500 shape drift, the channels r
 
 - **WHEN** a request is not opted in for one-shot 500 fallback and returns a non-auth-matching `500`
 - **THEN** the client SHALL keep existing behavior and SHALL NOT refresh
+
+### Requirement: Terminal refresh failures force authorization recovery
+Any terminal refresh failure outcome in the interceptor refresh flow MUST be treated as unrecoverable for the current session and MUST trigger a forced auth reset to the authorization flow.
+
+#### Scenario: Refresh network failure is terminal for current session
+- **WHEN** refresh fails with a terminal network error after the configured refresh retry policy is exhausted
+- **THEN** the app MUST reset auth session state to unauthenticated and transition to the authorization screen
+
+#### Scenario: Refresh payload is invalid for authenticated continuation
+- **WHEN** refresh response is missing required credentials needed to continue authenticated requests
+- **THEN** the app MUST reset auth session state to unauthenticated and transition to the authorization screen
 

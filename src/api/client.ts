@@ -80,6 +80,11 @@ let refreshInFlight:
   | Promise<import('./types/auth').RefreshResponse['token']>
   | null = null;
 
+function forceAuthResetAfterRefreshFailure(): void {
+  if (!authStore.isAuthenticated) return;
+  authStore.logout();
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -94,7 +99,7 @@ apiClient.interceptors.response.use(
     }
     const refreshKey = authStore.refreshKey;
     if (!refreshKey) {
-      console.warn('[auth][refresh] no refreshKey in store; skip refresh');
+      forceAuthResetAfterRefreshFailure();
       return Promise.reject(error);
     }
     try {
@@ -129,6 +134,7 @@ apiClient.interceptors.response.use(
       }
       return apiClient(originalConfig);
     } catch {
+      forceAuthResetAfterRefreshFailure();
       return Promise.reject(error);
     }
   },
