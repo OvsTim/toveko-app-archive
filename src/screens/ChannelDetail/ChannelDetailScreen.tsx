@@ -206,9 +206,12 @@ export function ChannelDetailScreen({ route }: Props) {
   useEffect(() => {
     if (reviewsListRefetching) return;
     if (unreadRowsForScroll.length > 0) return;
+    // Once anchored, only the refetch-end path or scroll-to-newest-edge can clear the marker.
+    // Background cache updates that temporarily empty unreadRowsForScroll must not reset it.
+    if (initialUnreadReviewId !== null) return;
     setInitialUnreadScrollTarget(null);
     setInitialUnreadReviewId(null);
-  }, [reviewsListRefetching, unreadRowsForScroll.length]);
+  }, [reviewsListRefetching, unreadRowsForScroll.length, initialUnreadReviewId]);
 
   useEffect(() => {
     const wasRefetching = reviewsListRefetchingRef.current;
