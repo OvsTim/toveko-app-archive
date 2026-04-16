@@ -514,7 +514,9 @@ export function ChannelDetailScreen({ route }: Props) {
                   <Text style={styles.unreadBannerText}>Непросмотренные отзывы</Text>
                 </View>
               ) : null}
-              <ReviewRow review={item} />
+              <View style={styles.listRowInsetWrap}>
+                <ReviewRow review={item} />
+              </View>
             </View>
           )}
         />

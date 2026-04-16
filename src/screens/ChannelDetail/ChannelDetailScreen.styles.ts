@@ -2,10 +2,13 @@ import { StyleSheet, Platform } from 'react-native';
 import {
   CHANNEL_DETAIL_LIST_INSET_CONTENT_LEADING,
   CHANNEL_DETAIL_LIST_INSET_CONTENT_TRAILING,
+  CHANNEL_DETAIL_REVIEW_ROW_TRAILING_INSET_SHIFT_PX,
+  CHANNEL_DETAIL_REVIEW_ROW_LEADING_EXTRA_PX,
 } from './channelDetailReviewRowLayout';
 import { neutral, typography } from '../../types/theme';
 
-const channelDetailListHorizontalPadding = Platform.select({
+/** Section date pills: base horizontal insets. */
+const listRowHorizontalInset = Platform.select({
   android: {
     paddingLeft: CHANNEL_DETAIL_LIST_INSET_CONTENT_TRAILING,
     paddingRight: CHANNEL_DETAIL_LIST_INSET_CONTENT_LEADING,
@@ -16,14 +19,23 @@ const channelDetailListHorizontalPadding = Platform.select({
   },
 });
 
-const channelDetailUnreadStripHorizontalMargin = Platform.select({
+/** Review rows: FAB side 36−shift; chat side 16+extra (extra pulls card off the screen edge). */
+const listRowReviewInset = Platform.select({
   android: {
-    marginLeft: -CHANNEL_DETAIL_LIST_INSET_CONTENT_TRAILING,
-    marginRight: -CHANNEL_DETAIL_LIST_INSET_CONTENT_LEADING,
+    paddingLeft: Math.max(
+      0,
+      CHANNEL_DETAIL_LIST_INSET_CONTENT_TRAILING - CHANNEL_DETAIL_REVIEW_ROW_TRAILING_INSET_SHIFT_PX,
+    ),
+    paddingRight:
+      CHANNEL_DETAIL_LIST_INSET_CONTENT_LEADING + CHANNEL_DETAIL_REVIEW_ROW_LEADING_EXTRA_PX,
   },
   default: {
-    marginLeft: -CHANNEL_DETAIL_LIST_INSET_CONTENT_LEADING,
-    marginRight: -CHANNEL_DETAIL_LIST_INSET_CONTENT_TRAILING,
+    paddingLeft:
+      CHANNEL_DETAIL_LIST_INSET_CONTENT_LEADING + CHANNEL_DETAIL_REVIEW_ROW_LEADING_EXTRA_PX,
+    paddingRight: Math.max(
+      0,
+      CHANNEL_DETAIL_LIST_INSET_CONTENT_TRAILING - CHANNEL_DETAIL_REVIEW_ROW_TRAILING_INSET_SHIFT_PX,
+    ),
   },
 });
 
@@ -53,20 +65,26 @@ export const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   unreadBannerInline: {
+    alignSelf: 'stretch',
     backgroundColor: '#000000',
     paddingVertical: 4,
     paddingHorizontal: 8,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
-    ...channelDetailUnreadStripHorizontalMargin,
   },
   listContent: {
-    ...channelDetailListHorizontalPadding,
     paddingBottom: 16,
+    alignItems: 'stretch',
+  },
+  listRowInsetWrap: {
+    alignSelf: 'stretch',
+    width: '100%',
+    ...listRowReviewInset,
   },
   listItemWrap: {
     alignSelf: 'stretch',
+    width: '100%',
   },
   loadingCenter: {
     flex: 1,
@@ -110,6 +128,7 @@ export const styles = StyleSheet.create({
     width: '100%',
     paddingVertical: 8,
     alignItems: 'center',
+    ...listRowHorizontalInset,
   },
   fabWrap: {
     position: 'absolute',
