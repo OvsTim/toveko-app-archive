@@ -8,7 +8,7 @@ export function useReviewsByChannel(channelId: number) {
     queryKey: queryKeys.reviews(channelId),
     queryFn: () => reviewsByChannel(channelId),
     enabled: authStore.isAuthenticated && channelId > 0,
-    refetchOnMount: true,
+    refetchOnMount: 'always',
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });

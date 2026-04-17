@@ -1,12 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import dayjs from 'dayjs';
 import { CachesDirectoryPath, writeFile } from '@dr.pogodin/react-native-fs';
 import { viewDocument } from '@react-native-documents/viewer';
 import Share from 'react-native-share';
-import { useChannelAccounts, useChannelsList } from '@query';
+import { useChannelAccounts, useChannelsList, useReviewsByChannel } from '@query';
 import { reportStandardXlsx } from '@api/reports';
 import type { ChannelItem } from '@api/types/channel';
 import type { RootStackParamList } from '@navigation/types';
@@ -102,8 +102,10 @@ export function useReportsChannelDetailController(): ReportsChannelDetailControl
     useNavigation<NativeStackNavigationProp<RootStackParamList, 'ReportsChannelDetail'>>();
   const route = useRoute<RouteProp<RootStackParamList, 'ReportsChannelDetail'>>();
   const channelId = route.params.channelId;
+  const channelIdNum = Number(channelId);
   const { data: channels } = useChannelsList();
-  const { data: accountsData } = useChannelAccounts(Number(channelId));
+  const { data: accountsData } = useChannelAccounts(channelIdNum);
+  const { refetch: refetchReviews } = useReviewsByChannel(channelIdNum);
 
   const [uploading, setUploading] = useState(false);
   const [noViewerAppModalVisible, setNoViewerAppModalVisible] = useState(false);
@@ -112,6 +114,17 @@ export function useReportsChannelDetailController(): ReportsChannelDetailControl
   const participantsCount = accountsData?.length ?? 0;
 
   const reportCopy = useMemo(() => buildReportCopy(dayjs()), []);
+
+  const refetchReviewsRef = useRef(refetchReviews);
+  useEffect(() => {
+    refetchReviewsRef.current = refetchReviews;
+  }, [refetchReviews]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void refetchReviewsRef.current();
+    }, []),
+  );
 
   const onBack = useCallback(() => navigation.goBack(), [navigation]);
   const onAvatarPress = useCallback(() => {
